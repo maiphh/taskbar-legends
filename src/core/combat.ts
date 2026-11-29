@@ -1,4 +1,5 @@
 import { CONFIG, stageConfig } from '../config';
+import { activeHall, hallEnemies } from './halls';
 import { heroStats, getOwned, partyPower } from './economy';
 import { emit } from './events';
 import { captureFarmClock, combatTime } from './clock';
@@ -27,7 +28,8 @@ export function spawnWave(state: GameState): void {
   if (!wave) throw new Error('Missing wave');
   const kinds = 'enemies' in wave ? wave.enemies : [wave.boss, ...wave.adds];
   {
-    const partyKinds = partyWaveKinds(stage.index, state.wave, kinds, stage.isBoss);
+    const hall = activeHall(state.progress);
+    const partyKinds = hall ? hallEnemies(hall.hall) : partyWaveKinds(stage.index, state.wave, kinds, stage.isBoss);
     state.enemies = partyKinds.map((kind, slot) => {
       const definition = getPartyEnemyDefinition(kind), mult = CONFIG.enemies.scalingPerStage ** (stage.index - 1);
       const unit: Unit = { id: `enemy-${state.encounter}-${state.wave}-${slot}`, sourceId: kind, side: 'enemy',
@@ -56,7 +58,7 @@ export function beginEncounter(state: GameState): void {
   state.encounter += 1; state.wave = 1; state.stageStartedTick = state.tick;
   captureFarmClock(state);
   state.attemptPower = partyPower(state);
-  if (!(String(state.progress.stage) in state.metrics.firstAttemptTicks)) state.metrics.firstAttemptTicks[String(state.progress.stage)] = state.tick;
+  if (state.progress.kind !== 'HALL' && !(String(state.progress.stage) in state.metrics.firstAttemptTicks)) state.metrics.firstAttemptTicks[String(state.progress.stage)] = state.tick;
   spawnParty(state);
   state.encounterFarmContext = captureEncounterFarmContext(state);
   emit(state, { type: 'stage', stage: state.progress.stage, mode: state.progress.kind });

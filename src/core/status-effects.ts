@@ -2,7 +2,7 @@ import { statusEffectsConfig, statusEffectsEnabled } from '../config';
 import { grantXp } from './economy';
 import { emit, goldChange } from './events';
 import { getPartyEnemyDefinition } from './party-enemies';
-import { partyKillReward } from './rewards';
+import { encounterKillReward } from './rewards';
 import {
   applyStatusDetailed,
   cleanseOne,
@@ -142,7 +142,7 @@ function applyDotThroughShield(state: GameState, sourceId: string, unit: Unit, a
     if (unit.side === 'enemy') { delete unit.specialAction; unit.moving = false; }
     emit(state, { type: 'death', unitId: unit.id, side: unit.side }, now);
     if (unit.side === 'enemy') {
-      const reward = partyKillReward(unit.sourceId, state.progress.stage);
+      const reward = encounterKillReward(state, unit.sourceId);
       goldChange(state, reward.gold, 'kill');
       grantXp(state, reward.xp);
     }

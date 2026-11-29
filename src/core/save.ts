@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { CONFIG, TICK_MS, slotSchema, stageConfig } from '../config';
+import { migrateCompletePin } from './game';
+import { hallDrops, hallEnemies, hallLabel, stars } from './halls';
+import { emptyMaterials, type HallId } from './model';
 import { chest, grantXp } from './economy';
 import { emit, goldChange } from './events';
 import { cloneState, gearSchema, gearTemplateId, gearV1Schema, itemId, parseState, stateSchema } from './model';
@@ -47,7 +50,7 @@ export function migrateV1(value: unknown): SaveData {
     const gearId = event.data.gearId;
     return typeof gearId === 'number' && (event.data.type === 'gear' || event.data.type === 'upgrade') ? { ...event, data: { ...event.data, gearId: newId(gearId) } } : event;
   });
-  const state = parseState({ ...save.state, version: 2, inventory, roster, events });
+  const state = migrateCompletePin(parseState({ ...save.state, version: 2, inventory, roster, events }), save.state);
   return { savedAtMs: save.savedAtMs, remainderMs: save.remainderMs, state };
 }
 /** Accepts v2 or v1 (migrated). Anything else throws, so a caller never mistakes a bad save for "no save". */
@@ -55,15 +58,19 @@ export function decodeSave(value: unknown): SaveData {
   const format = typeof value === 'object' && value !== null && 'format' in value ? value.format : undefined;
   if (format === 'taskbar-legends-save-v1') return migrateV1(value);
   const save = saveV2Schema.parse(value);
-  const state = parseState({ ...save.state, ...save.wallet, inventory: save.inventory });
+  const state = migrateCompletePin(parseState({ ...save.state, ...save.wallet, inventory: save.inventory }), save.state);
   return { savedAtMs: save.savedAtMs, remainderMs: save.remainderMs, state };
 }
 export function makeSave(state: GameState, savedAtMs: number, remainderMs = 0): string {
   return JSON.stringify(encodeSave({ state, savedAtMs, remainderMs }));
 }
-export function expectedFarmRewards(stageNumber: number) {
+export function expectedFarmRewards(stageNumber: number, hall?: HallId) {
   const stage = stageConfig(stageNumber);
   const clear = stageClearReward(stageNumber);
+  if (hall) {
+    const floor = stageNumber - CONFIG.halls[hall].stageOffset;
+    return { gold: CONFIG.halls.gold[floor - 1]!, xp: hallEnemies(hall).reduce((sum, id) => sum + partyKillReward(id, stageNumber).xp, clear.xp) };
+  }
   let gold = clear.gold, xp = clear.xp;
   for (const [index, wave] of stage.waves.entries()) {
     const original = 'enemies' in wave ? wave.enemies : [wave.boss, ...wave.adds];
@@ -92,12 +99,12 @@ export interface OfflineProjection {
 }
 /** Read-only current rates and chest threshold for Settings; uses the same rates as applyOffline. */
 export function offlineProjection(state: GameState): OfflineProjection {
-  const farm = offlineFarmContext(state), stage = farm.stage, rewards = expectedFarmRewards(stage), seconds = farm.nativeSeconds;
+  const farm = offlineFarmContext(state), stage = farm.stage, rewards = expectedFarmRewards(stage, farm.hall), seconds = farm.hall ? farm.wallSeconds : farm.nativeSeconds;
   const expedition = CONFIG.v14.offline.expeditionChestsPerHour > 0;
   const fraction = expedition ? accrual(state).expeditionChestFraction : accrual(state).normalChestFraction;
   const unitsPerSecond = expedition ? CONFIG.v14.offline.expeditionChestsPerHour / 3600 : 1 / (CONFIG.idle.offlineChestEveryHours * 3600);
   const bank = accrual(state);
-  return { stage, stageId: stageConfig(stage).id, clearSeconds: seconds,
+  return { stage, stageId: farm.hall ? hallLabel(farm.hall, stage - CONFIG.halls[farm.hall].stageOffset) : stageConfig(stage).id, clearSeconds: seconds,
     goldPerHour: rewards.gold / seconds * 3600 * CONFIG.idle.offlineEfficiency,
     xpPerHour: rewards.xp / seconds * 3600 * CONFIG.idle.offlineEfficiency,
     wallClearSeconds: farm.wallSeconds, earned: farm.earned, reason: farm.reason,
@@ -116,10 +123,22 @@ export function applyOffline(state: GameState, elapsedMs: number) {
     heroes: state.partyIds.map(id => { const level = state.roster.find(hero => hero.id === id)?.level ?? 1; return { id, levelBefore: level, levelAfter: level }; }),
     stage: farm.stage, earned: farm.earned, farmReason: farm.reason, partialClears: accrual(state).clearFraction, ...extra,
     capped: elapsedMs > CONFIG.idle.offlineCapHours * 3_600_000 };
-  const average = farm.nativeSeconds;
+  const average = farm.hall ? farm.wallSeconds : farm.nativeSeconds;
   const stage = farm.stage;
-  const rewards = expectedFarmRewards(stage);
+  const rewards = expectedFarmRewards(stage, farm.hall);
   const clearWork = seconds / average, bank = accrual(state);
+  if (farm.hall) {
+    const drops = hallDrops(farm.hall, stage - CONFIG.halls[farm.hall].stageOffset);
+    const fractions = state.halls.fractions ??= emptyMaterials();
+    for (const star of stars) {
+      const amount = splitWhole(fractions.acolytes[star] + clearWork * (drops.acolytes[star - 1] ?? 0));
+      state.materials.acolytes[star] += amount.whole;
+      fractions.acolytes[star] = amount.fraction;
+    }
+    const tomes = splitWhole(fractions.tomes + clearWork * drops.tomes);
+    state.materials.tomes += tomes.whole;
+    fractions.tomes = tomes.fraction;
+  }
   const goldSplit = splitWhole(bank.goldFraction + clearWork * rewards.gold * CONFIG.idle.offlineEfficiency);
   const xpSplit = splitWhole(bank.xpFraction + clearWork * rewards.xp * CONFIG.idle.offlineEfficiency);
   const clearSplit = splitWhole(bank.clearFraction + clearWork);
@@ -140,7 +159,7 @@ export function applyOffline(state: GameState, elapsedMs: number) {
   // Offline does not advance open ticks, progression, retry deadlines, or summon tickets.
   const grantExtra = { ...(expedition ? { expeditionChests: chests } : {}), ...(tickets === null ? {} : { tickets }) };
   if (seconds) emit(state, { type: 'offline', seconds, rawSeconds, clears, gold, xp, chests, heroes, ...grantExtra });
-  return { seconds, rawSeconds, clears, gold, xp, chests, heroes, stage, earned: farm.earned, farmReason: farm.reason, partialClears: clearSplit.fraction, ...grantExtra, capped: elapsedMs > CONFIG.idle.offlineCapHours * 3_600_000 };
+  return { seconds, rawSeconds, clears, gold, xp, chests, heroes, stage, ...(farm.hall ? { hall: farm.hall } : {}), earned: farm.earned, farmReason: farm.reason, partialClears: clearSplit.fraction, ...grantExtra, capped: elapsedMs > CONFIG.idle.offlineCapHours * 3_600_000 };
 }
 /** Wall-clock seconds per repeat farm clear (the online ticket clock), over the same sample window as offline clears. */
 export function avgWallFarmClearSec(state: GameState): number {
