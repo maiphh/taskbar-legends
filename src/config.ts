@@ -166,6 +166,15 @@ const parsedEnemies = enemiesConfig.parse(design.enemies);
 export const CONFIG = {
   ...design,
   enemies: parsedEnemies,
+  heroProgression: z.object({
+    promoteGold: z.array(z.number().int().positive()).length(design.growth.starMax - 1),
+    promoteFood: z.array(z.number().int().positive()).length(design.growth.starMax - 1),
+    copyCostFraction: z.number().positive().max(1),
+    mergeGold: z.array(z.number().int().positive()).length(design.growth.starMax - 1),
+    mergeFood: z.number().int().positive(), anointGold: z.array(z.number().int().positive()).nonempty(),
+    anointFood: z.array(z.number().int().positive()).length(design.heroProgression.anointGold.length),
+    perAnoint: z.number().positive(),
+  }).parse(design.heroProgression),
   halls: hallConfig.parse(design.halls),
   statusEffects: parsedStatusEffects,
   gear: { ...design.gear, salvage: { ...SALVAGE_DEFAULTS } },

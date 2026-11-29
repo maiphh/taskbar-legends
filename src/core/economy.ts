@@ -17,7 +17,7 @@ export function heroStats(state: GameState, hero: OwnedHero) {
   const definition = heroConfig(hero.id);
   const partyDefinition = getPartyHeroDefinition(hero.id);
   const profile = partyDefinition.familyStats;
-  const growth = CONFIG.rarity.statMult[definition.rarity] * (1 + CONFIG.growth.perLevel * (hero.level - 1)) * (1 + CONFIG.growth.perStar * (hero.stars - 1));
+  const growth = CONFIG.rarity.statMult[definition.rarity] * (1 + CONFIG.growth.perLevel * (hero.level - 1)) * (1 + CONFIG.growth.perStar * (hero.stars - 1) + CONFIG.heroProgression.perAnoint * (hero.anointRank ?? 0));
   let hp = profile.hp * (definition.mod.hp ?? 1) * growth;
   let atk = profile.atk * (definition.mod.atk ?? 1) * growth;
   let def = profile.def * (definition.mod.def ?? 1) * growth;
@@ -80,7 +80,7 @@ export interface RecruitLuck { legendary: number; newHero: number | null }
 export type PityKind = 'legend' | 'epic' | 'newHero' | null;
 /**
  * One recruit draw. Without `luck` this is the 1.3.0 draw. With `luck` (recruitPity on): Legendary pity, then Epic+ pity,
- * then the normal roll. Legendary pity is always Legendary, even when every Legendary is owned (the duplicate stars up).
+ * then the normal roll. Legendary pity is always Legendary, even when every Legendary is owned (the duplicate follows the normal copy rules).
  * The new-hero guarantee runs on its own counter and only changes the pick; it may fall back to the most common rarity
  * that still has an unowned hero, except on a Legendary-pity pull (always Legendary). Legendary pity draws no rarity roll, so it uses one
  * random number fewer than a normal pull. `luck.newHero` null = that counter is frozen (full roster).
@@ -122,8 +122,9 @@ export function pull(state: GameState): void {
   state.pity = draw.nextPity;
   if (draw.nextLuck) { state.pityLegendary = draw.nextLuck.legendary; if (draw.nextLuck.newHero !== null) state.pityNewHero = draw.nextLuck.newHero; }
   const existing = state.roster.find(hero => hero.id === draw.hero.id);
+  const bankCopy = existing && existing.stars + (existing.pendingStars ?? 0) < CONFIG.growth.starMax;
   if (existing) {
-    if (existing.stars < CONFIG.growth.starMax) existing.stars += 1;
+    if (bankCopy) existing.pendingStars = (existing.pendingStars ?? 0) + 1;
     else goldChange(state, Math.round(CONFIG.runtime.duplicateGold * CONFIG.rarity.statMult[draw.rarity]), 'duplicate');
   } else {
     const averageLevel = state.partyIds.reduce((sum, id) => sum + getOwned(state, id).level, 0) / state.partyIds.length;
@@ -132,7 +133,7 @@ export function pull(state: GameState): void {
   state.stats.pulls += 1; state.economyRevision += 1;
   if (state.roster.length === CONFIG.heroes.length && state.metrics.fullRosterTick === null) state.metrics.fullRosterTick = state.tick;
   // 1.3.0 logs pity as a boolean; with recruitPity on it names the guarantee (designer answer 4).
-  emit(state, { type: 'pull', heroId: draw.hero.id, rarity: draw.rarity, duplicate: !!existing, pity: luckOn ? draw.kind : draw.pity });
+  emit(state, { type: 'pull', heroId: draw.hero.id, rarity: draw.rarity, duplicate: !!existing, ...(existing ? { reward: bankCopy ? 'copy' as const : 'gold' as const } : {}), pity: luckOn ? draw.kind : draw.pity });
 }
 export function gearScore(item: Gear): number {
   const stats = item.stats;
