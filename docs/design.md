@@ -5,8 +5,37 @@ All numbers live in `../config.json`. This doc explains the rules and the checks
 ## 1. Core loop
 The party of 3 fights waves automatically. Kills and clears pay gold and XP; clears sometimes drop a gear chest or a summon ticket. The player pulls heroes with tickets, equips and upgrades gear with gold, then the party pushes the next stage. Chapter bosses wait for the player.
 
+### Reliquary Halls · balance 1.6.0
+
+Open **Stages → Reliquary Halls**. Each hall has ten floors. Clear a floor online to open the next, then pin the floor you want to repeat. Entry is free and repeats are unlimited.
+
+| Hall | Unlock | Encounter on floor N | Echo attacks |
+|---|---|---|---|
+| Embers | Clear 1-10 | Gorm and a grunt at campaign stage 8 + N strength | Cleave every 2 successful basics, enrage at 35% HP |
+| Hexes | Clear 2-10 | Nyx and an archer at campaign stage 10 + N strength | Cleave every 3 successful basics, enrage at 55% HP |
+
+A single wave uses the campaign enemy stat multiplier (1.06 per stage) and a 34-second combat timer. A repeat includes the 6-second encounter gap and has a 21-second minimum cycle. Best time records the shortest settled cycle. On a wipe or timeout the pin stays selected. The party farms one floor lower, falling back to the highest cleared campaign stage below floor one. **Retry boss** challenges the pinned floor again.
+
+Clearing 2-10 pins the deepest hall floor already cleared. Hexes wins a tie and opens at floor one when both ladders are new. **Unpin** resumes the saved campaign frontier, or farms 2-10 after completion. Older completed saves receive their initial pin on load.
+
+| Floor | Gold per clear | Embers Acolyte odds (1★ / 2★ / 3★ / 4★ / 5★) | Hexes Tome odds |
+|---:|---:|---|---:|
+| 1 | 300 | 40% / 5% / 0 / 0 / 0 | 3% |
+| 2 | 425 | 35% / 10% / 0 / 0 / 0 | 4% |
+| 3 | 550 | 30% / 15% / 5% / 0 / 0 | 6% |
+| 4 | 675 | 25% / 20% / 10% / 3% / 0 | 8% |
+| 5 | 800 | 0 / 15% / 22% / 8.3% / 0 | 10% |
+| 6–7 | 920 / 1,040 | 0 / 15% / 23% / 8.3% / 0 | 11% |
+| 8 | 1,160 | 0 / 15% / 24% / 8.3% / 1% | 12% |
+| 9 | 1,280 | 0 / 15% / 24% / 8.3% / 1.5% | 12% |
+| 10 | 1,400 | 0 / 15% / 25% / 8.3% / 2% | 12.5% |
+
+Gold pays once on clear. Enemies and clears award XP at the floor's equivalent campaign stage. An online clear can grant one material and independently has a 0.5% ticket chance. A separate saved loot stream drives both rolls. The inventory tracks Acolytes from 1★ through 6★ and a count of Skill Tomes.
+
+Offline production uses the average settled wall time on the highest compatible cleared floor at or below the active target in the pinned hall. Until the formation has earned one, campaign offline rules apply. Credit caps at eight hours and carries fractions for every material across absences. Offline tickets use the existing half-rate and expedition chests follow the existing time-based schedule. Only online clears unlock floors.
+
 ## 2. Simulation basics
-- Fixed step of 20 ticks per second. All randomness comes from one seeded mulberry32 RNG. Combat itself uses no randomness; only drops, gear rolls and gacha draw from the RNG.
+- Fixed step of 20 ticks per second. Campaign drops, gear rolls and gacha share a seeded mulberry32 stream. Hall materials and hall tickets use a second saved mulberry32 stream derived from the account seed. Combat is deterministic.
 - The lane is 1200 logical px wide. Hero slots sit at x = 140 (front), 95, 50. Enemies spawn at x = 400 and 50 px apart, then walk left.
 - A stage is 3 waves. The next wave spawns 1.5 s after the last enemy dies. The next stage starts 5 s after a clear. Reported farm duration includes both wave gaps and this stage gap.
 - HP carries between waves. The party fully heals between stages.
@@ -55,7 +84,7 @@ Bosses replace wave 3 of each x-10 stage, with 2 grunts. Chapter 1 boss: Slam on
 - **Test:** with seed 1, the level 1 starter party loses 1-10 in under 60 s.
 
 ## 6. Progression and retry
-States: PUSHING, FARMING, BOSS_READY, BOSS_FIGHT; COMPLETE farms 2-10 after the final clear.
+Campaign states include PUSHING, FARMING, BOSS_READY, BOSS_FIGHT and COMPLETE. A HALL pin keeps the campaign state for the return trip. The final clear automatically sets a hall pin. Unpinning a completed campaign farms 2-10.
 - PUSHING attempts the highest cleared stage + 1. A win advances; a loss switches to FARMING the highest cleared stage.
 - FARMING retries the push when the retry timer runs out or party power reaches 1.05x the power at the failed attempt, whichever comes first. The timer is 120 s, backing off to 240, 480 and then 600 s after repeated losses at the same stage. It resets on a new clear. Party power is the sum of `round(maxHp x 0.2 + atk x 4 + def x 2)`.
 - When the next stage is a boss, the state is BOSS_READY. The party keeps farming and never auto-starts the boss. The player clicks to start BOSS_FIGHT; a loss returns to BOSS_READY.
