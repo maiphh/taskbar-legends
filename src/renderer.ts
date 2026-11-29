@@ -1,3 +1,4 @@
+import { activeHall } from './core/halls';
 import { CONFIG, TICK_MS, heroConfig, isBossEnemyId, statusEffectsConfig, ticksForSeconds } from './config';
 import { AtlasLibrary } from './atlas';
 import type { AnimationName } from './atlas';
@@ -308,6 +309,7 @@ export class Renderer {
     const arena = { top: coreY - 32, bottom: height - (bossBar ? 18 : 0) };
     const unitHpBaseY = coreY + CONFIG.ui.unitHpBars.coreLocalY;
     const enemies = state.enemies;
+    const hall = activeHall(state.progress);
     const units = [...state.party, ...enemies].sort((a, b) => this.position(a, state) - this.position(b, state));
     // Paint marked floor tiles behind the party so target warnings leave the sprites and icons intact.
     for (const enemy of enemies) {
@@ -346,7 +348,7 @@ export class Renderer {
         ctx.fillStyle = enemyDef.outline;
         ctx.fillRect(Math.round(x - 18 * bossScale), unitBaseline - 2, Math.round(36 * bossScale), 3);
       }
-      const tint = isLaneBoss ? enemyDef?.tint : undefined;
+      const tint = hall && unit.side === 'enemy' ? CONFIG.halls[hall.hall].tint : isLaneBoss ? enemyDef?.tint : undefined;
       const warning = isLaneBoss && bossBar && (bossBar.enraged || bossBar.telegraph);
       const outline = warning ? (!still && state.tick % 12 < 4 ? '#ffcf82' : '#e69668') : isLaneBoss ? enemyDef?.outline : undefined;
       // Boss art can extend behind the HUD rail at its configured scale.

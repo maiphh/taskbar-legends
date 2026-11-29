@@ -1048,3 +1048,34 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 }
 .px-menu .summon-cost { display:flex; align-items:center; justify-content:space-between; padding:2px 8px; }
 .px-menu .summon-cost b { color:#f6dcad; }
+
+/* Reliquary Halls share the chapter map's floor controls and the camp's stone panels. */
+.hall-bar, .hall-inventory, .hall-actions { display:flex; align-items:center; gap:12px; }
+.hall-bar { margin-bottom:16px; }
+.hall-bar > span { margin-left:auto; color:#e8cb99; }
+.hall-panel { border-image:var(--px-panel-9slice) 8 fill / 8px; padding:8px; }
+.hall-cards, .hall-detail { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.hall-card, .hall-detail { --hall-accent:#ffc184; }
+[data-hall="hexes"] { --hall-accent:#9ae2df; }
+.hall-scene { background:#322b34 url("/ui/dungeon/keep.png") center / cover; border-bottom:3px solid var(--hall-accent); }
+.hall-scene > div { height:170px; display:grid; place-items:end center; padding-bottom:6px; background:linear-gradient(0deg,#703728a8,transparent); }
+[data-hall="hexes"] .hall-scene { background-image:url("/ui/dungeon/summoning-hall.png"); }
+[data-hall="hexes"] .hall-scene > div { background:linear-gradient(0deg,#163c48bd,transparent); }
+.hall-scene img { filter:sepia(.55) saturate(1.5); }
+[data-hall="hexes"] .hall-scene img { filter:hue-rotate(290deg) saturate(1.6); }
+.hall-card section, .hall-detail > div { padding:14px 18px; }
+.hall-panel small { color:var(--hall-accent); }
+.hall-panel h3 { font:700 24px/32px var(--game-font); margin:3px 0; color:#f6dcad; }
+.hall-panel p { margin:8px 0 12px; }
+.hall-inventory { margin-top:12px; padding:14px 16px; flex-wrap:wrap; background:#212631; border-block:2px solid #514c48; }
+.hall-inventory b { color:#e3c58e; }
+.hall-inventory span { color:#d5b580; }
+.hall-inventory strong { color:#f2e9cf; }
+.hall-inventory span strong { padding-left:4px; }
+.hall-inventory .px-icon, .hall-detail .px-icon { vertical-align:middle; }
+.hall-detail > div + div { border-left:2px solid #534e4b; }
+.px-menu[data-preset="960"] .hall-bar { margin-bottom:8px; }
+.px-menu[data-preset="960"] .hall-scene > div { height:130px; }
+.px-menu[data-preset="960"] .hall-grid { grid-template-rows:repeat(2,48px); }
+.px-menu[data-preset="960"] .hall-card section, .px-menu[data-preset="960"] .hall-detail > div { padding:8px 12px; }
+.px-menu[data-preset="960"] .hall-panel p { margin:4px 0 8px; }

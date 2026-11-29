@@ -1,3 +1,4 @@
+import { unlockedFloors } from '../core/halls';
 import { z } from 'zod';
 import { activeSalvageRules, CONFIG } from '../config';
 import { heroStats, isEquipped, salvageGold, partyBasicDpsForStats, partyGearUtilityGain, upgradeCost } from '../core/economy';
@@ -20,6 +21,7 @@ export type ManagementCommand = ManagementAction | { type: 'pullMany'; count: 1 
 export interface ManagementSnapshot {
   revision: number; paused: boolean; tick: number; gold: number; tickets: number; pity: number; lockMax: number; combatRules: GameState['combatRules']; progress: GameState['progress']; phase: GameState['phase'];
   offline: OfflineProjection;
+  halls: GameState['halls']; materials: GameState['materials'];
   highestCleared: number; roster: GameState['roster']; partyIds: string[]; deployedPartyIds: string[]; partyPreset?: GameState['partyPreset']; inventory: GameState['inventory']; pendingChoice?: GameState['pendingChoice'];
   heroStats: Record<string, ReturnType<typeof heroStats>>; stats: GameState['stats']; balance: string; pityLegendary?: number; pityNewHero?: number; gearFortune?: number;
   recruit: { cost: number; rates: Record<string, number>; epicPlusRemaining: number; legendaryRemaining: number | null; newHeroRemaining: number | null };
@@ -48,7 +50,7 @@ export class ManagementAuthority {
       newHeroRemaining: CONFIG.v14.recruit.newHeroGuaranteeEvery && roster.length < CONFIG.heroes.length ? CONFIG.v14.recruit.newHeroGuaranteeEvery - (pityNewHero ?? 0) : null };
     const recentPulls = this.state.events.filter(event => event.data.type === 'pull').slice(-10).map(event => event.data.type === 'pull' ? ({ seq: event.seq, heroId: event.data.heroId,
       rarity: event.data.rarity, duplicate: event.data.duplicate, pity: event.data.pity }) : null).filter((value): value is NonNullable<typeof value> => value !== null);
-    return structuredClone({ revision: this.revision, paused: this.paused, tick, gold, tickets, pity, lockMax: activeSalvageRules().lockMax, combatRules, offline: offlineProjection(this.state), ...(partyPreset ? { partyPreset } : {}), progress, phase, highestCleared, roster, partyIds, deployedPartyIds: this.state.party.map(hero => hero.sourceId), inventory,
+    return structuredClone({ revision: this.revision, paused: this.paused, tick, gold, tickets, pity, lockMax: activeSalvageRules().lockMax, combatRules, halls: this.state.halls, materials: this.state.materials, offline: offlineProjection(this.state), ...(partyPreset ? { partyPreset } : {}), progress, phase, highestCleared, roster, partyIds, deployedPartyIds: this.state.party.map(hero => hero.sourceId), inventory,
       heroStats: derivedStats, recruit, recentPulls, ...(pendingChoice ? { pendingChoice } : {}), stats, balance, ...(pityLegendary === undefined ? {} : { pityLegendary }), ...(pityNewHero === undefined ? {} : { pityNewHero }), ...(gearSinceLegendary === undefined ? {} : { gearFortune: gearSinceLegendary }) });
   }
   compareGear(heroId: string, gearId: string): HeroGearComparison | null {
@@ -161,7 +163,9 @@ export class ManagementAuthority {
         return (hero.partyLocked === true) === action.locked ? 'That hero already has this lock setting.' : undefined;
       }
       case 'chooseChest': return state.pendingChoice?.length ? undefined : 'There is no pending chest choice.';
-      case 'retry': return state.progress.kind === 'FARMING' || state.progress.kind === 'BOSS_READY' ? undefined : 'Retry is not available now.';
+      case 'pinHall': return action.floor <= unlockedFloors(state, action.hall) ? undefined : 'That floor is locked.';
+      case 'unpinHall': return state.progress.kind === 'HALL' ? undefined : 'No hall is pinned.';
+      case 'retry': return (state.progress.kind === 'HALL' && state.progress.floor !== state.progress.activeFloor) || state.progress.kind === 'FARMING' || state.progress.kind === 'BOSS_READY' ? undefined : 'Retry is not available now.';
       case 'autoParty': case 'autoEquip': return undefined;
     }
   }
