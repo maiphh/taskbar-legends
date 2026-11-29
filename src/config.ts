@@ -149,10 +149,24 @@ const parsedStatusEffects = statusEffectsSchema.optional().parse(
   (design as { statusEffects?: unknown }).statusEffects,
 ) ?? null;
 
+const hallDefinition = z.object({
+  name: z.string(), echo: z.string(), tint: z.string(), unlockStage: z.number().int().positive(),
+  stageOffset: z.number().int().nonnegative(), adds: z.array(enemyKindSchema).max(2),
+  cleaveEvery: z.number().int().positive(), enrageHpPct: z.number().gt(0).lte(1),
+}).strict();
+const chance = z.number().min(0).max(1);
+const hallConfig = z.object({
+  timeoutSec: z.number().positive(), gold: z.array(z.number().int().positive()).length(10),
+  embers: hallDefinition, hexes: hallDefinition,
+  acolyteChances: z.array(z.array(chance).length(5).refine(row => row.reduce((sum, x) => sum + x, 0) <= 1)).length(10),
+  tomeChances: z.array(chance).length(10),
+}).strict();
+
 const parsedEnemies = enemiesConfig.parse(design.enemies);
 export const CONFIG = {
   ...design,
   enemies: parsedEnemies,
+  halls: hallConfig.parse(design.halls),
   statusEffects: parsedStatusEffects,
   gear: { ...design.gear, salvage: { ...SALVAGE_DEFAULTS } },
   v14: v14Defaults(),

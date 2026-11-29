@@ -52,6 +52,37 @@ describe('Reliquary Halls', () => {
     input(copy, { type: 'unpinHall' });
     expect(load(snapshot(copy)).progress).toEqual({ kind: 'COMPLETE', stage: 20 });
   });
+  it('farms the campaign after a floor-one wipe without advancing its suspended frontier', () => {
+    const s = account(10);
+    input(s, { type: 'pinHall', hall: 'embers', floor: 1 });
+    for (const hero of s.party) hero.hp = 0;
+    step(s);
+    expect(s.progress).toMatchObject({ floor: 1, activeFloor: 0, stage: 10 });
+    step(s, ticksForSeconds(90));
+    expect(s.highestCleared).toBe(10);
+    expect(s.halls.rng).toBeUndefined();
+    expect(offlineProjection(s).stageId).toBe('1-10');
+    input(s, { type: 'retry' });
+    expect(s.progress).toMatchObject({ floor: 1, activeFloor: 1 });
+  });
+  it('earns every floor in order and settles the last floor identically after a mid-fight restore', () => {
+    const s = account();
+    for (const hall of hallIds) {
+      for (let floor = 1; floor <= CONFIG.halls.gold.length; floor++) {
+        input(s, { type: 'pinHall', hall, floor });
+        expect(s.progress.stage).toBe(CONFIG.halls[hall].stageOffset + floor);
+        const prior = s.gold;
+        for (let i = 0; i < ticksForSeconds(41) && !s.halls.best[hall][floor - 1]; i++) step(s);
+        expect(s.halls.best[hall][floor - 1]).toBeGreaterThanOrEqual(20);
+        expect(s.gold - prior).toBe(CONFIG.halls.gold[floor - 1]);
+      }
+      expect(unlockedFloors(s, hall)).toBe(10);
+    }
+    step(s, 30);
+    const copy = load(snapshot(s));
+    step(copy, 800); step(s, 800);
+    expect(snapshot(s)).toBe(snapshot(copy));
+  });
   it('pins the deepest cleared floor on campaign completion, preferring Hexes on a tie', () => {
     const s = account();
     expect(defaultHall(s)).toEqual({ hall: 'hexes', floor: 1 });

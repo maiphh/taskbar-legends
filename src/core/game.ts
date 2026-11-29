@@ -298,8 +298,9 @@ export function statusText(state: GameState): string {
   }
 }
 export function summary(state: GameState) {
+  const hall = activeHall(state.progress);
   return { balanceVersion: state.balance, tick: state.tick, simulatedOpenSeconds: state.tick / CONFIG.sim.ticksPerSecond, seed: state.seed,
-    stage: stageName(state.progress.stage), highestCleared: state.highestCleared ? stageName(state.highestCleared) : null,
+    stage: hall ? hallLabel(hall.hall, hall.activeFloor) : stageName(state.progress.stage), highestCleared: state.highestCleared ? stageName(state.highestCleared) : null,
     status: statusText(state), gold: state.gold, tickets: state.tickets, partyPower: partyPower(state),
     ownedHeroes: state.roster.length, inventory: state.inventory.length,
     party: state.partyIds.map(id => { const hero = state.roster.find(hero => hero.id === id); return { id, level: hero?.level, stars: hero?.stars }; }),

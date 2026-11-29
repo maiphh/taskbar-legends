@@ -27,7 +27,7 @@ export function hallEnemies(hall: HallId): EnemyKind[] {
   const rules = CONFIG.halls[hall];
   const wave = stageConfig(rules.unlockStage).waves[0]!;
   if (!('boss' in wave)) throw new Error('Hall requires a campaign boss');
-  return [wave.boss, ...rules.adds as EnemyKind[]];
+  return [wave.boss, ...rules.adds];
 }
 export function activeHall(progress: Progress): HallProgress | undefined {
   return progress.kind === 'HALL' && progress.activeFloor > 0 ? progress : undefined;
