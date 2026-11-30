@@ -1109,3 +1109,16 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 [data-preset="960"] .star-grid .gear-panel { padding:8px; gap:5px; }
 [data-preset="960"] .star-portrait { height:132px; }
 [data-preset="960"] .star-spares { max-height:124px; }
+
+.skill-card-rank { position:absolute; top:3px; right:3px; padding:1px 4px; background:#23202c; color:#ddc2ef; font:10px/14px var(--game-font); }
+.skill-grid { margin-top:12px; }
+.skill-preview > small { color:#c3babe; }
+.skill-preview h3 { color:#e0c4ef; font:700 24px/32px var(--game-font); }
+.skill-pips { display:flex; gap:5px; }
+.skill-pips i { width:28px; height:10px; background:#231f2c; border:2px solid #76677f; }
+.skill-pips i.filled { background:#cb9ee1; border-color:#e3caed; }
+.skill-effects { display:grid; gap:6px; margin:0; }
+.skill-effects div { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px; padding:7px 0; border-bottom:1px solid #635766; }
+.skill-effects dt { color:#d4c5ba; }
+.skill-effects dd { margin:0; }
+.skill-effects dd b { color:#c3e3b1; }

@@ -1198,7 +1198,7 @@
       "pityRoll": "epic 0.765 / legendary 0.235 (rates renormalized)",
       "pityPrefersUnowned": true
     },
-    "duplicate": "bank one discounted star step up to starMax; beyond reserved steps converts to 100 * rarityStatMult gold"
+    "duplicate": "bank one discounted star step up to starMax; beyond reserved steps awards skillTomes.overflowTomes"
   },
   "idle": {
     "offlineCapHours": 8,

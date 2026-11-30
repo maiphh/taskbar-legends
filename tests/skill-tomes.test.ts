@@ -106,3 +106,10 @@ it('settles trained Hexes clears inside the 20–40 second farm band', () => {
     expect(duration).toBeLessThanOrEqual(40);
   }
 });
+
+it('offers a single Tome about once per 8–10 Hexes clears from floor five onward', () => {
+  for (const odds of CONFIG.halls.tomeChances.slice(4)) {
+    expect(odds).toBeGreaterThanOrEqual(1 / 10);
+    expect(odds).toBeLessThanOrEqual(1 / 8);
+  }
+});

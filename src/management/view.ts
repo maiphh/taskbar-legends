@@ -6,8 +6,10 @@ import { PixelUI, REVEAL_STAGE, shortHeroName, type RevealPull } from '../pixel-
 import { upgradeCost, salvageGold } from '../core/economy';
 import { hallDrops, hallIds, hallLabel, stars, unlockedFloors } from '../core/halls';
 import { recipe, riteReason, spareReason } from '../core/hero-progression';
+import { rankedActive, skillRankReason } from '../core/skill-tomes';
+import { skillEffects } from './skill-model';
 import { rankName, starRequest } from './star-model';
-import type { HallId, HeroRite } from '../core/model';
+import type { HallId, HeroRite, RankSkill } from '../core/model';
 import { campaignPresentation } from '../core/selectors';
 import { getPartyHeroDefinition } from '../core/party-definitions';
 import type { GameState } from '../core/model';
@@ -52,9 +54,9 @@ function activeSkillName(id: string): string {
   const names: Record<string, string> = { mw2: 'Guardian Shield', hk1: 'Second Wind', mw1: 'Cleave', hu1: 'Piercing Shot', priest: 'Restoration', ew1: 'Withering Hex', mk1: 'Rally', wiz: 'Fireball', mw3: 'Wide Cleave', mh1: 'Focused Burst', mh2: 'Quick Burst', hu2: 'Long Shot', hk2: 'Bulwark', fw: 'Blood Strike', ew2: 'Inferno', mk2: 'Iron Wall', mh3: 'Execution', ew3: 'Armor Break' };
   return names[id] ?? 'Signature Skill';
 }
-const pct = (value: number): string => `${Math.round(value * 100)}%`;
-function activeDescription(id: string) {
-  const definition = getPartyHeroDefinition(id), ability = definition.active, seconds = (ticks: number | undefined) => `${(ticks ?? 0) / CONFIG.sim.ticksPerSecond}s`;
+const pct = (value: number): string => `${Number((value * 100).toFixed(2))}%`;
+function activeDescription(id: string, rank = 0) {
+  const definition = getPartyHeroDefinition(id), ability = rankedActive(id, rank), seconds = (ticks: number | undefined) => `${(ticks ?? 0) / CONFIG.sim.ticksPerSecond}s`;
   switch (ability.kind) {
     case 'shield': return `Self-shield ${pct(ability.shieldFraction ?? 0)} max HP for ${seconds(ability.durationTicks)} when threatened or below ${pct(ability.hpThreshold ?? 0)} HP; ${seconds(ability.cooldownTicks)} cooldown`;
     case 'selfHeal': return `Heal ${pct(ability.healCoefficient ?? 0)} max HP below ${pct(ability.hpThreshold ?? 0)} HP; ${seconds(ability.cooldownTicks)} cooldown`;
@@ -156,6 +158,8 @@ export class ManagementView {
   private partyWorkspace: 'heroes' | 'formation' = 'heroes';
   private heroDetailTab: 'ability' | 'stats' | 'items' = 'ability';
   private detailsOpen = false;
+  private skillPanel = false;
+  private skillReview: { action: RankSkill; revision: number } | null = null;
   private starPanel = false;
   private mergeStar: number | null = null;
   private pickedSpares: string[] = [];
@@ -239,7 +243,7 @@ export class ManagementView {
       if (this.closed) return; const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-tab]') : null; if (!target?.dataset.tab) return;
       // Any tab click (including Recruit itself) leaves the reveal and shows that tab's body.
       this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal(); if (this.tab !== target.dataset.tab) this.client.cue?.('ui_click');
-      this.gearPage = 'loadouts'; this.starPanel = false; this.starReview = null; this.detailsOpen = false; this.equipOpen = false; this.tab = target.dataset.tab as Tab; this.lockedHeroId = ''; this.openDropdown = null; this.contentKey = ''; this.renderContent(); this.renderNav();
+      this.gearPage = 'loadouts'; this.skillPanel = false; this.skillReview = null; this.starPanel = false; this.starReview = null; this.detailsOpen = false; this.equipOpen = false; this.tab = target.dataset.tab as Tab; this.lockedHeroId = ''; this.openDropdown = null; this.contentKey = ''; this.renderContent(); this.renderNav();
     }, { signal: this.abort.signal });
     this.header.querySelector('[data-close]')?.addEventListener('click', () => this.close(), { signal: this.abort.signal });
     this.root.addEventListener('click', event => this.onClick(event), { signal: this.abort.signal });
@@ -259,7 +263,7 @@ export class ManagementView {
   async open(tab: Tab = this.tab): Promise<void> {
     this.cancelFormationGesture();
     this.stopReveal(); this.openDropdown = null; this.tooltip.hide();
-    this.starPanel = false; this.starReview = null;
+    this.skillPanel = false; this.skillReview = null; this.starPanel = false; this.starReview = null;
     this.gearPage = 'loadouts'; this.equipOpen = false; this.detailsOpen = false; this.loadoutItemOpen = false; this.lockedHeroId = '';
     this.tab = tab;
     this.lockedHeroId = '';
@@ -491,6 +495,10 @@ export class ManagementView {
       if (this.tooltip.dismissEscape()) return;
       if (this.openDropdown) { const name = this.openDropdown; this.openDropdown = null; this.contentKey = ''; this.renderContent(); this.root.querySelector<HTMLElement>(`[data-dd-toggle="${CSS.escape(name)}"]`)?.focus(); return; }
       if (!this.revealHost.hidden) return; // PixelUI handles keys during a reveal; Esc after it is the sheet close below.
+      if (this.skillPanel) {
+        this.handleSkillClick(this.skillReview ? 'cancel' : 'back');
+        return;
+      }
       if (this.starPanel) {
         this.handleStarClick(this.starReview ? 'cancel' : 'back');
         return;
@@ -652,6 +660,7 @@ export class ManagementView {
     if (this.openDropdown && !target.closest('.px-dd')) { this.openDropdown = null; this.contentKey = ''; this.renderContent(); }
     if (!button || !state || button.disabled) return;
     const action = button.dataset.action;
+    if (button.dataset.skillControl) { this.handleSkillClick(button.dataset.skillControl); return; }
     if (button.dataset.starControl) { this.handleStarClick(button.dataset.starControl, button.dataset.value); return; }
     if (button.dataset.openHero) { this.detailsReturnFocusControl = button.dataset.control ?? ''; this.restoreFocusControl = this.detailsReturnFocusControl; this.detailsOpener = this.tab === 'formation' ? 'formation' : 'heroes'; this.selectedHero = button.dataset.openHero; this.tab = 'heroes'; this.detailsOpen = true; this.contentKey = ''; this.renderNav(); this.renderContent(); return; }
     if (button.dataset.equipBack !== undefined) { this.leaveEquip(); return; }
@@ -677,7 +686,7 @@ export class ManagementView {
     if (button.dataset.equipAuto !== undefined) { void this.autoEquipHero(); return; }
     if (button.dataset.equipLock !== undefined && this.equipItem) { void this.command({ type:'lock', gearId:this.equipItem as GameState['inventory'][number]['id'], locked:button.dataset.equipLock !== 'true' }); return; }
     if (button.dataset.gearPage === 'loadouts' || button.dataset.gearPage === 'stash' || button.dataset.gearPage === 'upgrades') { this.gearPage = button.dataset.gearPage; this.contentKey = ''; this.renderContent(); return; }
-    if (button.dataset.tab && TABS.includes(button.dataset.tab as Tab)) { this.starPanel = false; this.starReview = null; this.equipOpen = false; this.detailsOpen = false; this.loadoutItemOpen = false; this.tab = button.dataset.tab as Tab; this.lockedHeroId = ''; this.stopReveal(); this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
+    if (button.dataset.tab && TABS.includes(button.dataset.tab as Tab)) { this.skillPanel = false; this.skillReview = null; this.starPanel = false; this.starReview = null; this.equipOpen = false; this.detailsOpen = false; this.loadoutItemOpen = false; this.tab = button.dataset.tab as Tab; this.lockedHeroId = ''; this.stopReveal(); this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
     if (button.dataset.lockedHero) { this.lockedHeroId = button.dataset.lockedHero; this.tab = 'heroes'; this.restoreFocusControl = 'howto-recruit'; this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
     if (button.dataset.pushBack) { this.lockedHeroId = ''; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.goRecruit !== undefined) { this.lockedHeroId = ''; this.tab = 'recruit'; this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
@@ -797,14 +806,16 @@ export class ManagementView {
     const active = document.activeElement, hadContentFocus = active instanceof HTMLElement && (this.main.contains(active) || this.footer.contains(active)), focusId = this.restoreFocusControl || (hadContentFocus ? active.dataset.control ?? '' : ''); this.restoreFocusControl = '';
     const scroll = [...this.main.querySelectorAll<HTMLElement>('[data-scroll]')].map(node => [node.dataset.scroll, node.scrollTop, node.scrollLeft] as const);
     this.contentKey = signature; this.main.dataset.view = this.tab; this.root.dataset.view = this.tab;
-    const starHero = this.starPanel && this.detailsOpen && this.tab === 'heroes' && state.roster.find(hero => hero.id === this.selectedHero);
-    if (this.starPanel && !starHero) {
+    const riteHero = (this.starPanel || this.skillPanel) && this.detailsOpen && this.tab === 'heroes' && state.roster.find(hero => hero.id === this.selectedHero);
+    if ((this.starPanel || this.skillPanel) && !riteHero) {
+      this.skillPanel = false;
+      this.skillReview = null;
       this.starPanel = false;
       this.starReview = null;
       this.detailsOpen = false;
       this.selectedHero = '';
     }
-    const [body, foot] = starHero ? [this.starScreen(state, starHero), ''] : this.equipOpen ? this.equipScreen(state) : this.lockedHeroId ? this.lockedHero(state) : this.tab === 'home' ? this.home(state) : this.tab === 'heroes' || this.tab === 'formation' ? (this.partyWorkspace = this.tab === 'formation' ? 'formation' : 'heroes', this.party(state)) : this.tab === 'gear' ? (this.gearPage === 'upgrades' ? this.upgrades(state) : this.gearPage === 'stash' ? this.stash(state) : this.gearHome(state)) : this.tab === 'recruit' ? this.recruit(state) : this.tab === 'stages' ? this.stages(state) : this.settings(state);
+    const [body, foot] = riteHero ? [this.skillPanel ? this.skillScreen(state, riteHero) : this.starScreen(state, riteHero), ''] : this.equipOpen ? this.equipScreen(state) : this.lockedHeroId ? this.lockedHero(state) : this.tab === 'home' ? this.home(state) : this.tab === 'heroes' || this.tab === 'formation' ? (this.partyWorkspace = this.tab === 'formation' ? 'formation' : 'heroes', this.party(state)) : this.tab === 'gear' ? (this.gearPage === 'upgrades' ? this.upgrades(state) : this.gearPage === 'stash' ? this.stash(state) : this.gearHome(state)) : this.tab === 'recruit' ? this.recruit(state) : this.tab === 'stages' ? this.stages(state) : this.settings(state);
     this.main.dataset.view = this.equipOpen ? 'equip' : this.tab;
     this.main.innerHTML = body; this.footer.innerHTML = foot;
     for (const [key, top, left] of scroll) { const node = this.main.querySelector<HTMLElement>(`[data-scroll="${key}"]`); if (node) { node.scrollTop = top; node.scrollLeft = left; } }
@@ -868,11 +879,15 @@ export class ManagementView {
     return button('hall-unpin', state.highestCleared === CONFIG.stages.length ? 'Unpin · Farm 2-10' : 'Unpin · Resume campaign', 'data-action="unpin-hall"');
   }
 
-  private halls(state: ManagementSnapshot, page: 'overview' | HallId): [string, string] {
-    const pin = state.progress.kind === 'HALL' ? state.progress : null;
-    const inventory = `<section class="hall-inventory" aria-label="Material inventory"><b>Acolytes</b>
+  private materialInventory(state: ManagementSnapshot): string {
+    return `<section class="hall-inventory" aria-label="Material inventory"><b>Acolytes</b>
       ${stars.map(star => `<span>${star}★ <strong>${fmt(state.materials.acolytes[star])}</strong></span>`).join('')}
       <b>Skill Tomes</b><strong>${fmt(state.materials.tomes)}</strong></section>`;
+  }
+
+  private halls(state: ManagementSnapshot, page: 'overview' | HallId): [string, string] {
+    const pin = state.progress.kind === 'HALL' ? state.progress : null;
+    const inventory = this.materialInventory(state);
     const bar = `<div class="hall-bar">${button('hall-back', page === 'overview' ? 'Campaign stages' : 'All halls', page === 'overview' ? 'data-hall-page="campaign"' : 'data-hall-page="overview"')}
       <span>${pin ? `Pinned · ${hallLabel(pin.hall, pin.floor)}${pin.activeFloor !== pin.floor ? ' · Retry ready' : ''}` : 'Campaign active'}</span>${pin ? this.unpinButton(state) : ''}</div>`;
     if (page === 'overview') {
@@ -1075,6 +1090,76 @@ export class ManagementView {
     return this.heroLoadout(state, selected, selectedDef, stats);
   }
 
+  private handleSkillClick(control: string): void {
+    const state = this.snapshotValue, hero = state?.roster.find(h => h.id === this.selectedHero);
+    if (!state || !hero) return;
+    switch (control) {
+      case 'open':
+        this.skillPanel = true;
+        this.restoreFocusControl = 'skill-back';
+        break;
+      case 'back':
+        this.skillPanel = false;
+        this.skillReview = null;
+        this.restoreFocusControl = 'open-skills';
+        break;
+      case 'review': {
+        const action: RankSkill = { type: 'rankSkill', heroId: hero.id, rank: (hero.skillRank ?? 0) + 1 };
+        if (skillRankReason(state, action)) return;
+        this.skillReview = { action, revision: state.revision };
+        this.restoreFocusControl = 'skill-cancel';
+        break;
+      }
+      case 'cancel':
+        this.skillReview = null;
+        this.restoreFocusControl = 'skill-review';
+        break;
+      case 'pay': {
+        if (!this.skillReview) return;
+        const { action, revision } = this.skillReview;
+        this.skillReview = null;
+        this.restoreFocusControl = 'skill-back';
+        void this.command(action, revision);
+        break;
+      }
+      default: return;
+    }
+    this.contentKey = '';
+    this.renderContent();
+  }
+
+  private skillScreen(state: ManagementSnapshot, hero: LoadoutHero): string {
+    const rank = hero.skillRank ?? 0, rules = CONFIG.skillTomes, cost = rules.ranks[rank];
+    const name = esc(shortName(hero.id)), skill = esc(activeSkillName(hero.id));
+    const next = rank + 1, action: RankSkill = { type: 'rankSkill', heroId: hero.id, rank: next };
+    const reason = skillRankReason(state, this.skillReview?.action ?? action);
+    const pips = rules.ranks.map((_, i) => `<i class="${i < rank ? 'filled' : ''}"></i>`).join('');
+    const effects = (fromRank: number) => skillEffects(hero.id, fromRank).map(row =>
+      `<div><dt>${row.label}</dt><dd>${row.before}${row.after ? ` <span>→</span> <b>${row.after}</b>` : ''}</dd></div>`).join('');
+    const portrait = this.portrait(hero.id, this.portraitScale(hero.id, 170, this.layoutPreset === '960' ? 112 : 150));
+    const price = cost ? `${rules.tomesPerRank} Tome + ${fmt(cost.gold)} gold` : '';
+    const panel = `<header class="gear-toolbar"><h2>Skills</h2>${button('skill-back', 'Hero details', 'data-skill-control="back"')}</header>
+      <section class="star-grid skill-grid"><article class="gear-panel star-owner" data-rarity="${heroConfig(hero.id).rarity}">
+        <div class="star-portrait">${portrait}</div><h2>${name}</h2><p>${roleBadge(getPartyHeroDefinition(hero.id).role)} Lv ${hero.level} · ${hero.stars}★</p></article>
+        <article class="gear-panel skill-preview"><small>Signature skill</small><h3>${skill}</h3>
+        <p>Rank ${rank} / ${rules.ranks.length}</p><div class="skill-pips" aria-hidden="true">${pips}</div>
+        <h4>${cost ? `Rank ${rank} → ${next}` : 'Final effect'}</h4><dl class="skill-effects">${effects(rank)}</dl></article>
+        <article class="gear-panel star-receipt"><h3>${cost ? 'Train skill' : 'Fully trained'}</h3>
+        ${cost ? `<p>Applies from the next encounter.</p><div class="star-price">${price}</div>
+          ${button('skill-review', 'Review rank ' + next, 'data-skill-control="review"', { primary: true, disabled: !!reason })}
+          ${reason ? `<p class="star-reason">${esc(reason)}</p>` : ''}` : '<p>Maximum skill rank reached.</p>'}
+        <h4>Tome sources</h4><p>Hall of Hexes clears and extra copies after the sixth star is owned or banked.</p></article></section>
+      ${this.materialInventory(state)}`;
+    if (!this.skillReview) return panel;
+    const reviewed = this.skillReview.action.rank, fee = rules.ranks[reviewed - 1]!.gold;
+    return `<div inert>${panel}</div><div class="star-overlay"><section class="gear-panel star-confirm" role="dialog" aria-modal="true" aria-label="Confirm skill rank">
+      <small>${name} · ${skill}</small><h3>Train rank ${reviewed}?</h3>
+      <dl class="skill-effects">${effects(reviewed - 1)}</dl>
+      <div class="star-price">${rules.tomesPerRank} Tome + ${fmt(fee)} gold</div>
+      <div>${button('skill-cancel', 'Cancel', 'data-skill-control="cancel"')}${button('skill-pay', 'Confirm spend', 'data-skill-control="pay"', { primary: true, disabled: !!reason })}</div>
+      ${reason ? `<p class="star-reason">${esc(reason)}</p>` : ''}</section></div>`;
+  }
+
   private handleStarClick(control: string, value?: string): void {
     const state = this.snapshotValue;
     const hero = state?.roster.find(h => h.id === this.selectedHero);
@@ -1153,7 +1238,7 @@ export class ManagementView {
       const picked = heroFood.includes(h.id), blocked = spareReason(h, cost.star, protectedIds);
       const label = blocked ?? (picked ? 'Selected' : acolytes === 0 ? 'Food full' : 'Select');
       return `<button class="star-spare" data-star-control="spare" data-value="${esc(h.id)}" ${control('spare-' + h.id)} aria-pressed="${picked}" ${blocked || (!picked && acolytes === 0) ? 'disabled' : ''}>
-        ${this.portrait(h.id)}<span>${esc(shortName(h.id))}<small>${heroConfig(h.id).rarity} · Lv ${h.level}${h.pendingStars ? ` · ${h.pendingStars} banked` : ''}</small></span><b>${esc(label)}</b></button>`;
+        ${this.portrait(h.id)}<span>${esc(shortName(h.id))}<small>${heroConfig(h.id).rarity} · Lv ${h.level}${h.skillRank ? ` · Skill ${h.skillRank}` : ''}${h.pendingStars ? ` · ${h.pendingStars} banked` : ''}</small></span><b>${esc(label)}</b></button>`;
     }).join('');
     const spares = rite === 'food' || merging ? `<h4>Spare heroes</h4><p>Pick a same-star Common or Rare to replace an Acolyte.</p>
       <div class="star-spares gear-scroller" data-scroll="star-spares">${choices || '<p>No matching spares.</p>'}</div>` : '';
@@ -1167,7 +1252,7 @@ export class ManagementView {
       ${reason ? `<p class="star-reason">${esc(reason)}</p>` : ''}</article>`;
     const panel = overview + `<div class="star-grid">${summary}${ingredients}${receipt}</div>` + stash;
     if (!this.starReview) return panel;
-    const release = heroFood.length ? `<p class="star-reason">Permanently release ${heroFood.map(id => esc(shortName(id))).join(', ')} with all levels and banked copies.</p>` : '';
+    const release = heroFood.length ? `<p class="star-reason">Permanently release ${heroFood.map(id => esc(shortName(id))).join(', ')} with all levels, skill ranks and banked copies.</p>` : '';
     return `<div inert>${panel}</div><div class="star-overlay"><section role="dialog" aria-modal="true" aria-label="Confirm ${result}" class="gear-panel star-confirm">
       <small>${merging ? 'Merge Acolytes' : name}</small><h3>Confirm ${result}</h3><p>${effect}</p><h4>Consume</h4><p>${parts.join(' + ')}</p>${release}
       <div class="star-price">${icon('gold')} ${fmt(cost.gold)} gold</div>
@@ -1190,7 +1275,7 @@ export class ManagementView {
       const hero = state.roster.find(value => value.id === definition.id), role = getPartyHeroDefinition(definition.id).role;
       const rarity = definition.rarity;
       return `<button type="button" class="px-v2-hero-card${hero ? '' : ' is-locked'}" data-rarity="${rarity}" ${control(hero ? `hero-${hero.id}` : `locked-${definition.id}`)} ${hero ? `data-hero="${esc(hero.id)}" data-details-open` : `data-locked-hero="${esc(definition.id)}"`} title="${esc(definition.name)}">`
-        + `<span class="px-v2-art">${this.portrait(definition.id, 2)}<span class="px-v2-stars">${hero ? '★'.repeat(hero.stars) : ''}${'☆'.repeat(Math.max(0, CONFIG.growth.starMax - (hero?.stars ?? 0)))}</span></span>`
+        + `<span class="px-v2-art">${this.portrait(definition.id, 2)}${hero ? `<span class="skill-card-rank">Skill ${hero.skillRank ?? 0}</span>` : ''}<span class="px-v2-stars">${hero ? '★'.repeat(hero.stars) : ''}${'☆'.repeat(Math.max(0, CONFIG.growth.starMax - (hero?.stars ?? 0)))}</span></span>`
         + `<b>${esc(shortName(definition.id))}</b><span>${roleBadge(role)} ${hero ? `Lv ${hero.level}${hero.anointRank ? ` · Anoint ${rankName(hero.anointRank)}` : ''}` : 'LOCKED'}</span></button>`;
     }).join('');
     if (!this.detailsOpen) return [`<div class="px-v2-roster-head"><h2>Heroes</h2><span>${state.roster.length} / ${CONFIG.heroes.length} owned · ${definitions.length} shown</span>${this.dropdown('hero-role','Role',[{value:'all',label:'Role: All'}, ...['tank','dps','support'].map(value=>({value,label:`Role: ${value}`}))],this.heroRoleFilter,128,'data-filter="hero-role"')}${this.dropdown('hero-rarity','Rarity',[{value:'all',label:'Rarity: All'}, ...CONFIG.rarity.order.map(value=>({value,label:`Rarity: ${value}`,rarity:value}))],this.heroRarityFilter,136,'data-filter="hero-rarity"')}${this.dropdown('hero-sort','Sort',[{value:'rarity',label:'Sort: Rarity'},{value:'name',label:'Sort: Name'},{value:'level',label:'Sort: Level'}],this.heroSort,128,'data-filter="hero-sort"')}</div><section class="px-v2-roster" aria-label="Hero roster">${rosterCards}</section>`, ''];
@@ -1217,12 +1302,12 @@ export class ManagementView {
       : passive.kind === 'fourthGuard' ? `Every fourth hit grants the party a defensive guard.` : definition.strength;
     const skills = [
       ['B', basicNames[definition.basic.id] ?? 'Basic Attack', 'Basic', `${definition.basic.id === 'priest-heal-or-bolt' ? 'Heal a wounded ally; when no ally needs healing, bolt an enemy' : `${definition.basic.style} attack`} · ${definition.basic.coefficient}× coefficient${definition.basic.id === 'priest-heal-or-bolt' ? ' (0.7× damage fallback)' : ''}. Basics grant 20 mana; tanks gain 5 mana when they take direct hostile HP damage.`],
-      ['S', activeSkillName(selected.id), `Signature · Mana ${mana}`, `${activeDescription(selected.id)}. Automatically casts when mana is ready.`],
+      ['S', activeSkillName(selected.id), `Signature · Rank ${selected.skillRank ?? 0} · Mana ${mana}`, `${activeDescription(selected.id, selected.skillRank)}. Automatically casts when mana is ready.`],
       ['P', passiveNames[passive.kind] ?? 'Passive', 'Passive', passiveDescription],
     ].map(([mark, name, kind, description]) => `<article class="px-v2-skill"><i>${mark}</i><div><b>${esc(name!)}</b><small>${esc(kind!)}</small><p>${esc(description!)}</p></div></article>`).join('');
     const gearSlots = GEAR_SLOTS.map(slot => this.gearSlot(state, selected, slot, true)).join('');
     const xpNeeded = Math.round(CONFIG.growth.xpToNext.a * selected.level ** CONFIG.growth.xpToNext.p);
-    return [`<div class="px-v2-detail-head">${button('details-close', this.detailsOpener === 'formation' ? 'Back to Formation' : 'Back to Heroes', 'data-details-close')}<h2>${esc(shortName(selected.id))}</h2><small>${esc(heroName(selected.id))}</small>${button('open-stars', 'Star-up / Anoint', 'data-star-control="open"', {primary:true})}</div><section class="px-v2-detail"><article class="px-v2-hero-summary" data-rarity="${heroConfig(selected.id).rarity}"><div class="px-v2-detail-art">${this.portrait(selected.id, detailScale)}</div><h3>${esc(shortName(selected.id))}</h3><small>${esc(heroName(selected.id))}</small><p>${roleBadge(combatRole)} ${heroConfig(selected.id).rarity.toUpperCase()}</p><p>${esc(heroConfig(selected.id).role)} · ${esc(selectedDef?.family ?? '')}</p><b>Lv ${selected.level} / 50 · ${selected.stars}★</b><small>Anoint ${rankName(selected.anointRank)}</small><small>XP ${fmt(selected.xp)} / ${fmt(xpNeeded)} to next level</small></article><section class="px-v2-detail-center"><article class="px-v2-stats">${statsRows.map(([k,v])=>`<p><span>${k}</span><b>${v}</b></p>`).join('')}</article>${skills}</section><section class="px-v2-gear"><h3>Equipment</h3>${gearSlots}</section></section>`, ''];
+    return [`<div class="px-v2-detail-head">${button('details-close', this.detailsOpener === 'formation' ? 'Back to Formation' : 'Back to Heroes', 'data-details-close')}<h2>${esc(shortName(selected.id))}</h2><small>${esc(heroName(selected.id))}</small>${button('open-skills', 'Skills', 'data-skill-control="open"')}${button('open-stars', 'Star-up / Anoint', 'data-star-control="open"', {primary:true})}</div><section class="px-v2-detail"><article class="px-v2-hero-summary" data-rarity="${heroConfig(selected.id).rarity}"><div class="px-v2-detail-art">${this.portrait(selected.id, detailScale)}</div><h3>${esc(shortName(selected.id))}</h3><small>${esc(heroName(selected.id))}</small><p>${roleBadge(combatRole)} ${heroConfig(selected.id).rarity.toUpperCase()}</p><p>${esc(heroConfig(selected.id).role)} · ${esc(selectedDef?.family ?? '')}</p><b>Lv ${selected.level} / 50 · ${selected.stars}★</b><small>Anoint ${rankName(selected.anointRank)}</small><small>XP ${fmt(selected.xp)} / ${fmt(xpNeeded)} to next level</small></article><section class="px-v2-detail-center"><article class="px-v2-stats">${statsRows.map(([k,v])=>`<p><span>${k}</span><b>${v}</b></p>`).join('')}</article>${skills}</section><section class="px-v2-gear"><h3>Equipment</h3>${gearSlots}</section></section>`, ''];
   }
 
   private gearInspector(state: ManagementSnapshot, item: ManagementSnapshot['inventory'][number] | undefined, withCompare: boolean): string {
