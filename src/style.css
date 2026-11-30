@@ -1122,3 +1122,28 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 .skill-effects dt { color:#d4c5ba; }
 .skill-effects dd { margin:0; }
 .skill-effects dd b { color:#c3e3b1; }
+
+.camp-wallet.altar-wallet, .altar-yield { color:#a6dbd3; }
+.altar-wallet i { font-style:normal; }
+.altar-toolbar { margin-bottom:16px; }
+.altar-toolbar h2 { margin-right:16px; }
+.altar-toolbar > :last-child { margin-left:auto; }
+.altar-bench { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:14px; }
+.altar-bench header, .altar-shelf-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.altar-list { max-height:310px; }
+.altar-row { width:100%; display:flex; align-items:center; gap:12px; padding:4px 10px; border:2px solid #534e57; background:#252632; color:#f0e4c9; text-align:left; font:inherit; cursor:pointer; }
+.altar-row[aria-pressed="true"] { border-color:#d8b677; background:#393133; }
+.altar-face { display:grid; width:54px; height:46px; place-items:center; }
+.altar-face img { max-width:100%; max-height:46px; object-fit:contain; }
+.altar-row small { display:block; }
+.altar-yield { margin-left:auto; }
+.altar-preview, .altar-offer { align-items:stretch; text-align:center; }
+.altar-scene { height:150px; display:grid; place-items:center; border-bottom:3px solid #997b61; background:#28242e url('/ui/dungeon/summoning-hall.png') center / cover; image-rendering:pixelated; }
+.altar-preview p, .altar-offer p, .altar-shelf-head p { margin:0; }
+.altar-preview .star-price, .altar-offer .star-price { margin:0; }
+.altar-offers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.altar-shelf-head { margin:0 0 12px; color:#cfbda5; }
+.altar-tome { width:16px; height:16px; background:url('/assets/icons/16x16-mixed-rpg-icons/books.png') top left; }
+.altar-scene i { transform:scale(4); }
+[data-preset="960"] .altar-list { max-height:224px; }
+[data-preset="960"] .altar-scene { height:98px; }

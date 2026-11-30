@@ -313,6 +313,11 @@
       "ink": "#0d121b",
       "label": "+{tomes} TOME"
     },
+    "duplicateShards": {
+      "fill": "#94d8d4",
+      "ink": "#0d121b",
+      "label": "+{shards} SHARDS"
+    },
     "duplicateGold": {
       "fill": "#e9bd68",
       "ink": "#0d121b",
