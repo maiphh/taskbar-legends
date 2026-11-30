@@ -1,3 +1,4 @@
+import { questStateSchema } from './quests';
 import { z } from 'zod';
 import { CONFIG, V14_DESIGN, altarOfferSchema, heroConfig, raritySchema, slotSchema, stageConfig } from '../config';
 import { isPartyEnemyId } from './party-enemies';
@@ -108,6 +109,9 @@ export const ticketTypeSchema = z.enum(['normal', 'elite']);
 export type TicketType = z.infer<typeof ticketTypeSchema>;
 export const actionSchema = z.discriminatedUnion('type', [
   heroRiteSchema, rankSkillSchema,
+  z.object({ type: z.literal('claimQuest'), id: z.string(), day: natural }).strict(),
+  z.object({ type: z.literal('openQuests') }).strict(),
+  z.object({ type: z.literal('skipGuide'), step: natural, all: z.boolean() }).strict(),
   z.object({ type: z.literal('releaseHero'), heroId: z.string() }).strict(),
   z.object({ type: z.literal('buyAltar'), day: natural, refresh: natural, offer: altarOfferSchema }).strict(),
   z.object({ type: z.literal('refreshAltar'), day: natural, refresh: natural }).strict(),
@@ -181,7 +185,7 @@ export const stateSchema = z.object({
   rng: natural.max(0xffffffff), seed: natural.max(0xffffffff),
   shards: natural.default(0),
   altar: z.object({ day: natural, refresh: natural, sold: z.partialRecord(altarOfferSchema, natural.max(CONFIG.shardAltar.stock)) }).strict().optional(),
-  eliteTickets: natural.default(0),
+  quests: questStateSchema, eliteTickets: natural.default(0),
   elite: z.object({ pulls: natural, foundLegendary: z.boolean(), rng: natural.max(0xffffffff).optional(),
     pity: natural.max(CONFIG.gacha.pity.guaranteeEpicPlusEvery - 1), newHero: natural.max(V14_DESIGN.gacha.newHeroGuaranteeEvery - 1) }).strict()
     .default(() => ({ pulls: 0, foundLegendary: false, pity: 0, newHero: 0 })),

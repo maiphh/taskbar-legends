@@ -4,6 +4,27 @@
     "rates": { "common": 0.30, "rare": 0.30, "epic": 0.24, "legendary": 0.16 },
     "firstLegendaryBy": 10
   },
+  "quests": {
+    "newbie": {
+      "battle": { "gold": 100 }, "formation": { "gold": 100 }, "summon": { "normal": 1 },
+      "equip": { "gold": 150 }, "upgrade": { "normal": 1 }, "journal": { "gold": 100 },
+      "claim": { "shards": 5 }, "graduate": { "elite": 10 }
+    },
+    "daily": {
+      "clears": { "target": 3, "reward": { "normal": 1 } },
+      "halls": { "target": 1, "reward": { "shards": 5 } },
+      "upgrades": { "target": 1, "reward": { "gold": 200 } },
+      "summons": { "target": 1, "reward": { "normal": 1 } }
+    },
+    "milestones": {
+      "chapter": { "target": 10, "reward": { "normal": 3, "gold": 500 } },
+      "campaign": { "target": 20, "reward": { "elite": 1 } },
+      "anoint": { "target": 1, "reward": { "elite": 1 } },
+      "stars": { "target": 6, "reward": { "normal": 2 } },
+      "floor": { "target": 5, "reward": { "normal": 2 } },
+      "pulls": { "target": 50, "reward": { "elite": 1 } }
+    }
+  },
   "shardAltar": {
     "releaseShards": { "common": 10, "rare": 25, "epic": 50, "legendary": 80 },
     "refreshGold": 5000, "offerCount": 3, "stock": 1,

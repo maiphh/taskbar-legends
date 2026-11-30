@@ -6,6 +6,7 @@ import { salvageToast } from './salvage-copy';
 import { createState, load, snapshot, statusText, step } from './core/game';
 import { cloneState } from './core/model';
 import { bindInput } from './input';
+import { setQuestDay, utcDay } from './core/quests';
 import { applyOffline } from './core/save';
 import { RestoreCoordinator, RestorePhaseError } from './core/restore-coordinator';
 import { SaveTimestamp } from './core/save-timestamp';
@@ -223,6 +224,7 @@ function welcomeData(result: ReturnType<typeof applyOffline>, beforeSeq: number)
 }
 /** Fold one visible frame into combat and the session debt. Debt is not cleared here. */
 function absorbVisibleFrame(elapsedMs: number): void {
+  setQuestDay(state, utcDay(Date.now()));
   const settled = settleVisibleFrame(state, { accumulatorMs, unsimulatedDebtMs }, elapsedMs, Date.now(), paused);
   accumulatorMs = settled.accumulatorMs;
   unsimulatedDebtMs = settled.unsimulatedDebtMs;

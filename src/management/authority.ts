@@ -1,3 +1,4 @@
+import { setQuestDay, utcDay } from '../core/quests';
 import { altarReason, altarShelf, type AltarShelf } from '../core/shard-altar';
 import { skillRankReason } from '../core/skill-tomes';
 import { riteReason } from '../core/hero-progression';
@@ -41,13 +42,14 @@ export class ManagementAuthority {
   private available = true;
   private readonly replay = new Map<string, CachedReply>();
   constructor(private state: GameState, private paused = false, private readonly onCommit?: (state: GameState) => void, private readonly now = Date.now) {}
-  private shelf(): AltarShelf { return altarShelf(this.state, Math.floor(this.now() / 86_400_000)); }
+  private shelf(): AltarShelf { return altarShelf(this.state, utcDay(this.now())); }
   getState(): GameState { return this.state; }
   isPaused(): boolean { return this.paused; }
   setAvailable(available: boolean): void { this.available = available; }
   setPaused(paused: boolean): void { if (this.paused !== paused) { this.paused = paused; this.revision += 1; } }
   replaceState(next: GameState): void { this.state = parseState(cloneState(next)); this.revision += 1; this.onCommit?.(this.state); }
   snapshot(): ManagementSnapshot {
+    setQuestDay(this.state, utcDay(this.now()));
     const { tick, gold, tickets, pity, combatRules, partyPreset, progress, phase, highestCleared, roster, partyIds, inventory, pendingChoice, stats, balance, pityLegendary, pityNewHero, gearSinceLegendary } = this.state;
     const derivedStats = Object.fromEntries(roster.map(hero => [hero.id, heroStats(this.state, hero)]));
     const recruit = { cost: CONFIG.gacha.costTickets, rates: { ...CONFIG.gacha.rates }, epicPlusRemaining: Math.max(0, 30 - pity),
@@ -70,6 +72,7 @@ export class ManagementAuthority {
       attackTicks: after.attackTicks - before.attackTicks, basicDps: dps(after) - dps(before) }, partyUtilityGain: partyGearUtilityGain(this.state, heroId, gear.id) };
   }
   execute(value: unknown): ManagementReply {
+    setQuestDay(this.state, utcDay(this.now()));
     const partial = typeof value === 'object' && value !== null ? value as Record<string, unknown> : {};
     let raw: z.infer<typeof requestSchema>, action: ManagementAction;
     try { raw = requestSchema.parse(value); action = managementActionSchema.parse(raw.action); }

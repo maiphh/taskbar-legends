@@ -80,6 +80,8 @@ export function applyHeroRite(state: GameState, action: HeroRite): boolean {
       if (action.rite === 'copy') hero.pendingStars = (hero.pendingStars ?? 1) - 1;
       hero.stars++;
     }
+    state.quests.bestStars = Math.max(state.quests.bestStars, hero.stars);
+    state.quests.bestAnoint = Math.max(state.quests.bestAnoint, hero.anointRank ?? 0);
   }
   goldChange(state, -cost.gold, action.rite);
   return true;

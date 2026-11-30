@@ -1,5 +1,6 @@
 import { CONFIG, heroConfig, raritySchema, slotSchema } from '../config';
 import type { GearSlot, Rarity } from '../config';
+import { advanceGuide, dailyProgress } from './quests';
 import { emit, goldChange } from './events';
 import { compareItemIds, gearTemplateId, itemId } from './model';
 import type { GameState, Gear, ItemId, LevelChange, OwnedHero, TicketType } from './model';
@@ -156,6 +157,7 @@ export function pull(state: GameState, ticket: TicketType = 'normal'): void {
     const averageLevel = state.partyIds.reduce((sum, id) => sum + getOwned(state, id).level, 0) / state.partyIds.length;
     state.roster.push({ id: draw.hero.id, level: Math.max(1, Math.floor(averageLevel) + CONFIG.growth.newHeroLevelOffset), xp: 0, stars: 1, equipment: blankEquipment() });
   }
+  advanceGuide(state, 'summon'); dailyProgress(state, 'summons');
   state.stats.pulls += 1; state.economyRevision += 1;
   if (state.roster.length === CONFIG.heroes.length && state.metrics.fullRosterTick === null) state.metrics.fullRosterTick = state.tick;
   // 1.3.0 logs pity as a boolean; with recruitPity on it names the guarantee (designer answer 4).
@@ -308,17 +310,20 @@ export function upgrade(state: GameState, id: ItemId): void {
   const cost = upgradeCost(item);
   if (state.gold < cost) return;
   goldChange(state, -cost, 'upgrade'); item.level += 1; item.spent += cost;
+  advanceGuide(state, 'upgrade'); dailyProgress(state, 'upgrades');
   emit(state, { type: 'upgrade', gearId: id, level: item.level, cost });
 }
 export function equip(state: GameState, heroId: string, gearId: ItemId): void {
   const hero = state.roster.find(hero => hero.id === heroId);
   const item = state.inventory.find(item => item.id === gearId);
-  if (!hero || !item) return;
+  if (!hero || !item || hero.equipment[item.slot] === gearId) return;
+  advanceGuide(state, 'equip');
   for (const owned of state.roster) if (owned.equipment[item.slot] === gearId) owned.equipment[item.slot] = null;
   hero.equipment[item.slot] = gearId; state.economyRevision += 1;
 }
 export function setParty(state: GameState, ids: string[]): void {
   if (ids.length !== CONFIG.sim.partySize || new Set(ids).size !== ids.length || ids.some(id => !state.roster.some(hero => hero.id === id))) return;
+  advanceGuide(state, 'formation');
   if (ids.every((id, i) => state.partyIds[i] === id)) return;
   state.partyIds = [...ids]; state.economyRevision += 1;
 }
