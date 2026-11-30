@@ -1,5 +1,9 @@
 {
-  "version": "1.9.0",
+  "version": "1.10.0",
+  "eliteRecruit": {
+    "rates": { "common": 0.30, "rare": 0.30, "epic": 0.24, "legendary": 0.16 },
+    "firstLegendaryBy": 10
+  },
   "shardAltar": {
     "releaseShards": { "common": 10, "rare": 25, "epic": 50, "legendary": 80 },
     "refreshGold": 5000, "offerCount": 3, "stock": 1,

@@ -2,7 +2,7 @@ import { CONFIG, heroConfig, raritySchema, slotSchema } from '../config';
 import type { GearSlot, Rarity } from '../config';
 import { emit, goldChange } from './events';
 import { compareItemIds, gearTemplateId, itemId } from './model';
-import type { GameState, Gear, ItemId, LevelChange, OwnedHero } from './model';
+import type { GameState, Gear, ItemId, LevelChange, OwnedHero, TicketType } from './model';
 import { random } from './rng';
 import type { RandomState } from './rng';
 import { getPartyHeroDefinition, partyBasicDamageCoefficient } from './party-definitions';
@@ -75,6 +75,14 @@ export function weightedRarity(state: RandomState, rates: Record<Rarity, number>
   return 'legendary';
 }
 /** v1.4 recruit counters (CR-14-01/02): pulls since the last Legendary, consecutive pulls without a new hero. */
+const base = CONFIG.gacha.rates;
+const normalTotal = base.common + base.rare + base.epic;
+export const ticketRates = {
+  normal: { common: base.common / normalTotal, rare: base.rare / normalTotal, epic: base.epic / normalTotal, legendary: 0 },
+  elite: CONFIG.eliteRecruit.rates,
+};
+export const ticketBalance = (state: Pick<GameState, 'tickets' | 'eliteTickets'>, ticket: TicketType) =>
+  ticket === 'normal' ? state.tickets : state.eliteTickets;
 export interface RecruitLuck { legendary: number; newHero: number | null }
 /** Which guarantee shaped a pull (designer answer 4, 2026-11-09); null = a normal roll. Only logged when recruitPity is on. */
 export type PityKind = 'legend' | 'epic' | 'newHero' | null;
@@ -85,42 +93,58 @@ export type PityKind = 'legend' | 'epic' | 'newHero' | null;
  * that still has an unowned hero, except on a Legendary-pity pull (always Legendary). Legendary pity draws no rarity roll, so it uses one
  * random number fewer than a normal pull. `luck.newHero` null = that counter is frozen (full roster).
  */
-export function drawHero(state: RandomState, pityCounter: number, owned: ReadonlySet<string>, luck?: RecruitLuck) {
+export function drawHero(state: RandomState, pityCounter: number, owned: ReadonlySet<string>, luck?: RecruitLuck, ticket?: TicketType, beginnerDue = false) {
   const rule = CONFIG.v14.recruit;
-  const legendaryPity = !!luck && rule.legendaryPityEvery > 0 && luck.legendary >= rule.legendaryPityEvery - 1;
+  const legendaryPity = beginnerDue || (ticket !== 'normal' && !!luck && rule.legendaryPityEvery > 0 && luck.legendary >= rule.legendaryPityEvery - 1);
   const pity = legendaryPity || pityCounter >= CONFIG.gacha.pity.guaranteeEpicPlusEvery - 1;
-  let rarity: Rarity = legendaryPity ? 'legendary' : pity ? (random(state) < CONFIG.runtime.pityEpicChance ? 'epic' : 'legendary') : weightedRarity(state, CONFIG.gacha.rates);
+  const rates = ticket ? ticketRates[ticket] : base;
+  const epicShare = ticket ? rates.epic / (rates.epic + rates.legendary) : CONFIG.runtime.pityEpicChance;
+  let rarity: Rarity = legendaryPity ? 'legendary' : pity ? (random(state) < epicShare ? 'epic' : 'legendary') : weightedRarity(state, rates);
   const fresh = !!luck && luck.newHero !== null && rule.newHeroGuaranteeEvery > 0 && luck.newHero >= rule.newHeroGuaranteeEvery - 1;
   if (fresh && !legendaryPity && CONFIG.heroes.filter(hero => hero.rarity === rarity).every(hero => owned.has(hero.id)))
-    rarity = raritySchema.options.find(tier => CONFIG.heroes.some(hero => hero.rarity === tier && !owned.has(hero.id))) ?? rarity;
+    rarity = raritySchema.options.find(tier => rates[tier] > 0 && (!ticket || !pity || tier === 'epic' || tier === 'legendary') && CONFIG.heroes.some(hero => hero.rarity === tier && !owned.has(hero.id))) ?? rarity;
   const candidates = CONFIG.heroes.filter(hero => hero.rarity === rarity);
   const prefersUnowned = fresh || (pity && (legendaryPity ? rule.legendaryPityPrefersUnowned : CONFIG.gacha.pity.pityPrefersUnowned));
   const missing = prefersUnowned ? candidates.filter(hero => !owned.has(hero.id)) : [];
   const pool = missing.length ? missing : candidates;
   const hero = pool[Math.floor(random(state) * pool.length)];
   if (!hero) throw new Error('Empty gacha pool');
-  const nextLuck: RecruitLuck | undefined = luck ? { legendary: rarity === 'legendary' ? 0 : luck.legendary + 1, newHero: luck.newHero === null ? null : owned.has(hero.id) ? luck.newHero + 1 : 0 } : undefined;
+  const nextLuck: RecruitLuck | undefined = luck ? { legendary: rarity === 'legendary' ? 0 : luck.legendary + 1, newHero: luck.newHero === null ? null : owned.has(hero.id) ? Math.min(luck.newHero + 1, rule.newHeroGuaranteeEvery - 1) : 0 } : undefined;
   const kind: PityKind = legendaryPity ? 'legend' : pity ? 'epic' : fresh && !owned.has(hero.id) ? 'newHero' : null;
   return { hero, rarity, pity, legendaryPity, fresh, kind, nextPity: rarity === 'epic' || rarity === 'legendary' ? 0 : pityCounter + 1, nextLuck };
 }
 export const recruitPityOn = (): boolean => CONFIG.v14.recruit.legendaryPityEvery > 0 || CONFIG.v14.recruit.newHeroGuaranteeEvery > 0;
-/** Pulls left until each guarantee (1 = this pull), or null when the rule is off. With a full roster only the new-hero meter hides. */
-export function recruitMeters(state: GameState): { epicPlus: number; legendary: number | null; newHero: number | null } | null {
-  if (!recruitPityOn()) return null;
-  const rule = CONFIG.v14.recruit, complete = state.roster.length >= CONFIG.heroes.length;
-  return { epicPlus: CONFIG.gacha.pity.guaranteeEpicPlusEvery - state.pity,
-    legendary: rule.legendaryPityEvery > 0 ? rule.legendaryPityEvery - (state.pityLegendary ?? 0) : null,
-    newHero: rule.newHeroGuaranteeEvery > 0 && !complete ? rule.newHeroGuaranteeEvery - (state.pityNewHero ?? 0) : null };
+/** Pulls remaining within the selected pool. Only Elite advances Legendary pity. */
+export function recruitMeters(state: GameState, ticket: TicketType = 'normal') {
+  const elite = ticket === 'elite', rule = CONFIG.v14.recruit;
+  const missing = CONFIG.heroes.some(hero => ticketRates[ticket][hero.rarity] > 0 && !state.roster.some(h => h.id === hero.id));
+  return { epicPlus: CONFIG.gacha.pity.guaranteeEpicPlusEvery - (elite ? state.elite.pity : state.pity),
+    legendary: elite && rule.legendaryPityEvery ? rule.legendaryPityEvery - (state.pityLegendary ?? 0) : null,
+    newHero: rule.newHeroGuaranteeEvery && missing ? rule.newHeroGuaranteeEvery - (elite ? state.elite.newHero : state.pityNewHero ?? 0) : null };
 }
-export function pull(state: GameState): void {
-  if (state.tickets < CONFIG.gacha.costTickets) return;
-  state.tickets -= CONFIG.gacha.costTickets;
-  // recruitPity: once the roster is complete only the new-hero counter freezes; Epic+ and Legendary pity keep running (designer answer 3).
-  const luckOn = recruitPityOn(), complete = state.roster.length >= CONFIG.heroes.length;
-  const luck = luckOn ? { legendary: state.pityLegendary ?? 0, newHero: complete ? null : state.pityNewHero ?? 0 } : undefined;
-  const draw = drawHero(state, state.pity, new Set(state.roster.map(hero => hero.id)), luck);
-  state.pity = draw.nextPity;
-  if (draw.nextLuck) { state.pityLegendary = draw.nextLuck.legendary; if (draw.nextLuck.newHero !== null) state.pityNewHero = draw.nextLuck.newHero; }
+export function pull(state: GameState, ticket: TicketType = 'normal'): void {
+  if (ticketBalance(state, ticket) < CONFIG.gacha.costTickets) return;
+  const elite = ticket === 'elite', counters = state.elite;
+  if (elite) state.eliteTickets -= CONFIG.gacha.costTickets;
+  else state.tickets -= CONFIG.gacha.costTickets;
+  const owned = new Set(state.roster.map(hero => hero.id));
+  const missing = CONFIG.heroes.some(hero => ticketRates[ticket][hero.rarity] > 0 && !owned.has(hero.id));
+  const luckOn = recruitPityOn();
+  const luck = luckOn ? { legendary: state.pityLegendary ?? 0, newHero: missing ? (elite ? counters.newHero : state.pityNewHero ?? 0) : null } : undefined;
+  const stream = elite ? { rng: counters.rng ?? (state.seed ^ 0x454c4954) } : state;
+  const beginnerDue = elite && !counters.foundLegendary && counters.pulls >= CONFIG.eliteRecruit.firstLegendaryBy - 1;
+  const draw = drawHero(stream, elite ? counters.pity : state.pity, owned, luck, ticket, beginnerDue);
+  if (elite) {
+    counters.rng = stream.rng;
+    counters.pulls++;
+    counters.foundLegendary ||= draw.rarity === 'legendary';
+    counters.pity = draw.nextPity;
+    if (draw.nextLuck) state.pityLegendary = draw.nextLuck.legendary;
+    if (draw.nextLuck?.newHero != null) counters.newHero = draw.nextLuck.newHero;
+  } else {
+    state.pity = draw.nextPity;
+    if (draw.nextLuck?.newHero != null) state.pityNewHero = draw.nextLuck.newHero;
+  }
   const existing = state.roster.find(hero => hero.id === draw.hero.id);
   const bankCopy = existing && existing.stars + (existing.pendingStars ?? 0) < CONFIG.growth.starMax;
   const shardCopy = existing?.anointRank === CONFIG.heroProgression.anointGold.length;
@@ -135,7 +159,7 @@ export function pull(state: GameState): void {
   state.stats.pulls += 1; state.economyRevision += 1;
   if (state.roster.length === CONFIG.heroes.length && state.metrics.fullRosterTick === null) state.metrics.fullRosterTick = state.tick;
   // 1.3.0 logs pity as a boolean; with recruitPity on it names the guarantee (designer answer 4).
-  emit(state, { type: 'pull', heroId: draw.hero.id, rarity: draw.rarity, duplicate: !!existing, ...(existing ? { reward: bankCopy ? 'copy' as const : shardCopy ? 'shards' as const : 'tome' as const } : {}), pity: luckOn ? draw.kind : draw.pity });
+  emit(state, { type: 'pull', ticket, heroId: draw.hero.id, rarity: draw.rarity, duplicate: !!existing, ...(existing ? { reward: bankCopy ? 'copy' as const : shardCopy ? 'shards' as const : 'tome' as const } : {}), pity: luckOn ? draw.kind : draw.pity });
 }
 export function gearScore(item: Gear): number {
   const stats = item.stats;
