@@ -6,6 +6,8 @@ import { applyHeroRite, recipe, releaseProtection, spareReason, type Star } from
 import { emptyMaterials, type GameState, type HeroRite, type HallId } from '../src/core/model';
 import { applySkillRank } from '../src/core/skill-tomes';
 import { altarShelf, applyAltarAction } from '../src/core/shard-altar';
+import { claimQuest, questRows, setQuestDay } from '../src/core/quests';
+import { pull } from '../src/core/economy';
 import { referencePolicy } from '../src/core/policy';
 import { applyOffline } from '../src/core/save';
 
@@ -58,6 +60,14 @@ export function endgameEconomy(seed = 1, days = 7, openSeconds = CONFIG.referenc
   const state = startAccount(seed, postCampaign), cursor = { revision: -1 };
   const online = { embers: 0, hexes: 0, tickets: 0, ...emptyMaterials() };
   const daily = [];
+  const questRewards = { gold: 0, normal: 0, elite: 0, shards: 0 };
+  const openingTickets = state.tickets;
+  function visitJournal(day: number) {
+    for (const row of questRows(state)) {
+      if (!claimQuest(state, row.id, day)) continue;
+      for (const key of ['gold', 'normal', 'elite', 'shards'] as const) questRewards[key] += row.reward[key] ?? 0;
+    }
+  }
   const spending = { copy: 0, food: 0, merge: 0, anoint: 0, skills: 0, purchases: 0, refreshes: 0 };
   const altar = { releases: 0, shardsReleased: 0, shardsSpent: 0, bought: { acolyte3: 0, acolyte4: 0, tome: 0, ticket: 0 } };
   function visitAltar(day: number) {
@@ -110,6 +120,7 @@ export function endgameEconomy(seed = 1, days = 7, openSeconds = CONFIG.referenc
     }
   }
   for (let day = 1; day <= days; day++) {
+    setQuestDay(state, day);
     const hall: HallId = day % 2 ? 'embers' : 'hexes';
     const away = day > 1 ? applyOffline(state, (24 * 3600 - openSeconds) * 1000) : null;
     referencePolicy(state, cursor);
@@ -134,11 +145,20 @@ export function endgameEconomy(seed = 1, days = 7, openSeconds = CONFIG.referenc
     }
     referencePolicy(state, cursor);
     visitAltar(day);
+    if (day === 1) input(state, { type: 'skipGuide', step: state.quests.step, all: true });
+    // Spending the day's rewards can finish a milestone or another daily.
+    do {
+      visitJournal(day);
+      while (state.eliteTickets >= CONFIG.gacha.costTickets) pull(state, 'elite');
+      referencePolicy(state, cursor);
+    } while (questRows(state).some(row => row.status === 'Claim'));
     daily.push({ day, hall, floorsCleared: state.halls.best[hall].length, offlineClears: away?.clears ?? 0,
       offlineGold: away?.gold ?? 0, gold: state.gold, anointSpent: spending.anoint, skillSpent: spending.skills,
       party: state.partyIds.map(id => { const hero = state.roster.find(h => h.id === id)!; return { id, stars: hero.stars, rank: hero.anointRank ?? 0 }; }) });
   }
   return { seed, days, openSeconds, postCampaign, campaignCleared: state.highestCleared, earned: state.stats.goldEarned, spent: state.stats.goldEarned - state.gold,
+    ticketsEarned: { normal: state.tickets - openingTickets + (state.stats.pulls - state.elite.pulls) * CONFIG.gacha.costTickets,
+      elite: state.eliteTickets + state.elite.pulls * CONFIG.gacha.costTickets }, questRewards,
     spending, altar: { ...altar, shardsLeft: state.shards }, tomesSpent, trainees: trainees.map(id => ({ id, rank: state.roster.find(h => h.id === id)?.skillRank ?? 0 })), online, materials: state.materials, bestSeconds: state.halls.best, daily };
 }
 
