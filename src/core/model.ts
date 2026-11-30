@@ -316,6 +316,13 @@ export function upgradeEventLog(state: unknown): unknown {
   });
   return { ...state, events };
 }
-export function parseState(value: unknown): GameState { return stateSchema.parse(upgradeEventLog(value)); }
+export function parseState(value: unknown): GameState {
+  const state = stateSchema.parse(upgradeEventLog(value));
+  if (value && typeof value === 'object' && !('quests' in value)) {
+    state.quests.bestStars = Math.max(...state.roster.map(hero => hero.stars));
+    state.quests.bestAnoint = Math.max(...state.roster.map(hero => hero.anointRank ?? 0));
+  }
+  return state;
+}
 export function cloneState(state: GameState): GameState { return structuredClone(state); }
 export function parseAction(value: unknown): Action { return actionSchema.parse(value); }
