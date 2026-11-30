@@ -1,10 +1,11 @@
 import { pathToFileURL } from 'node:url';
-import { CONFIG, parseV14Flag, setSalvageRules, setV14Rules, ticksForSeconds } from '../src/config';
+import { CONFIG, heroConfig, type AltarOffer, parseV14Flag, setSalvageRules, setV14Rules, ticksForSeconds } from '../src/config';
 import { createState, input, step } from '../src/core/game';
 import { stars, unlockedFloors } from '../src/core/halls';
-import { applyHeroRite, recipe, spareReason, type Star } from '../src/core/hero-progression';
+import { applyHeroRite, recipe, releaseProtection, spareReason, type Star } from '../src/core/hero-progression';
 import { emptyMaterials, type GameState, type HeroRite, type HallId } from '../src/core/model';
 import { applySkillRank } from '../src/core/skill-tomes';
+import { altarShelf, applyAltarAction } from '../src/core/shard-altar';
 import { referencePolicy } from '../src/core/policy';
 import { applyOffline } from '../src/core/save';
 
@@ -57,7 +58,42 @@ export function endgameEconomy(seed = 1, days = 7, openSeconds = CONFIG.referenc
   const state = startAccount(seed, postCampaign), cursor = { revision: -1 };
   const online = { embers: 0, hexes: 0, tickets: 0, ...emptyMaterials() };
   const daily = [];
-  const spending = { copy: 0, food: 0, merge: 0, anoint: 0, skills: 0 };
+  const spending = { copy: 0, food: 0, merge: 0, anoint: 0, skills: 0, purchases: 0, refreshes: 0 };
+  const altar = { releases: 0, shardsReleased: 0, shardsSpent: 0, bought: { acolyte3: 0, acolyte4: 0, tome: 0, ticket: 0 } };
+  function visitAltar(day: number) {
+    if (!trainees.length) return;
+    const protectedIds = [...state.partyIds, ...state.party.map(unit => unit.sourceId), ...trainees];
+    for (const hero of state.roster) {
+      if (hero.stars !== 1 || hero.pendingStars || hero.skillRank || releaseProtection(hero, protectedIds)) continue;
+      if (!['common', 'rare'].includes(heroConfig(hero.id).rarity)) continue;
+      const before = state.shards;
+      if (applyAltarAction(state, { type: 'releaseHero', heroId: hero.id })) {
+        altar.releases++;
+        altar.shardsReleased += state.shards - before;
+      }
+    }
+    const party = state.roster.filter(h => trainees.includes(h.id));
+    const wanted: AltarOffer[] = [];
+    if (!state.materials.tomes && party.some(h => (h.skillRank ?? 0) < CONFIG.skillTomes.ranks.length)) wanted.push('tome');
+    if (party.some(h => (h.anointRank ?? 0) < CONFIG.heroProgression.anointGold.length)) wanted.push('acolyte4', 'acolyte3');
+    if (!wanted.length) wanted.push('ticket');
+    const affordable = (extraGold: number) => wanted.filter(id => {
+      const price = CONFIG.shardAltar.prices[id];
+      return state.shards >= price.shards && state.gold >= price.gold + extraGold;
+    });
+    let shelf = altarShelf(state, day);
+    if (!affordable(0).some(id => shelf.offers.some(row => row.id === id)) && affordable(CONFIG.shardAltar.refreshGold).length) {
+      if (applyAltarAction(state, { type: 'refreshAltar', day, refresh: shelf.refresh })) spending.refreshes += CONFIG.shardAltar.refreshGold;
+      shelf = altarShelf(state, day);
+    }
+    for (const offer of affordable(0)) {
+      if (applyAltarAction(state, { type: 'buyAltar', day, refresh: shelf.refresh, offer })) {
+        altar.bought[offer]++;
+        spending.purchases += CONFIG.shardAltar.prices[offer].gold;
+        altar.shardsSpent += CONFIG.shardAltar.prices[offer].shards;
+      }
+    }
+  }
   let trainees: string[] = [];
   let tomesSpent = 0;
   function settle() {
@@ -97,12 +133,13 @@ export function endgameEconomy(seed = 1, days = 7, openSeconds = CONFIG.referenc
       if (state.stats.clears > clears) settle();
     }
     referencePolicy(state, cursor);
+    visitAltar(day);
     daily.push({ day, hall, floorsCleared: state.halls.best[hall].length, offlineClears: away?.clears ?? 0,
       offlineGold: away?.gold ?? 0, gold: state.gold, anointSpent: spending.anoint, skillSpent: spending.skills,
       party: state.partyIds.map(id => { const hero = state.roster.find(h => h.id === id)!; return { id, stars: hero.stars, rank: hero.anointRank ?? 0 }; }) });
   }
   return { seed, days, openSeconds, postCampaign, campaignCleared: state.highestCleared, earned: state.stats.goldEarned, spent: state.stats.goldEarned - state.gold,
-    spending, tomesSpent, trainees: trainees.map(id => ({ id, rank: state.roster.find(h => h.id === id)?.skillRank ?? 0 })), online, materials: state.materials, bestSeconds: state.halls.best, daily };
+    spending, altar: { ...altar, shardsLeft: state.shards }, tomesSpent, trainees: trainees.map(id => ({ id, rank: state.roster.find(h => h.id === id)?.skillRank ?? 0 })), online, materials: state.materials, bestSeconds: state.halls.best, daily };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

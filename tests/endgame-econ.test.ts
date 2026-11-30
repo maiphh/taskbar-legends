@@ -7,6 +7,8 @@ it('replays a short spend-when-affordable run across seven short hall sessions a
   expect(run.daily[0]!.anointSpent).toBe(0);
   expect(run.daily[1]!.anointSpent).toBe(750_000);
   expect(run.spending.skills).toBe(594_000);
+  expect(run.altar).toMatchObject({ releases: 3, shardsReleased: 60, shardsSpent: 60, bought: { acolyte3: 2 }, shardsLeft: 0 });
+  expect(run.spending.purchases).toBe(4_000);
   expect(run.tomesSpent).toBe(12);
   expect(run.trainees.map(hero => hero.rank)).toEqual([4, 4, 4]);
   expect(run.spending.merge).toBeGreaterThan(0);
