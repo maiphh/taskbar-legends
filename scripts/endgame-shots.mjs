@@ -6,9 +6,77 @@ import { chromium } from 'playwright';
 const output = 'docs/screenshots/endgame';
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
+const starOnly = process.argv.includes('--star-anoint');
+
+async function starShots(page, width) {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(process.env.BASE_URL ?? 'http://localhost:5173/', { waitUntil: 'networkidle' });
+  await page.evaluate(async () => {
+    const game = window.__game;
+    await game.whenReady();
+    game.pause(); game.setSeed(4721);
+    const state = game.getState();
+    const { blankEquipment } = await import('/src/core/economy.ts');
+    state.roster.push({ id: 'mk2', level: 35, xp: 0, stars: 5, equipment: blankEquipment() });
+    state.roster.find(h => h.id === 'hu1').stars = 5;
+    state.roster.find(h => h.id === 'mw1').stars = 5;
+    Object.assign(state.materials.acolytes, { 2: 32, 3: 18, 4: 10, 5: 6, 6: 4 });
+    state.gold = 400000;
+    game.load(state); game.openPanel('heroes'); window.__management.freezeAnimation(true);
+  });
+  const root = page.locator('#management');
+  const click = id => root.locator(`[data-control="${id}"]`).click();
+  const capture = async name => {
+    await page.mouse.move(0, 0);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all([...document.querySelectorAll('#management img')].map(img => img.decode()));
+    });
+    assert.ok(await root.locator('main').evaluate(main => {
+      const bounds = main.getBoundingClientRect();
+      return [...main.querySelectorAll('.star-grid, .hall-inventory, .star-confirm, button:not(.star-spare)')].every(el => {
+        const r = el.getBoundingClientRect();
+        return r.top >= bounds.top && r.bottom <= bounds.bottom && r.left >= bounds.left && r.right <= bounds.right;
+      }) && main.scrollWidth <= main.clientWidth;
+    }), `Star panel fits at ${width}`);
+    if (width === 1280) await page.screenshot({ path: `${output}/star-anoint-1280-${name}.png` });
+  };
+  await click('hero-mk2'); await click('open-stars'); await click('spare-hu1');
+  await capture('food');
+  await click('star-review');
+  await root.getByRole('dialog').getByText(/Permanently release/).waitFor();
+  await click('star-cancel');
+  assert.equal(await page.evaluate(() => window.__game.getState().gold), 400000);
+  await click('star-review'); await click('star-pay');
+  await page.waitForFunction(() => window.__game.getState().gold === 280000);
+  assert.equal(await page.evaluate(() => window.__game.getState().roster.some(h => h.id === 'hu1')), false);
+  assert.ok(await root.locator('[data-control="star-review"]').isDisabled());
+  await click('star-merge'); await click('star-tier-5');
+  await capture('merge');
+  await click('star-review'); await click('star-pay');
+  await page.waitForFunction(() => window.__game.getState().materials.acolytes[6] === 5);
+  await click('star-promote'); await click('star-review');
+  await root.getByRole('dialog', { name: 'Confirm Anoint I', exact: true }).waitFor();
+  await capture('anoint');
+  await click('star-pay');
+  await page.waitForFunction(() => window.__game.getState().roster.find(h => h.id === 'mk2').anointRank === 1);
+  assert.equal(await page.evaluate(() => window.__game.getState().gold), 0);
+  await click('star-back'); await click('details-close');
+  await root.locator('[data-control="hero-mk2"]').getByText(/Anoint I/).waitFor();
+  assert.deepEqual(errors, []);
+}
 try {
   for (const [width, height] of [[1280, 720], [960, 640]]) {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+    await starShots(page, width);
+    if (starOnly) {
+      await page.evaluate(() => window.__game.openPanel(null));
+      await page.setViewportSize({ width: 480, height: 180 });
+      await page.waitForFunction(() => document.getElementById('game').getBoundingClientRect().width === 480);
+      await page.close();
+      continue;
+    }
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(process.env.BASE_URL ?? 'http://localhost:5173/', { waitUntil: 'networkidle' });
