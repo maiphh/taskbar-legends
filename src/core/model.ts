@@ -6,7 +6,8 @@ const natural = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const positive = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const stageNumber = positive.max(CONFIG.stages.length);
 const finite = z.number().finite();
-const farmHeroStatsSchema = z.object({ id: z.string().min(1), maxHp: positive, atk: positive, def: natural, attackTicks: positive }).strict();
+const skillRank = natural.max(CONFIG.skillTomes.ranks.length).optional(); // Absent in older saves and on untrained heroes.
+const farmHeroStatsSchema = z.object({ id: z.string().min(1), skillRank, maxHp: positive, atk: positive, def: natural, attackTicks: positive }).strict();
 const farmHeroesSchema = z.array(farmHeroStatsSchema).length(CONFIG.sim.partySize).superRefine((heroes, context) => {
   if (new Set(heroes.map(hero => hero.id)).size !== heroes.length || heroes.some(hero => !CONFIG.heroes.some(definition => definition.id === hero.id)))
     context.addIssue({ code: 'custom', message: 'Farm formation hero ids must be known and distinct' });
@@ -38,7 +39,7 @@ export type ItemId = z.infer<typeof itemIdSchema>;
 export const itemSourceSchema = z.enum(['drop', 'gacha', 'starter', 'migration']);
 const equipmentSchema = z.object({ weapon: itemIdSchema.nullable(), armor: itemIdSchema.nullable(), charm: itemIdSchema.nullable() }).strict();
 export const ownedHeroSchema = z.object({ id: z.string(), level: positive.max(CONFIG.growth.levelCap), xp: natural, stars: positive.max(CONFIG.growth.starMax), equipment: equipmentSchema,
-  pendingStars: natural.optional(), anointRank: natural.max(CONFIG.heroProgression.anointGold.length).optional(), partyLocked: z.boolean().optional() }).strict();
+  skillRank, pendingStars: natural.optional(), anointRank: natural.max(CONFIG.heroProgression.anointGold.length).optional(), partyLocked: z.boolean().optional() }).strict();
 export type OwnedHero = z.infer<typeof ownedHeroSchema>;
 const gearFields = { slot: slotSchema, rarity: raritySchema, dropStage: stageNumber,
   level: natural.max(CONFIG.gear.upgrade.maxLevel), spent: natural, stats: statsSchema };
@@ -56,7 +57,7 @@ const unitSchema = z.object({
   shield: natural, shieldUntilTick: natural, shieldProviderId: z.string().optional(), bornTick: natural, nativeBornTick: natural.optional(),
   radius: finite.nonnegative().optional(), speed: finite.nonnegative().optional(), facing: z.union([z.literal(-1), z.literal(1)]).optional(),
   targetId: z.string().nullable().optional(), moving: z.boolean().optional(),
-  gauge: natural.optional(),
+  skillRank, gauge: natural.optional(),
   mana: natural.max(100).optional(),
   statuses: z.array(z.object({
     id: z.string().min(1), sourceId: z.string().min(1), targetId: z.string().min(1),
@@ -101,8 +102,10 @@ export const heroRiteSchema = z.object({
   step: positive, heroId: z.string().optional(), acolytes: natural, heroFood: z.array(z.string()).max(CONFIG.heroes.length),
 }).strict();
 export type HeroRite = z.infer<typeof heroRiteSchema>;
+const rankSkillSchema = z.object({ type: z.literal('rankSkill'), heroId: z.string(), rank: positive.max(CONFIG.skillTomes.ranks.length) }).strict();
+export type RankSkill = z.infer<typeof rankSkillSchema>;
 export const actionSchema = z.discriminatedUnion('type', [
-  heroRiteSchema,
+  heroRiteSchema, rankSkillSchema,
   z.object({ type: z.literal('pinHall'), hall: hallIdSchema, floor: floorNumber }).strict(),
   z.object({ type: z.literal('unpinHall') }).strict(),
   z.object({ type: z.literal('retry') }).strict(),
@@ -149,7 +152,7 @@ const eventDataSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('pinHall'), hall: hallIdSchema, floor: floorNumber }).strict(),
   z.object({ type: z.literal('unpinHall') }).strict(),
   z.object({ type: z.literal('retry'), stage: stageNumber, manual: z.boolean() }),
-  z.object({ type: z.literal('pull'), heroId: z.string(), rarity: raritySchema, duplicate: z.boolean(), reward: z.enum(['copy', 'gold']).optional(), pity: z.union([z.boolean(), z.enum(['legend', 'epic', 'newHero']), z.null()]) }),
+  z.object({ type: z.literal('pull'), heroId: z.string(), rarity: raritySchema, duplicate: z.boolean(), reward: z.enum(['copy', 'gold', 'tome']).optional(), pity: z.union([z.boolean(), z.enum(['legend', 'epic', 'newHero']), z.null()]) }),
   z.object({ type: z.literal('gear'), gearId: itemIdSchema, slot: slotSchema, rarity: raritySchema }),
   // §19: only emitted when protectEquipped or protectLocked is on, so a flags-off golden stays unchanged.
   z.object({ type: z.literal('salvage'), gearId: itemIdSchema, rarity: raritySchema, slot: slotSchema, gold: natural, reason: z.enum(['overflow', 'incoming']) }),
@@ -167,7 +170,7 @@ const eventSchema = z.object({ seq: positive, tick: natural, combatTick: natural
 export type GameEvent = z.infer<typeof eventSchema>;
 export const stateSchema = z.object({
   // Saves from earlier balance passes load under the current config (same rule as balance-v1.2).
-  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0')]).transform(() => CONFIG.version), tick: natural,
+  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0')]).transform(() => CONFIG.version), tick: natural,
   combatRules: z.literal('party-v2'),
   partyPreset: z.enum(['balanced', 'fastFarm', 'bossSustain']).optional(),
   rng: natural.max(0xffffffff), seed: natural.max(0xffffffff),

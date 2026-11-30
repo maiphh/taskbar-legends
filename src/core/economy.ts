@@ -125,7 +125,7 @@ export function pull(state: GameState): void {
   const bankCopy = existing && existing.stars + (existing.pendingStars ?? 0) < CONFIG.growth.starMax;
   if (existing) {
     if (bankCopy) existing.pendingStars = (existing.pendingStars ?? 0) + 1;
-    else goldChange(state, Math.round(CONFIG.runtime.duplicateGold * CONFIG.rarity.statMult[draw.rarity]), 'duplicate');
+    else state.materials.tomes += CONFIG.skillTomes.overflowTomes;
   } else {
     const averageLevel = state.partyIds.reduce((sum, id) => sum + getOwned(state, id).level, 0) / state.partyIds.length;
     state.roster.push({ id: draw.hero.id, level: Math.max(1, Math.floor(averageLevel) + CONFIG.growth.newHeroLevelOffset), xp: 0, stars: 1, equipment: blankEquipment() });
@@ -133,7 +133,7 @@ export function pull(state: GameState): void {
   state.stats.pulls += 1; state.economyRevision += 1;
   if (state.roster.length === CONFIG.heroes.length && state.metrics.fullRosterTick === null) state.metrics.fullRosterTick = state.tick;
   // 1.3.0 logs pity as a boolean; with recruitPity on it names the guarantee (designer answer 4).
-  emit(state, { type: 'pull', heroId: draw.hero.id, rarity: draw.rarity, duplicate: !!existing, ...(existing ? { reward: bankCopy ? 'copy' as const : 'gold' as const } : {}), pity: luckOn ? draw.kind : draw.pity });
+  emit(state, { type: 'pull', heroId: draw.hero.id, rarity: draw.rarity, duplicate: !!existing, ...(existing ? { reward: bankCopy ? 'copy' as const : 'tome' as const } : {}), pity: luckOn ? draw.kind : draw.pity });
 }
 export function gearScore(item: Gear): number {
   const stats = item.stats;

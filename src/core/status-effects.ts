@@ -227,9 +227,9 @@ function effectDefaults(statusId: string): { turns: number; magnitude: number } 
   };
 }
 
-function applySpec(state: GameState, source: Unit, target: Unit, spec: ApplySpec, now: number): void {
+function applySpec(state: GameState, source: Unit, target: Unit, spec: ApplySpec, now: number, potency = 1): void {
   const defaults = effectDefaults(spec.status);
-  addUnitStatus(state, source, target, spec.status, spec.turns ?? defaults.turns, spec.magnitude ?? defaults.magnitude, now, {
+  addUnitStatus(state, source, target, spec.status, spec.turns ?? defaults.turns, (spec.magnitude ?? defaults.magnitude) * potency, now, {
     display: spec.display,
     selfApplied: source.id === target.id,
   });
@@ -242,13 +242,13 @@ export function applyHeroSupportStatuses(
   target: Unit,
   abilityId: string,
   now: number,
-  options: { healed?: boolean } = {},
+  options: { healed?: boolean; potency?: number } = {},
 ): void {
   const specs = statusEffectsConfig()?.apply.heroes[abilityId] ?? [];
   for (const spec of specs) {
     if (spec.when === 'healed' && !options.healed) continue;
-    if (spec.target === 'self') applySpec(state, source, source, spec, now);
-    else if (spec.target === 'abilityTarget') applySpec(state, source, target, spec, now);
+    if (spec.target === 'self') applySpec(state, source, source, spec, now, options.potency);
+    else if (spec.target === 'abilityTarget') applySpec(state, source, target, spec, now, options.potency);
   }
 }
 

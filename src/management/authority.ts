@@ -1,3 +1,4 @@
+import { skillRankReason } from '../core/skill-tomes';
 import { riteReason } from '../core/hero-progression';
 import { unlockedFloors } from '../core/halls';
 import { z } from 'zod';
@@ -26,7 +27,7 @@ export interface ManagementSnapshot {
   highestCleared: number; roster: GameState['roster']; partyIds: string[]; deployedPartyIds: string[]; partyPreset?: GameState['partyPreset']; inventory: GameState['inventory']; pendingChoice?: GameState['pendingChoice'];
   heroStats: Record<string, ReturnType<typeof heroStats>>; stats: GameState['stats']; balance: string; pityLegendary?: number; pityNewHero?: number; gearFortune?: number;
   recruit: { cost: number; rates: Record<string, number>; epicPlusRemaining: number; legendaryRemaining: number | null; newHeroRemaining: number | null };
-  recentPulls: { seq: number; heroId: string; rarity: string; duplicate: boolean; reward?: 'copy' | 'gold'; pity: string | boolean | null }[];
+  recentPulls: { seq: number; heroId: string; rarity: string; duplicate: boolean; reward?: 'copy' | 'gold' | 'tome'; pity: string | boolean | null }[];
 }
 export interface HeroGearComparison { before: ReturnType<typeof heroStats>; after: ReturnType<typeof heroStats>; delta: { maxHp: number; atk: number; def: number; attackTicks: number; basicDps: number }; partyUtilityGain: number }
 export interface ManagementReply { accepted: boolean; requestId: string; revision: number; snapshot: ManagementSnapshot; reason?: string }
@@ -127,6 +128,7 @@ export class ManagementAuthority {
   private validate(action: ManagementAction): string | undefined {
     const state = this.state;
     switch (action.type) {
+      case 'rankSkill': return skillRankReason(state, action);
       case 'heroRite': return riteReason(state, state.party.map(unit => unit.sourceId), action);
       case 'pull': return state.tickets < CONFIG.gacha.costTickets ? `Recruiting requires ${CONFIG.gacha.costTickets} ticket.` : undefined;
       case 'upgrade': {

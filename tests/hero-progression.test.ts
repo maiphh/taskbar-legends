@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { CONFIG, heroConfig } from '../src/config';
+import { CONFIG } from '../src/config';
 import { blankEquipment, heroStats, pull } from '../src/core/economy';
 import { createState, input } from '../src/core/game';
 import { applyHeroRite, recipe, type Star } from '../src/core/hero-progression';
@@ -32,17 +32,18 @@ it('charges every star and merge step exactly once, including mixed same-star fo
   }
 });
 
-it('banks pulls through the cap regardless of wallet, redeems at half price, and pays overflow gold', () => {
+it('banks pulls through the cap regardless of wallet, redeems at half price, and awards an overflow Tome', () => {
   const state = createState(19);
   state.tickets = 2000;
   const hero = state.roster[0]!;
   let overflow = false;
   for (let i = 0; i < 2000; i++) {
-    const before = state.gold;
+    const before = state.materials.tomes;
     pull(state);
     const result = state.events.at(-1)!.data;
-    if (result.type === 'pull' && result.heroId === hero.id && result.reward === 'gold') {
-      expect(state.gold - before).toBe(Math.round(CONFIG.runtime.duplicateGold * CONFIG.rarity.statMult[heroConfig(hero.id).rarity]));
+    if (result.type === 'pull' && result.heroId === hero.id && result.reward === 'tome') {
+      expect(state.materials.tomes - before).toBe(1);
+      expect(state.gold).toBe(0);
       overflow = true;
       break;
     }
