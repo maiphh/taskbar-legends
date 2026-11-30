@@ -103,9 +103,9 @@ canvas.setAttribute('aria-label', 'A movable battlefield for your heroes. Use Me
 function managementClient(): ManagementClient {
   return {
     snapshot: async () => managementAuthority.snapshot(),
-    execute: async (value, revision, requestId) => value.type === 'pullMany'
-      ? managementAuthority.executeManyPulls({ clientId: `browser:${requestId.split(':')[0] ?? 'view'}`, requestId, expectedRevision: revision, count: value.count })
-      : managementAuthority.execute({ clientId: `browser:${requestId.split(':')[0] ?? 'view'}`, requestId, expectedRevision: revision, action: value }),
+    execute: async (action, revision, requestId) => managementAuthority.execute({
+      clientId: `browser:${requestId.split(':')[0] ?? 'view'}`, requestId, expectedRevision: revision, action,
+    }),
     compare: async (heroId, gearId) => managementAuthority.compareGear(heroId, gearId),
     pause: async value => { if (hidden || restoring || checkpointBlocked || failedSave) return; paused = value; managementAuthority.setPaused(value); lastFrame = performance.now(); render(); }, close: () => undefined,
     getAudio: async () => audio.settings(), setAudio: async value => { audio.set(value); renderer.ui.audio = audio.settings(); render(); },

@@ -1147,3 +1147,52 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 .altar-scene i { transform:scale(4); }
 [data-preset="960"] .altar-list { max-height:224px; }
 [data-preset="960"] .altar-scene { height:98px; }
+
+/* The journal and ticket ledger use the camp's stone plates and currency sprite. */
+.elite-ticket { filter:sepia(.85) saturate(3.4) hue-rotate(220deg) brightness(1.25); }
+.journal { display:grid; grid-template-columns:210px minmax(0,1fr); gap:12px; height:calc(100% - 52px); }
+.journal-index,.journal-page { min-height:0; display:flex; flex-direction:column; gap:10px; }
+.journal-index { align-self:start; }
+.journal-index .px-btn { position:relative; justify-content:flex-start; }
+.journal-index .px-pip { right:8px; top:9px; }
+.journal-page header { padding:4px 6px 10px; border-bottom:2px solid #565060; }
+.journal-page header p,.pool-options p { margin-top:5px; color:#c5bac6; }
+.quest-list { min-height:0; padding:0 4px; list-style:none; }
+.quest-row { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 94px; align-items:center; gap:8px; min-height:52px; padding:4px 12px; border-bottom:1px solid #4b4652; }
+.quest-row strong,.quest-row small { display:block; }
+.quest-row small { color:#b0a9b3; }
+.quest-row[data-status="Claim"] { background:#38313a; box-shadow:inset 3px 0 #e9bd68; }
+.quest-rewards { display:flex; flex-wrap:wrap; gap:8px; color:#ead2a3; }
+.quest-reward { display:inline-flex; align-items:center; gap:4px; }
+.quest-status { text-align:center; }
+.px-menu[data-layout="v2"] main[data-view="recruit"] { display:flex; flex-direction:column; gap:10px; padding-bottom:60px; }
+.summon-desk { display:grid; grid-template-columns:minmax(210px,.65fr) minmax(0,1.35fr); gap:12px; }
+.summon-desk .px-banner { min-height:0; }
+.summon-desk .px-banner .px-pview { flex:1; }
+.pool-options { display:flex; flex-direction:column; gap:5px; }
+.ticket-choice,.ticket-labels { align-items:center; display:grid; grid-template-columns:1.3fr repeat(4,minmax(0,1fr)); gap:4px; text-align:center; padding:4px 8px; }
+.ticket-choice { min-height:34px; color:#f0e6d7; background:#222430; border:2px solid #565361; font:inherit; cursor:pointer; }
+.ticket-choice[aria-pressed="true"] { border-color:#dcb47a; background:#38323b; }
+.ticket-choice b,.ticket-labels > :first-child { text-align:left; }
+.ticket-choice b i { margin-right:6px; }
+.ticket-labels { color:#beb4be; font-size:12px; }
+.px-menu[data-layout="v2"] main[data-view="recruit"] .px-recruit-pity { grid-template-columns:repeat(3,minmax(0,1fr)); margin:0; }
+.px-recruit-pity h3 { grid-column:1/-1; }
+.px-menu[data-layout="v2"] main[data-view="recruit"] .px-history { flex:1; min-height:60px; max-height:180px; }
+.px-menu[data-layout="v2"][data-preset="960"] main[data-view="recruit"] { padding-bottom:6px; }
+.guide-hint { position:absolute; z-index:25; width:272px; color:#f4e3c4; }
+.guide-hint b { color:#f3cd85; }
+.guide-hint p { margin:6px 0; font:13px/18px var(--game-font); }
+.guide-hint > div { display:flex; gap:6px; }
+.guide-hint[hidden],.reveal-active .guide-hint { display:none; }
+.guide-target { outline:2px solid #edc478; outline-offset:-2px; position:relative; }
+.guide-target::after { content:""; position:absolute; top:3px; left:3px; width:12px; height:12px; background:#ffda8b; clip-path:polygon(0 0, 100% 0, 100% 30%, 70% 30%, 70% 55%, 45% 55%, 45% 80%, 20% 80%, 20% 100%, 0 100%); pointer-events:none; }
+.guide-hint { gap:3px; }
+.guide-hint::after { content:""; position:absolute; top:var(--guide-arrow-y); width:14px; height:14px; background:#ffcd79; clip-path:polygon(0 0,4px 0,4px 3px,8px 3px,8px 5px,14px 5px,14px 9px,8px 9px,8px 11px,4px 11px,4px 14px,0 14px); }
+.guide-hint[data-arrow="right"]::after { left:calc(100% + 8px); }
+.guide-hint[data-arrow="left"]::after { right:calc(100% + 8px); transform:scaleX(-1); }
+
+.pool-options header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.guide-hint:is([data-arrow="up"],[data-arrow="down"])::after { left:calc(50% - 7px); }
+.guide-hint[data-arrow="up"]::after { top:-21px; transform:rotate(-90deg); }
+.guide-hint[data-arrow="down"]::after { top:calc(100% + 7px); transform:rotate(90deg); }

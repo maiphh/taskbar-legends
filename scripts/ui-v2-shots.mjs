@@ -117,6 +117,7 @@ try {
     await finishReveal.waitFor(); await finishReveal.click();
     await page.waitForFunction(() => document.querySelector('.reveal-stage')?.hidden === true);
     await page.locator('[data-action="pull-ten"]').click();
+    await page.locator('[data-action="bulk-confirm"]').click();
     await page.locator('.reveal-stage:not([hidden])').waitFor();
     await page.locator('[data-control="reveal-ok"]').waitFor();
     const x10Descriptions = await page.locator('#recruit-result-description li').allTextContents();

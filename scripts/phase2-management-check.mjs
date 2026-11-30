@@ -116,6 +116,7 @@ try {
   const ticketsBeforeTen = await page.evaluate(() => window.__management.snapshot().tickets);
   const pullsBeforeTen = await page.evaluate(() => window.__management.snapshot().stats.pulls);
   await page.locator('[data-action="pull-ten"]').click();
+  await page.locator('[data-action="bulk-confirm"]').click();
   await page.waitForFunction(value => window.__management.snapshot().tickets === value - 10, ticketsBeforeTen);
   assert.equal(await page.evaluate(() => window.__management.snapshot().stats.pulls), pullsBeforeTen + 10, 'x10 recruitment commits ten real pulls');
   await page.locator('#management main ol li').first().waitFor({ state: 'attached' });

@@ -89,6 +89,7 @@ async function altarShots(page, width) {
     game.load(state); game.openPanel('recruit');
   });
   await root.locator('[data-action="pull-ten"]').click();
+  await root.locator('[data-action="bulk-confirm"]').click();
   await root.locator('[data-control="reveal-ok"]').waitFor();
   assert.equal(await root.locator('#recruit-result-description li').filter({ hasText: /Duplicate, \+\d+ shards/ }).count(), 10);
   await click('reveal-ok');
@@ -157,6 +158,7 @@ async function skillShots(page, width) {
     game.load(state); game.openPanel('recruit');
   });
   await root.locator('[data-action="pull-ten"]').click();
+  await root.locator('[data-action="bulk-confirm"]').click();
   await root.locator('[data-control="reveal-ok"]').waitFor();
   assert.equal(await root.locator('#recruit-result-description li').filter({ hasText: '+1 Skill Tome' }).count(), 10);
   assert.equal(await page.evaluate(() => window.__game.getState().materials.tomes), 12);
