@@ -448,7 +448,7 @@ export class PixelUI {
     this.current = state; this.width = width; this.coreY = coreY; this.scaleToCss = scaleToCss; this.controls.clear();
     if (!this.readyFlag) { this.syncControls(); return; }
     for (const event of state.events) if (event.seq > this.lastPullSeq && event.data.type === 'pull') {
-      this.history.unshift(`${heroConfig(event.data.heroId).name} · ${event.data.rarity}${event.data.duplicate ? ' · duplicate +star/gold' : ' · NEW'}`);
+      this.history.unshift(`${heroConfig(event.data.heroId).name} · ${event.data.rarity}${event.data.duplicate ? event.data.reward === 'copy' ? ' · star banked' : event.data.reward === 'gold' ? ' · gold' : ' · duplicate' : ' · NEW'}`);
       if (this.history.length > 10) this.history.pop(); this.lastPullSeq = event.seq;
     }
     if (this.welcome) { this.drawWelcome(ctx, state, this.welcome); this.syncControls(); return; }
