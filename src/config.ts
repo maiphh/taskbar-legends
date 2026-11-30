@@ -162,10 +162,18 @@ const hallConfig = z.object({
   tomeChances: z.array(chance).length(10),
 }).strict();
 
+export const altarOfferSchema = z.enum(['acolyte3', 'acolyte4', 'tome', 'ticket']);
+export type AltarOffer = z.infer<typeof altarOfferSchema>;
+const altarAmount = z.number().int().positive();
 const parsedEnemies = enemiesConfig.parse(design.enemies);
 export const CONFIG = {
   ...design,
   enemies: parsedEnemies,
+  shardAltar: z.object({
+    releaseShards: z.record(raritySchema, altarAmount), refreshGold: altarAmount, stock: altarAmount,
+    offerCount: altarAmount.max(altarOfferSchema.options.length - 1),
+    prices: z.record(altarOfferSchema, z.object({ shards: altarAmount, gold: altarAmount })),
+  }).parse(design.shardAltar),
   skillTomes: z.object({
     ranks: z.array(z.object({ gold: z.number().int().positive(), potency: z.number().gt(1) })).length(4),
     tomesPerRank: z.number().int().positive(), overflowTomes: z.number().int().positive(),

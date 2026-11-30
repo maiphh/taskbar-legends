@@ -29,12 +29,17 @@ export function recipe(rite: HeroRite['rite'], step: number) {
   }
 }
 
-export function spareReason(hero: OwnedHero, star: number, protectedIds: readonly string[]): string | undefined {
-  const rarity = heroConfig(hero.id).rarity;
-  if (rarity !== 'common' && rarity !== 'rare') return 'Only Common and Rare heroes can be food.';
+export function releaseProtection(hero: OwnedHero, protectedIds: readonly string[]): string | undefined {
   if (protectedIds.includes(hero.id)) return 'In formation or in battle.';
   if (hero.partyLocked) return 'Preset locked.';
   if (Object.values(hero.equipment).some(Boolean)) return 'Unequip all gear first.';
+}
+
+export function spareReason(hero: OwnedHero, star: number, protectedIds: readonly string[]): string | undefined {
+  const rarity = heroConfig(hero.id).rarity;
+  if (rarity !== 'common' && rarity !== 'rare') return 'Only Common and Rare heroes can be food.';
+  const reason = releaseProtection(hero, protectedIds);
+  if (reason) return reason;
   if (hero.stars !== star) return `Requires a ${star}★ spare.`;
 }
 
