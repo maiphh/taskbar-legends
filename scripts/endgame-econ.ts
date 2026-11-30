@@ -2,7 +2,8 @@ import { pathToFileURL } from 'node:url';
 import { CONFIG, parseV14Flag, setSalvageRules, setV14Rules, ticksForSeconds } from '../src/config';
 import { createState, input, step } from '../src/core/game';
 import { stars, unlockedFloors } from '../src/core/halls';
-import { emptyMaterials, type HallId } from '../src/core/model';
+import { applyHeroRite, recipe, spareReason, type Star } from '../src/core/hero-progression';
+import { emptyMaterials, type GameState, type HeroRite, type HallId } from '../src/core/model';
 import { referencePolicy } from '../src/core/policy';
 import { applyOffline } from '../src/core/save';
 
@@ -15,14 +16,52 @@ function startAccount(seed: number, postCampaign: boolean) {
   return state;
 }
 
+/** At each settlement, work on the lowest party rank first and craft only missing ingredients. */
+function spendOnParty(state: GameState, spending: Record<HeroRite['rite'], number>) {
+  function buy(rite: HeroRite['rite'], step: number, heroId?: string, heroFood: string[] = []) {
+    const cost = recipe(rite, step);
+    if (!cost || !applyHeroRite(state, { type: 'heroRite', rite, step, heroId, acolytes: cost.food - heroFood.length, heroFood })) return false;
+    spending[rite] += cost.gold;
+    return true;
+  }
+  function craft(star: Star, count: number): boolean {
+    if (state.materials.acolytes[star] >= count) return true;
+    if (star === 1) return false;
+    const lower = (star - 1) as Star;
+    while (state.materials.acolytes[star] < count) {
+      if (!craft(lower, CONFIG.heroProgression.mergeFood) || !buy('merge', lower)) return false;
+    }
+    return true;
+  }
+  const deployed = state.party.map(unit => unit.sourceId);
+  const party = state.partyIds.map(id => state.roster.find(hero => hero.id === id)!)
+    .sort((a, b) => (a.anointRank ?? 0) - (b.anointRank ?? 0) || a.stars - b.stars);
+  for (const hero of party) {
+    while (hero.pendingStars && buy('copy', hero.stars, hero.id)) { /* redeem reserved stars */ }
+    if (hero.stars < CONFIG.growth.starMax) {
+      const cost = recipe('food', hero.stars)!;
+      if (hero.pendingStars || state.gold < cost.gold) continue;
+      const short = Math.max(0, cost.food - state.materials.acolytes[cost.star]);
+      const spares = state.roster.filter(h => !h.pendingStars && !spareReason(h, cost.star, [...state.partyIds, ...deployed])).slice(0, short).map(h => h.id);
+      if (craft(cost.star, cost.food - spares.length)) buy('food', hero.stars, hero.id, spares);
+    } else {
+      const next = (hero.anointRank ?? 0) + 1, cost = recipe('anoint', next);
+      if (cost && craft(cost.star, cost.food)) buy('anoint', next, hero.id);
+    }
+  }
+}
+
 /** Both ladders start empty. The controlled late-game start also measures a full week of hall rates. */
 export function endgameEconomy(seed = 1, days = 7, openSeconds = CONFIG.referencePlayer.openHoursPerDay * 3600, postCampaign = true) {
   const state = startAccount(seed, postCampaign), cursor = { revision: -1 };
   const online = { embers: 0, hexes: 0, tickets: 0, ...emptyMaterials() };
   const daily = [];
+  const spending = { copy: 0, food: 0, merge: 0, anoint: 0 };
   for (let day = 1; day <= days; day++) {
     const hall: HallId = day % 2 ? 'embers' : 'hexes';
     const away = day > 1 ? applyOffline(state, (24 * 3600 - openSeconds) * 1000) : null;
+    referencePolicy(state, cursor);
+    spendOnParty(state, spending);
     const stop = state.tick + ticksForSeconds(openSeconds);
     while (state.tick < stop) {
       referencePolicy(state, cursor);
@@ -39,13 +78,15 @@ export function endgameEconomy(seed = 1, days = 7, openSeconds = CONFIG.referenc
         online.tomes += state.materials.tomes - before.tomes;
         for (const star of stars) online.acolytes[star] += state.materials.acolytes[star] - before.acolytes[star];
       }
+      if (state.stats.clears > clears) spendOnParty(state, spending);
     }
     referencePolicy(state, cursor);
     daily.push({ day, hall, floorsCleared: state.halls.best[hall].length, offlineClears: away?.clears ?? 0,
-      offlineGold: away?.gold ?? 0, gold: state.gold });
+      offlineGold: away?.gold ?? 0, gold: state.gold, anointSpent: spending.anoint,
+      party: state.partyIds.map(id => { const hero = state.roster.find(h => h.id === id)!; return { id, stars: hero.stars, rank: hero.anointRank ?? 0 }; }) });
   }
   return { seed, days, openSeconds, postCampaign, campaignCleared: state.highestCleared, earned: state.stats.goldEarned, spent: state.stats.goldEarned - state.gold,
-    online, materials: state.materials, bestSeconds: state.halls.best, daily };
+    spending, online, materials: state.materials, bestSeconds: state.halls.best, daily };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
