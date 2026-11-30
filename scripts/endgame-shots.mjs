@@ -6,7 +6,77 @@ import { chromium } from 'playwright';
 const output = 'docs/screenshots/endgame';
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
+const skillOnly = process.argv.includes('--skill-tomes');
 const starOnly = process.argv.includes('--star-anoint');
+
+async function skillShots(page, width) {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(process.env.BASE_URL ?? 'http://localhost:5173/', { waitUntil: 'networkidle' });
+  await page.evaluate(async () => {
+    const game = window.__game;
+    await game.whenReady();
+    game.pause(); game.setSeed(31);
+    const state = game.getState();
+    const { blankEquipment } = await import('/src/core/economy.ts');
+    state.roster.push({ id: 'fw', stars: 6, level: 35, xp: 0, skillRank: 2, equipment: blankEquipment() });
+    state.highestCleared = 20;
+    state.progress = { kind: 'COMPLETE', stage: 20 };
+    state.gold = 150000;
+    state.materials.tomes = 3;
+    game.load(state); game.openPanel('heroes'); window.__management.freezeAnimation(true);
+  });
+  const root = page.locator('#management');
+  const click = id => root.locator(`[data-control="${id}"]`).click();
+  const capture = async name => {
+    await page.mouse.move(0, 0);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all([...document.querySelectorAll('#management img')].map(img => img.decode()));
+    });
+    assert.ok(await root.locator('main').evaluate(main => {
+      const bounds = main.getBoundingClientRect();
+      return [...main.querySelectorAll('.gear-panel, .skill-effects dd, .hall-inventory, button')].every(el => {
+        const r = el.getBoundingClientRect();
+        return r.top >= bounds.top && r.bottom <= bounds.bottom && r.left >= bounds.left && r.right <= bounds.right;
+      }) && main.scrollWidth <= main.clientWidth;
+    }), `Skill screen fits at ${width}`);
+    if (width === 1280) await page.screenshot({ path: `${output}/skill-tomes-1280-${name}.png` });
+  };
+  await click('hero-fw'); await click('open-skills');
+  await root.getByText('Rank 2 / 4').waitFor();
+  await capture('preview');
+  await click('skill-review');
+  await root.getByRole('dialog').getByText('Train rank 3?').waitFor();
+  await capture('confirm');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => window.__game.getState().materials.tomes), 3);
+  await click('skill-review'); await click('skill-pay');
+  await root.getByText('Rank 3 / 4').waitFor();
+  assert.ok(await root.locator('[data-control="skill-review"]').isDisabled());
+  await root.getByText('Need 20,000 more gold.').waitFor();
+  assert.equal(await page.evaluate(() => window.__game.getState().materials.tomes), 2);
+  await capture('trained');
+  await click('skill-back'); await click('details-close');
+  await root.locator('[data-control="hero-fw"]').getByText('Skill 3').waitFor();
+
+  // Exercise the live ten-pull reveal and accessible summary on an account capped at six stars.
+  await page.evaluate(async () => {
+    const game = window.__game, state = game.getState();
+    const { CONFIG } = await import('/src/config.ts');
+    const { blankEquipment } = await import('/src/core/economy.ts');
+    state.roster = CONFIG.heroes.map(hero => ({ id: hero.id, stars: 6, level: 35, xp: 0, equipment: blankEquipment() }));
+    state.tickets = 10;
+    game.load(state); game.openPanel('recruit');
+  });
+  await root.locator('[data-action="pull-ten"]').click();
+  await root.locator('[data-control="reveal-ok"]').waitFor();
+  assert.equal(await root.locator('#recruit-result-description li').filter({ hasText: '+1 Skill Tome' }).count(), 10);
+  assert.equal(await page.evaluate(() => window.__game.getState().materials.tomes), 12);
+  await click('reveal-ok');
+  assert.equal(await root.getByText('+1 TOME', { exact: true }).count(), 10);
+  assert.deepEqual(errors, []);
+}
 
 async function starShots(page, width) {
   const errors = [];
@@ -69,8 +139,9 @@ async function starShots(page, width) {
 try {
   for (const [width, height] of [[1280, 720], [960, 640]]) {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
-    await starShots(page, width);
-    if (starOnly) {
+    if (!starOnly) await skillShots(page, width);
+    if (!skillOnly) await starShots(page, width);
+    if (starOnly || skillOnly) {
       await page.evaluate(() => window.__game.openPanel(null));
       await page.setViewportSize({ width: 480, height: 180 });
       await page.waitForFunction(() => document.getElementById('game').getBoundingClientRect().width === 480);

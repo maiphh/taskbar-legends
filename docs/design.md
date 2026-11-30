@@ -36,7 +36,7 @@ Offline production uses the average settled wall time on the highest compatible 
 
 ### Hero stars and Anoint · balance 1.7.0
 
-Open **Heroes → hero details → Star-up / Anoint**. Every same-hero copy reserves the next star, up to 6★ including banked steps. Recruit charges the ticket immediately. Confirm a banked star here when you can pay its half-price fee. Each copy covers one step without food. When all remaining stars are reserved or the hero is already 6★, another copy pays the existing rarity-scaled gold reward.
+Open **Heroes → hero details → Star-up / Anoint**. Every same-hero copy reserves the next star, up to 6★ including banked steps. Recruit charges the ticket immediately. Confirm a banked star here when you can pay its half-price fee. Each copy covers one step without food. When all remaining stars are reserved or the hero is already 6★, another copy grants one Skill Tome.
 
 Without a banked copy, a hero can gain a star by consuming matching-star food. **Merge Acolytes** combines two matching ingredients into one Acolyte of the next star. Both screens start with Acolytes selected. Picking a spare explicitly replaces one Acolyte. Review shows the exact gold, materials and hero names before the purchase.
 
@@ -48,7 +48,7 @@ Without a banked copy, a hero can gain a star by consuming matching-star food. *
 | 4★ → 5★ | 4 | 40,000 | 20,000 | 10,000 |
 | 5★ → 6★ | 5 | 120,000 | 60,000 | 30,000 |
 
-Only unequipped Common and Rare bench heroes can serve as food. Formation members, heroes still fighting the current encounter, and preset-locked heroes are protected. Confirming a release removes that roster entry, its levels, and its banked copies. Recruiting that hero again starts a fresh entry.
+Only unequipped Common and Rare bench heroes can serve as food. Formation members, heroes still fighting the current encounter, and preset-locked heroes are protected. Confirming a release removes that roster entry, its levels, skill ranks, and banked copies. Recruiting that hero again starts a fresh entry.
 
 | Anoint rank | 6★ Acolytes | Gold | Base HP, ATK and DEF multiplier at 6★ |
 |---|---:|---:|---:|
@@ -57,6 +57,24 @@ Only unequipped Common and Rare bench heroes can serve as food. Formation member
 | III | 12 | 1,500,000 | 1.84× |
 
 Anoint opens at 6★ and takes Acolytes only. Each rank adds eight percentage points to the 1.60× star multiplier before equipment. The hero card and details show the earned rank. Three heroes through rank III consume 75 high-star Acolytes and 7,050,000 gold in Anoint fees, plus the cost of preparing their food. Earlier saves retain their stars and begin with zero banked steps and zero Anoint ranks.
+
+### Skill Tomes · balance 1.8.0
+
+Open **Heroes → hero details → Skills**. Choose the hero, review the before-and-after values for their signature, and confirm the spend. Any owned hero can train. The roster card shows the purchased rank. Combat takes the new rank at the start of the next encounter. Heroes from older saves start at rank 0 and keep their earned Tomes.
+
+| Rank | Tomes | Gold for this rank | Signature potency |
+|---:|---:|---:|---:|
+| 0 | — | — | 100% of base |
+| 1 | 1 | 8,000 | 110% |
+| 2 | 1 | 20,000 | 120% |
+| 3 | 1 | 50,000 | 130% |
+| 4 | 1 | 120,000 | 140% |
+
+Potency scales the signature’s existing hit, splash, heal, shield, or ATK/DEF modifier. Blood Strike at rank 2 deals 144% ATK and restores 9.6% max HP on hit. Rank 3 raises those values to 156% and 10.4%. Basics, passives, targeting, charge costs and on-hit status chances use their existing rules.
+
+Hexes floors 5–10 drop one Tome on 10–12.5% of online clears and credit the corresponding expected number offline. Once a hero owns or has banked every star through 6★, every further copy automatically grants one Tome. Recruit displays that reward on each result card, including multi-pulls. The future Shard Altar can use `releaseTomeYield` for deliberate releases, with one Tome for Epic and two for Legendary.
+
+Three heroes at rank 4 cost 12 Tomes and 594,000 gold in total.
 
 ## 2. Simulation basics
 - Fixed step of 20 ticks per second. Campaign drops, gear rolls and gacha share a seeded mulberry32 stream. Hall materials and hall tickets use a second saved mulberry32 stream derived from the account seed. Combat is deterministic.
@@ -126,7 +144,7 @@ Campaign states include PUSHING, FARMING, BOSS_READY, BOSS_FIGHT and COMPLETE. A
 ## 8. Gacha
 - 1 ticket per pull; tickets are earned only. Published odds: Common 50%, Rare 33%, Epic 13%, Legendary 4%, uniform within a rarity.
 - Pity: if 29 pulls in a row miss Epic+, the 30th is Epic (76.5%) or Legendary (23.5%), preferring a hero the player doesn't own. Any Epic+ resets the counter.
-- A duplicate reserves one half-price star-up through 6★. Once all steps are owned or reserved, a duplicate pays 100 × the rarity stat multiplier in gold.
+- A duplicate reserves one half-price star-up through 6★. Once all steps are owned or reserved, a duplicate automatically grants one Skill Tome.
 - **Test:** over 1,000,000 seeded pulls, each rarity lands within ±0.3 points of its rate (including the effect of pity), and no window of 30 pulls lacks an Epic+.
 
 ## 9. Idle and offline
