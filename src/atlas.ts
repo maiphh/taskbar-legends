@@ -116,7 +116,25 @@ export class AtlasLibrary {
     const tag = this.animation(key, name);
     return tag ? tag.frames.length * tag.durationMs : undefined;
   }
-  draw(ctx: CanvasRenderingContext2D, key: string, name: AnimationName, ageMs: number, x: number, baseline: number, flip: boolean, zoom = 1, flash = false, tint?: string, outline?: string, lane?: { top: number; bottom: number }): boolean {
+  /** Visible ink extents relative to the atlas anchor, in drawn pixels (zoom applied). */
+  visibleExtents(key: string, name: AnimationName, ageMs: number, zoom = 1): { above: number; below: number; left: number; right: number } | null {
+    const loaded = this.loaded.get(key);
+    if (!loaded) return null;
+    const tag = this.animation(key, name) ?? loaded.atlas.animations.idle;
+    if (!tag) return null;
+    const framePosition = Math.floor(Math.max(0, ageMs) / tag.durationMs);
+    const index = tag.frames[tag.loop ? framePosition % tag.frames.length : Math.min(framePosition, tag.frames.length - 1)];
+    const frame = index === undefined ? undefined : loaded.atlas.frames[index];
+    if (!frame) return null;
+    const box = frame.outlinedContentBounds, ax = loaded.atlas.anchor.x, ay = loaded.atlas.anchor.y;
+    return {
+      above: Math.max(0, Math.round((ay - box[1]) * zoom)),
+      below: Math.max(0, Math.round((box[3] - ay) * zoom)),
+      left: Math.max(0, Math.round((ax - box[0]) * zoom)),
+      right: Math.max(0, Math.round((box[2] - ax) * zoom)),
+    };
+  }
+    draw(ctx: CanvasRenderingContext2D, key: string, name: AnimationName, ageMs: number, x: number, baseline: number, flip: boolean, zoom = 1, flash = false, tint?: string, outline?: string, lane?: { top: number; bottom: number }): boolean {
     const loaded = this.loaded.get(key);
     if (!loaded) return false;
     const { atlas, image } = loaded;

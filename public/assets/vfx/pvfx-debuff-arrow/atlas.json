@@ -1,0 +1,223 @@
+{
+  "key": "pvfx-debuff-arrow",
+  "image": "sprites.png",
+  "imageSize": [
+    352,
+    120
+  ],
+  "cellSize": [
+    44,
+    60
+  ],
+  "anchor": {
+    "x": 22,
+    "y": 47
+  },
+  "loop": false,
+  "blend": "lighter",
+  "frames": [
+    {
+      "name": "pvfx-debuff-arrow/000",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 44,
+      "h": 60,
+      "durationMs": 80,
+      "contentBounds": [
+        13,
+        5,
+        32,
+        25
+      ]
+    },
+    {
+      "name": "pvfx-debuff-arrow/001",
+      "index": 1,
+      "x": 44,
+      "y": 0,
+      "w": 44,
+      "h": 60,
+      "durationMs": 80,
+      "contentBounds": [
+        13,
+        5,
+        32,
+        30
+      ]
+    },
+    {
+      "name": "pvfx-debuff-arrow/002",
+      "index": 2,
+      "x": 88,
+      "y": 0,
+      "w": 44,
+      "h": 60,
+      "durationMs": 80,
+      "contentBounds": [
+        13,
+        11,
+        32,
+        38
+      ]
+    },
+    {
+      "name": "pvfx-debuff-arrow/003",
+      "index": 3,
+      "x": 132,
+      "y": 0,
+      "w": 44,
+      "h": 60,
+      "durationMs": 80,
+      "contentBounds": [
+        9,
+        24,
+        36,
+        49
+      ]
+    },
+    {
+      "name": "pvfx-debuff-arrow/004",
+      "index": 4,
+      "x": 176,
+      "y": 0,
+      "w": 44,
+      "h": 60,
+      "durationMs": 80,
+      "contentBounds": [
+        7,
+        27,
+        38,
+        46
+      ]
+    },
+    {
+      "name": "pvfx-debuff-arrow/005",
+      "index": 5,
+      "x": 220,
+      "y": 0,
+      "w": 44,
+      "h": 60,
+      "durationMs": 80,
+      "contentBounds": [
+        5,
+        28,
+        40,
+        47
+      ]
+    },
+    {
+      "name": "pvfx-debuff-arrow/006",
+      "index": 6,
+      "x": 264,
+      "y": 0,
+      "w": 44,
+      "h": 60,
+      "durationMs": 80,
+      "contentBounds": [
+        13,
+        30,
+        32,
+        45
+      ]
+    },
+    {
+      "name": "pvfx-debuff-arrow/007",
+      "index": 7,
+      "x": 308,
+      "y": 0,
+      "w": 44,
+      "h": 60,
+      "durationMs": 80,
+      "contentBounds": [
+        13,
+        30,
+        32,
+        47
+      ]
+    },
+    {
+      "name": "pvfx-debuff-arrow/008",
+      "index": 8,
+      "x": 0,
+      "y": 60,
+      "w": 44,
+      "h": 60,
+      "durationMs": 80,
+      "contentBounds": [
+        13,
+        31,
+        32,
+        50
+      ]
+    },
+    {
+      "name": "pvfx-debuff-arrow/009",
+      "index": 9,
+      "x": 44,
+      "y": 60,
+      "w": 44,
+      "h": 60,
+      "durationMs": 80,
+      "contentBounds": [
+        13,
+        32,
+        32,
+        52
+      ]
+    },
+    {
+      "name": "pvfx-debuff-arrow/010",
+      "index": 10,
+      "x": 88,
+      "y": 60,
+      "w": 44,
+      "h": 60,
+      "durationMs": 80,
+      "contentBounds": [
+        13,
+        37,
+        32,
+        55
+      ]
+    },
+    {
+      "name": "pvfx-debuff-arrow/011",
+      "index": 11,
+      "x": 132,
+      "y": 60,
+      "w": 44,
+      "h": 60,
+      "durationMs": 80,
+      "contentBounds": [
+        15,
+        40,
+        23,
+        54
+      ]
+    },
+    {
+      "name": "pvfx-debuff-arrow/012",
+      "index": 12,
+      "x": 176,
+      "y": 60,
+      "w": 44,
+      "h": 60,
+      "durationMs": 80,
+      "contentBounds": null
+    }
+  ],
+  "durationMs": 1040,
+  "meta": {
+    "sourcePack": "pvfx-foundry",
+    "sourceId": "ui/debuff-arrow",
+    "source": "PVFX Foundry 1.2.0 lit/grid ui/debuff-arrow",
+    "licence": "CC0-1.0",
+    "tier": "lit",
+    "nativeFrameMs": 80,
+    "pivot": [
+      22,
+      47
+    ]
+  }
+}

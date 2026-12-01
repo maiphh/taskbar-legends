@@ -149,6 +149,38 @@ const parsedStatusEffects = statusEffectsSchema.optional().parse(
   (design as { statusEffects?: unknown }).statusEffects,
 ) ?? null;
 
+const vfxAnchorSchema = z.enum(['target', 'caster', 'head']);
+const vfxSlotSchema = z.enum(['chest', 'head', 'feet']);
+const vfxBlendSchema = z.enum(['lighter', 'source-over']);
+const vfxSheetBinding = z.object({
+  sheet: z.string().min(1),
+  impactFrame: z.number().int().nonnegative().optional(),
+  anchor: vfxAnchorSchema.optional(),
+  slot: vfxSlotSchema.optional(),
+  offsetX: z.number().optional(),
+  offsetY: z.number().optional(),
+  scale: z.number().positive().optional(),
+  blend: vfxBlendSchema.optional(),
+  loop: z.boolean().optional(),
+  castTimeTicks: z.number().int().nonnegative().optional(),
+}).strict();
+const vfxSkillBinding = vfxSheetBinding.extend({
+  heal: vfxSheetBinding.optional(),
+}).strict();
+export const vfxSchema = z.object({
+  enabled: z.boolean().default(true),
+  cap: z.number().int().positive().default(16),
+  skills: z.record(z.string(), vfxSkillBinding),
+  statuses: z.record(z.string(), vfxSheetBinding),
+}).strict();
+export type VfxAnchor = z.infer<typeof vfxAnchorSchema>;
+export type VfxSlot = z.infer<typeof vfxSlotSchema>;
+export type VfxStatusBinding = z.infer<typeof vfxSheetBinding>;
+export type VfxSkillBinding = z.infer<typeof vfxSkillBinding>;
+export type VfxConfig = z.infer<typeof vfxSchema>;
+const parsedVfx = vfxSchema.parse((design as { vfx?: unknown }).vfx);
+
+
 const hallDefinition = z.object({
   name: z.string(), echo: z.string(), tint: z.string(), unlockStage: z.number().int().positive(),
   stageOffset: z.number().int().nonnegative(), adds: z.array(enemyKindSchema).max(2),
@@ -190,6 +222,7 @@ export const CONFIG = {
   }).parse(design.heroProgression),
   halls: hallConfig.parse(design.halls),
   statusEffects: parsedStatusEffects,
+  vfx: parsedVfx,
   gear: { ...design.gear, salvage: { ...SALVAGE_DEFAULTS } },
   v14: v14Defaults(),
   combat: { ...design.combat, ...farmTempoSchema.parse(design.combat) },
@@ -283,6 +316,7 @@ export function heroConfig(id: string) {
   return value;
 }
 /** Absent `statusEffects` keeps the legacy seconds-based partyEffects path. */
+export function vfxConfig(): VfxConfig { return CONFIG.vfx; }
 export function statusEffectsEnabled(): boolean {
   return CONFIG.statusEffects !== null;
 }

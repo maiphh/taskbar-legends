@@ -1,0 +1,283 @@
+{
+  "key": "pvfx-arrow-impact",
+  "image": "sprites.png",
+  "imageSize": [
+    512,
+    96
+  ],
+  "cellSize": [
+    64,
+    32
+  ],
+  "anchor": {
+    "x": 50,
+    "y": 17
+  },
+  "loop": false,
+  "blend": "lighter",
+  "frames": [
+    {
+      "name": "pvfx-arrow-impact/000",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 32,
+      "durationMs": 60,
+      "contentBounds": [
+        0,
+        15,
+        17,
+        21
+      ]
+    },
+    {
+      "name": "pvfx-arrow-impact/001",
+      "index": 1,
+      "x": 64,
+      "y": 0,
+      "w": 64,
+      "h": 32,
+      "durationMs": 60,
+      "contentBounds": [
+        0,
+        14,
+        31,
+        21
+      ]
+    },
+    {
+      "name": "pvfx-arrow-impact/002",
+      "index": 2,
+      "x": 128,
+      "y": 0,
+      "w": 64,
+      "h": 32,
+      "durationMs": 60,
+      "contentBounds": [
+        1,
+        14,
+        44,
+        21
+      ]
+    },
+    {
+      "name": "pvfx-arrow-impact/003",
+      "index": 3,
+      "x": 192,
+      "y": 0,
+      "w": 64,
+      "h": 32,
+      "durationMs": 60,
+      "contentBounds": [
+        32,
+        7,
+        60,
+        28
+      ]
+    },
+    {
+      "name": "pvfx-arrow-impact/004",
+      "index": 4,
+      "x": 256,
+      "y": 0,
+      "w": 64,
+      "h": 32,
+      "durationMs": 60,
+      "contentBounds": [
+        32,
+        9,
+        53,
+        27
+      ]
+    },
+    {
+      "name": "pvfx-arrow-impact/005",
+      "index": 5,
+      "x": 320,
+      "y": 0,
+      "w": 64,
+      "h": 32,
+      "durationMs": 60,
+      "contentBounds": [
+        32,
+        7,
+        53,
+        32
+      ]
+    },
+    {
+      "name": "pvfx-arrow-impact/006",
+      "index": 6,
+      "x": 384,
+      "y": 0,
+      "w": 64,
+      "h": 32,
+      "durationMs": 60,
+      "contentBounds": [
+        32,
+        5,
+        53,
+        22
+      ]
+    },
+    {
+      "name": "pvfx-arrow-impact/007",
+      "index": 7,
+      "x": 448,
+      "y": 0,
+      "w": 64,
+      "h": 32,
+      "durationMs": 60,
+      "contentBounds": [
+        32,
+        4,
+        53,
+        21
+      ]
+    },
+    {
+      "name": "pvfx-arrow-impact/008",
+      "index": 8,
+      "x": 0,
+      "y": 32,
+      "w": 64,
+      "h": 32,
+      "durationMs": 60,
+      "contentBounds": [
+        27,
+        3,
+        53,
+        21
+      ]
+    },
+    {
+      "name": "pvfx-arrow-impact/009",
+      "index": 9,
+      "x": 64,
+      "y": 32,
+      "w": 64,
+      "h": 32,
+      "durationMs": 60,
+      "contentBounds": [
+        22,
+        3,
+        53,
+        21
+      ]
+    },
+    {
+      "name": "pvfx-arrow-impact/010",
+      "index": 10,
+      "x": 128,
+      "y": 32,
+      "w": 64,
+      "h": 32,
+      "durationMs": 60,
+      "contentBounds": [
+        17,
+        2,
+        53,
+        23
+      ]
+    },
+    {
+      "name": "pvfx-arrow-impact/011",
+      "index": 11,
+      "x": 192,
+      "y": 32,
+      "w": 64,
+      "h": 32,
+      "durationMs": 60,
+      "contentBounds": [
+        12,
+        3,
+        53,
+        27
+      ]
+    },
+    {
+      "name": "pvfx-arrow-impact/012",
+      "index": 12,
+      "x": 256,
+      "y": 32,
+      "w": 64,
+      "h": 32,
+      "durationMs": 60,
+      "contentBounds": [
+        8,
+        3,
+        53,
+        30
+      ]
+    },
+    {
+      "name": "pvfx-arrow-impact/013",
+      "index": 13,
+      "x": 320,
+      "y": 32,
+      "w": 64,
+      "h": 32,
+      "durationMs": 60,
+      "contentBounds": [
+        6,
+        14,
+        53,
+        30
+      ]
+    },
+    {
+      "name": "pvfx-arrow-impact/014",
+      "index": 14,
+      "x": 384,
+      "y": 32,
+      "w": 64,
+      "h": 32,
+      "durationMs": 60,
+      "contentBounds": [
+        5,
+        14,
+        50,
+        31
+      ]
+    },
+    {
+      "name": "pvfx-arrow-impact/015",
+      "index": 15,
+      "x": 448,
+      "y": 32,
+      "w": 64,
+      "h": 32,
+      "durationMs": 60,
+      "contentBounds": [
+        38,
+        17,
+        51,
+        18
+      ]
+    },
+    {
+      "name": "pvfx-arrow-impact/016",
+      "index": 16,
+      "x": 0,
+      "y": 64,
+      "w": 64,
+      "h": 32,
+      "durationMs": 60,
+      "contentBounds": null
+    }
+  ],
+  "durationMs": 1020,
+  "meta": {
+    "sourcePack": "pvfx-foundry",
+    "sourceId": "projectiles/arrow-impact",
+    "source": "PVFX Foundry 1.2.0 lit/grid projectiles/arrow-impact",
+    "licence": "CC0-1.0",
+    "tier": "lit",
+    "nativeFrameMs": 60,
+    "pivot": [
+      50,
+      17
+    ]
+  }
+}

@@ -1,0 +1,273 @@
+{
+  "key": "pvfx-stun-stars",
+  "image": "sprites.png",
+  "imageSize": [
+    384,
+    64
+  ],
+  "cellSize": [
+    48,
+    32
+  ],
+  "anchor": {
+    "x": 24,
+    "y": 16
+  },
+  "loop": true,
+  "blend": "lighter",
+  "frames": [
+    {
+      "name": "pvfx-stun-stars/000",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 48,
+      "h": 32,
+      "durationMs": 75,
+      "contentBounds": [
+        4,
+        8,
+        43,
+        28
+      ]
+    },
+    {
+      "name": "pvfx-stun-stars/001",
+      "index": 1,
+      "x": 48,
+      "y": 0,
+      "w": 48,
+      "h": 32,
+      "durationMs": 75,
+      "contentBounds": [
+        5,
+        6,
+        45,
+        28
+      ]
+    },
+    {
+      "name": "pvfx-stun-stars/002",
+      "index": 2,
+      "x": 96,
+      "y": 0,
+      "w": 48,
+      "h": 32,
+      "durationMs": 75,
+      "contentBounds": [
+        7,
+        6,
+        45,
+        28
+      ]
+    },
+    {
+      "name": "pvfx-stun-stars/003",
+      "index": 3,
+      "x": 144,
+      "y": 0,
+      "w": 48,
+      "h": 32,
+      "durationMs": 75,
+      "contentBounds": [
+        5,
+        6,
+        43,
+        28
+      ]
+    },
+    {
+      "name": "pvfx-stun-stars/004",
+      "index": 4,
+      "x": 192,
+      "y": 0,
+      "w": 48,
+      "h": 32,
+      "durationMs": 75,
+      "contentBounds": [
+        4,
+        7,
+        42,
+        28
+      ]
+    },
+    {
+      "name": "pvfx-stun-stars/005",
+      "index": 5,
+      "x": 240,
+      "y": 0,
+      "w": 48,
+      "h": 32,
+      "durationMs": 75,
+      "contentBounds": [
+        6,
+        7,
+        44,
+        32
+      ]
+    },
+    {
+      "name": "pvfx-stun-stars/006",
+      "index": 6,
+      "x": 288,
+      "y": 0,
+      "w": 48,
+      "h": 32,
+      "durationMs": 75,
+      "contentBounds": [
+        3,
+        6,
+        44,
+        32
+      ]
+    },
+    {
+      "name": "pvfx-stun-stars/007",
+      "index": 7,
+      "x": 336,
+      "y": 0,
+      "w": 48,
+      "h": 32,
+      "durationMs": 75,
+      "contentBounds": [
+        6,
+        6,
+        41,
+        29
+      ]
+    },
+    {
+      "name": "pvfx-stun-stars/008",
+      "index": 8,
+      "x": 0,
+      "y": 32,
+      "w": 48,
+      "h": 32,
+      "durationMs": 75,
+      "contentBounds": [
+        4,
+        6,
+        43,
+        28
+      ]
+    },
+    {
+      "name": "pvfx-stun-stars/009",
+      "index": 9,
+      "x": 48,
+      "y": 32,
+      "w": 48,
+      "h": 32,
+      "durationMs": 75,
+      "contentBounds": [
+        3,
+        6,
+        45,
+        28
+      ]
+    },
+    {
+      "name": "pvfx-stun-stars/010",
+      "index": 10,
+      "x": 96,
+      "y": 32,
+      "w": 48,
+      "h": 32,
+      "durationMs": 75,
+      "contentBounds": [
+        1,
+        7,
+        44,
+        29
+      ]
+    },
+    {
+      "name": "pvfx-stun-stars/011",
+      "index": 11,
+      "x": 144,
+      "y": 32,
+      "w": 48,
+      "h": 32,
+      "durationMs": 75,
+      "contentBounds": [
+        3,
+        7,
+        41,
+        28
+      ]
+    },
+    {
+      "name": "pvfx-stun-stars/012",
+      "index": 12,
+      "x": 192,
+      "y": 32,
+      "w": 48,
+      "h": 32,
+      "durationMs": 75,
+      "contentBounds": [
+        4,
+        7,
+        42,
+        29
+      ]
+    },
+    {
+      "name": "pvfx-stun-stars/013",
+      "index": 13,
+      "x": 240,
+      "y": 32,
+      "w": 48,
+      "h": 32,
+      "durationMs": 75,
+      "contentBounds": [
+        5,
+        6,
+        44,
+        29
+      ]
+    },
+    {
+      "name": "pvfx-stun-stars/014",
+      "index": 14,
+      "x": 288,
+      "y": 32,
+      "w": 48,
+      "h": 32,
+      "durationMs": 75,
+      "contentBounds": [
+        7,
+        5,
+        43,
+        28
+      ]
+    },
+    {
+      "name": "pvfx-stun-stars/015",
+      "index": 15,
+      "x": 336,
+      "y": 32,
+      "w": 48,
+      "h": 32,
+      "durationMs": 75,
+      "contentBounds": [
+        5,
+        6,
+        39,
+        28
+      ]
+    }
+  ],
+  "durationMs": 1200,
+  "meta": {
+    "sourcePack": "pvfx-foundry",
+    "sourceId": "status/stun-stars",
+    "source": "PVFX Foundry 1.2.0 lit/grid status/stun-stars",
+    "licence": "CC0-1.0",
+    "tier": "lit",
+    "nativeFrameMs": 75,
+    "pivot": [
+      24,
+      16
+    ]
+  }
+}

@@ -1,0 +1,193 @@
+{
+  "key": "pvfx-crit-hit",
+  "image": "sprites.png",
+  "imageSize": [
+    768,
+    160
+  ],
+  "cellSize": [
+    96,
+    80
+  ],
+  "anchor": {
+    "x": 48,
+    "y": 40
+  },
+  "loop": false,
+  "blend": "lighter",
+  "frames": [
+    {
+      "name": "pvfx-crit-hit/000",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 96,
+      "h": 80,
+      "durationMs": 70,
+      "contentBounds": [
+        39,
+        31,
+        58,
+        52
+      ]
+    },
+    {
+      "name": "pvfx-crit-hit/001",
+      "index": 1,
+      "x": 96,
+      "y": 0,
+      "w": 96,
+      "h": 80,
+      "durationMs": 70,
+      "contentBounds": [
+        8,
+        12,
+        88,
+        68
+      ]
+    },
+    {
+      "name": "pvfx-crit-hit/002",
+      "index": 2,
+      "x": 192,
+      "y": 0,
+      "w": 96,
+      "h": 80,
+      "durationMs": 70,
+      "contentBounds": [
+        7,
+        16,
+        90,
+        74
+      ]
+    },
+    {
+      "name": "pvfx-crit-hit/003",
+      "index": 3,
+      "x": 288,
+      "y": 0,
+      "w": 96,
+      "h": 80,
+      "durationMs": 70,
+      "contentBounds": [
+        5,
+        14,
+        90,
+        74
+      ]
+    },
+    {
+      "name": "pvfx-crit-hit/004",
+      "index": 4,
+      "x": 384,
+      "y": 0,
+      "w": 96,
+      "h": 80,
+      "durationMs": 70,
+      "contentBounds": [
+        6,
+        9,
+        92,
+        73
+      ]
+    },
+    {
+      "name": "pvfx-crit-hit/005",
+      "index": 5,
+      "x": 480,
+      "y": 0,
+      "w": 96,
+      "h": 80,
+      "durationMs": 70,
+      "contentBounds": [
+        10,
+        9,
+        87,
+        73
+      ]
+    },
+    {
+      "name": "pvfx-crit-hit/006",
+      "index": 6,
+      "x": 576,
+      "y": 0,
+      "w": 96,
+      "h": 80,
+      "durationMs": 70,
+      "contentBounds": [
+        9,
+        9,
+        88,
+        75
+      ]
+    },
+    {
+      "name": "pvfx-crit-hit/007",
+      "index": 7,
+      "x": 672,
+      "y": 0,
+      "w": 96,
+      "h": 80,
+      "durationMs": 70,
+      "contentBounds": [
+        9,
+        17,
+        87,
+        75
+      ]
+    },
+    {
+      "name": "pvfx-crit-hit/008",
+      "index": 8,
+      "x": 0,
+      "y": 80,
+      "w": 96,
+      "h": 80,
+      "durationMs": 70,
+      "contentBounds": [
+        7,
+        16,
+        87,
+        73
+      ]
+    },
+    {
+      "name": "pvfx-crit-hit/009",
+      "index": 9,
+      "x": 96,
+      "y": 80,
+      "w": 96,
+      "h": 80,
+      "durationMs": 70,
+      "contentBounds": [
+        15,
+        16,
+        84,
+        69
+      ]
+    },
+    {
+      "name": "pvfx-crit-hit/010",
+      "index": 10,
+      "x": 192,
+      "y": 80,
+      "w": 96,
+      "h": 80,
+      "durationMs": 70,
+      "contentBounds": null
+    }
+  ],
+  "durationMs": 770,
+  "meta": {
+    "sourcePack": "pvfx-foundry",
+    "sourceId": "impacts/crit-hit",
+    "source": "PVFX Foundry 1.2.0 lit/grid impacts/crit-hit",
+    "licence": "CC0-1.0",
+    "tier": "lit",
+    "nativeFrameMs": 70,
+    "pivot": [
+      48,
+      40
+    ]
+  }
+}

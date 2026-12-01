@@ -1,0 +1,343 @@
+{
+  "key": "pvfx-hex-sigil",
+  "image": "sprites.png",
+  "imageSize": [
+    512,
+    198
+  ],
+  "cellSize": [
+    64,
+    66
+  ],
+  "anchor": {
+    "x": 32,
+    "y": 36
+  },
+  "loop": false,
+  "blend": "lighter",
+  "frames": [
+    {
+      "name": "pvfx-hex-sigil/000",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        15,
+        14,
+        55,
+        62
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/001",
+      "index": 1,
+      "x": 64,
+      "y": 0,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        10,
+        13,
+        55,
+        59
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/002",
+      "index": 2,
+      "x": 128,
+      "y": 0,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        10,
+        14,
+        55,
+        59
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/003",
+      "index": 3,
+      "x": 192,
+      "y": 0,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        10,
+        14,
+        55,
+        59
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/004",
+      "index": 4,
+      "x": 256,
+      "y": 0,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        10,
+        11,
+        59,
+        59
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/005",
+      "index": 5,
+      "x": 320,
+      "y": 0,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        3,
+        11,
+        59,
+        62
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/006",
+      "index": 6,
+      "x": 384,
+      "y": 0,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        3,
+        11,
+        59,
+        62
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/007",
+      "index": 7,
+      "x": 448,
+      "y": 0,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        3,
+        11,
+        59,
+        62
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/008",
+      "index": 8,
+      "x": 0,
+      "y": 66,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        3,
+        7,
+        60,
+        63
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/009",
+      "index": 9,
+      "x": 64,
+      "y": 66,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        3,
+        11,
+        59,
+        62
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/010",
+      "index": 10,
+      "x": 128,
+      "y": 66,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        3,
+        11,
+        59,
+        62
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/011",
+      "index": 11,
+      "x": 192,
+      "y": 66,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        3,
+        11,
+        59,
+        62
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/012",
+      "index": 12,
+      "x": 256,
+      "y": 66,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        3,
+        11,
+        59,
+        62
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/013",
+      "index": 13,
+      "x": 320,
+      "y": 66,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        3,
+        11,
+        59,
+        62
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/014",
+      "index": 14,
+      "x": 384,
+      "y": 66,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        8,
+        11,
+        54,
+        62
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/015",
+      "index": 15,
+      "x": 448,
+      "y": 66,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        13,
+        9,
+        51,
+        55
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/016",
+      "index": 16,
+      "x": 0,
+      "y": 132,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        15,
+        17,
+        51,
+        49
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/017",
+      "index": 17,
+      "x": 64,
+      "y": 132,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": [
+        15,
+        44,
+        51,
+        47
+      ]
+    },
+    {
+      "name": "pvfx-hex-sigil/018",
+      "index": 18,
+      "x": 128,
+      "y": 132,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": null
+    },
+    {
+      "name": "pvfx-hex-sigil/019",
+      "index": 19,
+      "x": 192,
+      "y": 132,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": null
+    },
+    {
+      "name": "pvfx-hex-sigil/020",
+      "index": 20,
+      "x": 256,
+      "y": 132,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": null
+    },
+    {
+      "name": "pvfx-hex-sigil/021",
+      "index": 21,
+      "x": 320,
+      "y": 132,
+      "w": 64,
+      "h": 66,
+      "durationMs": 70,
+      "contentBounds": null
+    }
+  ],
+  "durationMs": 1540,
+  "meta": {
+    "sourcePack": "pvfx-foundry",
+    "sourceId": "shadow/hex-sigil",
+    "source": "PVFX Foundry 1.2.0 lit/grid shadow/hex-sigil",
+    "licence": "CC0-1.0",
+    "tier": "lit",
+    "nativeFrameMs": 70,
+    "pivot": [
+      32,
+      36
+    ]
+  }
+}

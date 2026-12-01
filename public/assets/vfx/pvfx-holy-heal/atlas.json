@@ -1,0 +1,343 @@
+{
+  "key": "pvfx-holy-heal",
+  "image": "sprites.png",
+  "imageSize": [
+    512,
+    288
+  ],
+  "cellSize": [
+    64,
+    96
+  ],
+  "anchor": {
+    "x": 32,
+    "y": 86
+  },
+  "loop": false,
+  "blend": "lighter",
+  "frames": [
+    {
+      "name": "pvfx-holy-heal/000",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        23,
+        84,
+        42,
+        87
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/001",
+      "index": 1,
+      "x": 64,
+      "y": 0,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        20,
+        83,
+        44,
+        89
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/002",
+      "index": 2,
+      "x": 128,
+      "y": 0,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        14,
+        73,
+        51,
+        93
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/003",
+      "index": 3,
+      "x": 192,
+      "y": 0,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        13,
+        63,
+        51,
+        92
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/004",
+      "index": 4,
+      "x": 256,
+      "y": 0,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        12,
+        36,
+        51,
+        92
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/005",
+      "index": 5,
+      "x": 320,
+      "y": 0,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        12,
+        33,
+        51,
+        91
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/006",
+      "index": 6,
+      "x": 384,
+      "y": 0,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        13,
+        30,
+        51,
+        92
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/007",
+      "index": 7,
+      "x": 448,
+      "y": 0,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        14,
+        28,
+        51,
+        94
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/008",
+      "index": 8,
+      "x": 0,
+      "y": 96,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        15,
+        25,
+        49,
+        91
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/009",
+      "index": 9,
+      "x": 64,
+      "y": 96,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        3,
+        18,
+        62,
+        95
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/010",
+      "index": 10,
+      "x": 128,
+      "y": 96,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        11,
+        26,
+        52,
+        92
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/011",
+      "index": 11,
+      "x": 192,
+      "y": 96,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        10,
+        24,
+        54,
+        92
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/012",
+      "index": 12,
+      "x": 256,
+      "y": 96,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        9,
+        22,
+        53,
+        92
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/013",
+      "index": 13,
+      "x": 320,
+      "y": 96,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        7,
+        32,
+        54,
+        92
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/014",
+      "index": 14,
+      "x": 384,
+      "y": 96,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        16,
+        25,
+        47,
+        92
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/015",
+      "index": 15,
+      "x": 448,
+      "y": 96,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        17,
+        15,
+        46,
+        87
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/016",
+      "index": 16,
+      "x": 0,
+      "y": 192,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        17,
+        14,
+        44,
+        69
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/017",
+      "index": 17,
+      "x": 64,
+      "y": 192,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        20,
+        16,
+        44,
+        65
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/018",
+      "index": 18,
+      "x": 128,
+      "y": 192,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        23,
+        18,
+        41,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/019",
+      "index": 19,
+      "x": 192,
+      "y": 192,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": [
+        22,
+        17,
+        38,
+        53
+      ]
+    },
+    {
+      "name": "pvfx-holy-heal/020",
+      "index": 20,
+      "x": 256,
+      "y": 192,
+      "w": 64,
+      "h": 96,
+      "durationMs": 80,
+      "contentBounds": null
+    }
+  ],
+  "durationMs": 1680,
+  "meta": {
+    "sourcePack": "pvfx-foundry",
+    "sourceId": "holy/holy-heal",
+    "source": "PVFX Foundry 1.2.0 lit/grid holy/holy-heal",
+    "licence": "CC0-1.0",
+    "tier": "lit",
+    "nativeFrameMs": 80,
+    "pivot": [
+      32,
+      86
+    ]
+  }
+}

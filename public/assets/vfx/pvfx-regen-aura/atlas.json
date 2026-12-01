@@ -1,0 +1,273 @@
+{
+  "key": "pvfx-regen-aura",
+  "image": "sprites.png",
+  "imageSize": [
+    384,
+    128
+  ],
+  "cellSize": [
+    48,
+    64
+  ],
+  "anchor": {
+    "x": 24,
+    "y": 57
+  },
+  "loop": true,
+  "blend": "lighter",
+  "frames": [
+    {
+      "name": "pvfx-regen-aura/000",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        22,
+        42,
+        63
+      ]
+    },
+    {
+      "name": "pvfx-regen-aura/001",
+      "index": 1,
+      "x": 48,
+      "y": 0,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        21,
+        42,
+        63
+      ]
+    },
+    {
+      "name": "pvfx-regen-aura/002",
+      "index": 2,
+      "x": 96,
+      "y": 0,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        21,
+        42,
+        63
+      ]
+    },
+    {
+      "name": "pvfx-regen-aura/003",
+      "index": 3,
+      "x": 144,
+      "y": 0,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        22,
+        41,
+        63
+      ]
+    },
+    {
+      "name": "pvfx-regen-aura/004",
+      "index": 4,
+      "x": 192,
+      "y": 0,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        26,
+        40,
+        63
+      ]
+    },
+    {
+      "name": "pvfx-regen-aura/005",
+      "index": 5,
+      "x": 240,
+      "y": 0,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        23,
+        40,
+        62
+      ]
+    },
+    {
+      "name": "pvfx-regen-aura/006",
+      "index": 6,
+      "x": 288,
+      "y": 0,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        24,
+        40,
+        62
+      ]
+    },
+    {
+      "name": "pvfx-regen-aura/007",
+      "index": 7,
+      "x": 336,
+      "y": 0,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        21,
+        40,
+        62
+      ]
+    },
+    {
+      "name": "pvfx-regen-aura/008",
+      "index": 8,
+      "x": 0,
+      "y": 64,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        23,
+        40,
+        62
+      ]
+    },
+    {
+      "name": "pvfx-regen-aura/009",
+      "index": 9,
+      "x": 48,
+      "y": 64,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        19,
+        40,
+        62
+      ]
+    },
+    {
+      "name": "pvfx-regen-aura/010",
+      "index": 10,
+      "x": 96,
+      "y": 64,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        18,
+        40,
+        63
+      ]
+    },
+    {
+      "name": "pvfx-regen-aura/011",
+      "index": 11,
+      "x": 144,
+      "y": 64,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        16,
+        40,
+        63
+      ]
+    },
+    {
+      "name": "pvfx-regen-aura/012",
+      "index": 12,
+      "x": 192,
+      "y": 64,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        16,
+        40,
+        63
+      ]
+    },
+    {
+      "name": "pvfx-regen-aura/013",
+      "index": 13,
+      "x": 240,
+      "y": 64,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        14,
+        41,
+        63
+      ]
+    },
+    {
+      "name": "pvfx-regen-aura/014",
+      "index": 14,
+      "x": 288,
+      "y": 64,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        12,
+        42,
+        63
+      ]
+    },
+    {
+      "name": "pvfx-regen-aura/015",
+      "index": 15,
+      "x": 336,
+      "y": 64,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        23,
+        42,
+        63
+      ]
+    }
+  ],
+  "durationMs": 1280,
+  "meta": {
+    "sourcePack": "pvfx-foundry",
+    "sourceId": "holy/regen-aura",
+    "source": "PVFX Foundry 1.2.0 lit/grid holy/regen-aura",
+    "licence": "CC0-1.0",
+    "tier": "lit",
+    "nativeFrameMs": 80,
+    "pivot": [
+      24,
+      57
+    ]
+  }
+}

@@ -29,6 +29,7 @@ import { LegendaryEffects } from './legendary-effects';
 import { consumeNewEvents, triggerLegendaryEvent } from './legendary-events';
 import { effectRandom } from './legendary-effects';
 import { dropCardSize, LanePositionCache, presentationHitstop, PresentationLaneClock } from './legendary-presentation';
+import { CombatVfxLayer } from './vfx-layer';
 export interface HitRegion { kind: 'hud' | 'panel'; id: string; x: number; y: number; width: number; height: number }
 export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
@@ -53,12 +54,13 @@ export class Renderer {
   readonly ui: PixelUI;
   readonly legendaryEffects = new LegendaryEffects();
   private readonly bursts = new DungeonEffects();
+  private readonly combatVfx = new CombatVfxLayer();
   private marchOffset = 0;
   private previousTick = 0;
   private marching = false;
   private effectEventSeq = 0;
   private effectEventsInitialized = false;
-  baselineLegendaryEvents(seq: number): void { this.effectEventSeq = seq; this.effectEventsInitialized = true; this.legendaryEffects.clear(); this.bursts.clear(); this.previousTick = 0; this.marchOffset = 0; this.laneClock.reset(); this.lanePositions.reset(); }
+  baselineLegendaryEvents(seq: number): void { this.effectEventSeq = seq; this.effectEventsInitialized = true; this.legendaryEffects.clear(); this.bursts.clear(); this.combatVfx.clear(); this.previousTick = 0; this.marchOffset = 0; this.laneClock.reset(); this.lanePositions.reset(); }
   private holySheet: HTMLImageElement | null = null;
   private signatureSheet: HTMLImageElement | null = null;
   private treasureSheet: HTMLImageElement | null = null;
@@ -434,6 +436,7 @@ export class Renderer {
         }
         ctx.restore();
       }
+      this.drawCombatVfx(ctx, state, baselineY, view, coreY - 48 + 1);
       for (const cue of combatProjection.statusCues) {
         const width = Math.max(38, cue.label.length * 6 + 8), x = cue.screenX, y = cue.y;
         ctx.fillStyle = cue.side === 'enemy' ? 'rgba(48,24,25,.9)' : 'rgba(19,33,31,.88)'; ctx.fillRect(x - width / 2, y - 7, width, 10);
@@ -634,6 +637,25 @@ export class Renderer {
     }
     if (overflow > 0) drawOverflowChip(ctx, overflow, cursor, rowTop);
     return rowLeft;
+  }
+
+
+  private drawCombatVfx(ctx: CanvasRenderingContext2D, state: GameState, baselineY: number, view: typeof CONFIG.view, minY?: number): void {
+    const nowTick = this.lanePresentationTime(state);
+    this.combatVfx.draw(ctx, state, nowTick, unit => {
+      const depth = unit.side === 'hero' ? unit.slot * 4 : 0;
+      const baseline = baselineY - depth;
+      const enemyDef = unit.side === 'enemy' ? getPartyEnemyDefinition(unit.sourceId) : undefined;
+      const key = unit.side === 'hero'
+        ? Object.entries(view.heroAssets).find(([id]) => id === unit.sourceId)?.[1]
+        : (enemyDef?.heroSprite ?? (enemyDef ? view.enemyAssets[enemyDef.visualKind] : undefined));
+      const bossScale = unit.boss && enemyDef?.scale ? Math.max(1, Math.round(enemyDef.scale)) : 1;
+      const anim = this.animation(state, unit, key);
+      const extents = key ? this.atlases.visibleExtents(key, anim.name, anim.ageMs, bossScale) : null;
+      if (extents) return { x: this.position(unit, state), baseline, above: extents.above, below: extents.below };
+      const height = unit.boss ? view.bossHeight * (isBossEnemyId(unit.sourceId) ? bossScale : 1) : unit.side === 'hero' ? view.heroHeight : view.enemyHeight;
+      return { x: this.position(unit, state), baseline, above: height, below: 0 };
+    }, minY);
   }
 
   private drawLegendaryEffect(ctx: CanvasRenderingContext2D, state: GameState, field: { x: number; width: number }, coreY: number): void {
