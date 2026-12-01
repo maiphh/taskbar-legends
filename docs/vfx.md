@@ -10,7 +10,7 @@ Playback: frames `0..impactFrame` occupy exactly `castTimeMs` (so `impactFrame` 
 
 ## Coverage
 
-Every current hero basic and active has a usable Foundry match. Passives do not have their own VFX. Enemy specials are mapped when cheap. **Flagged soft gap:** `atkDown` / `defDown` have no dedicated “stat down” loop in the pack. Fallback: `ui/debuff-arrow` on apply (sheet is imported) plus `shadow/doom-mark` as the lasting aura. Catalog-only statuses reuse imported sheets rather than pulling another CC0 pack.
+Every current hero basic and active has a usable Foundry match. Passives do not have their own VFX. Enemy specials are mapped when cheap. Hits, impacts and projectiles attach to the visible chest; wrap auras and ground rings sit at the feet; stun, sleep and the atk/def down icons sit above the head, using each sprite’s real ink bounds. `atkDown` and `defDown` use small looping down-arrows derived from Foundry `ui/debuff-arrow` (red/orange vs steel-blue/grey) so they do not cover the sprite. Catalog-only statuses reuse imported sheets rather than pulling another CC0 pack.
 
 | Skill or status | Foundry effect | Notes |
 |---|---|---|
@@ -44,6 +44,6 @@ Every current hero basic and active has a usable Foundry match. Passives do not 
 | spdDown | status/slowed (loop) | |
 | dot | status/poisoned (loop) | generic DoT |
 | stun, sleep | status/stun-stars (loop, head) | sleep is catalog-only reuse |
-| **atkDown, defDown (FLAGGED)** | shadow/doom-mark (loop); ui/debuff-arrow imported for apply flash | no dedicated stat-down loop |
+| atkDown, defDown | ui/debuff-arrow cropped + recolored (loop, above head) | ATK red/orange, DEF steel-blue/grey; does not cover the sprite |
 | petrification | impacts/rock-shatter reuse | catalog-only |
 | buffBlock | shadow/hex-sigil reuse | catalog-only |

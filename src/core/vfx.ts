@@ -1,4 +1,4 @@
-import type { VfxAnchor, VfxSkillBinding, VfxStatusBinding } from '../config';
+import type { VfxAnchor, VfxSkillBinding, VfxSlot, VfxStatusBinding } from '../config';
 import { vfxConfig } from '../config';
 import catalogJson from '../vfx-catalog.json';
 import type { GameState, Unit } from './model';
@@ -28,6 +28,9 @@ export type VfxInstance = {
   size: [number, number];
   unitId: string;
   anchor: VfxAnchor;
+  slot: VfxSlot;
+  offsetX: number;
+  offsetY: number;
   startTick: number;
   impactTick: number;
   impactFrame: number;
@@ -55,6 +58,48 @@ export function loadVfxCatalog(sheets?: VfxSheetInfo[]): Record<string, VfxSheet
 export function resetVfxCatalog(): void { catalogOverride = null; }
 
 export const VFX_FADE_MS = FADE_MS;
+
+export type VfxBodyBox = { x: number; baseline: number; above: number; below: number };
+export const VFX_HEAD_GAP = 2;
+export const VFX_CHEST_RATIO = 0.45;
+
+/** Resolve where a sheet's pivot sits on a unit, using the sprite's visible body box. */
+export function resolveVfxSlot(binding: { slot?: VfxSlot; anchor?: VfxAnchor; loop?: boolean }, kind: 'oneshot' | 'aura'): VfxSlot {
+  if (binding.slot) return binding.slot;
+  if (binding.anchor === 'head') return 'head';
+  if (kind === 'aura' || binding.loop) return 'feet';
+  return 'chest';
+}
+
+/**
+ * Origin for `dest = origin - pivot * scale`.
+ * - chest: pivot is centred on the visible torso
+ * - feet: pivot sits on the baseline (ground rings and bottom-pivoted wrap auras)
+ * - head: the bottom of the sheet sits a few pixels above the visible top
+ */
+export function vfxAttachOrigin(
+  body: VfxBodyBox,
+  slot: VfxSlot,
+  opts: { scale: number; pivot: [number, number]; size: [number, number]; offsetX?: number; offsetY?: number; minY?: number },
+): { x: number; y: number } {
+  const x = body.x + (opts.offsetX ?? 0);
+  const offsetY = opts.offsetY ?? 0;
+  let y: number;
+  if (slot === 'feet') y = body.baseline + offsetY;
+  else if (slot === 'chest') y = body.baseline - body.above * VFX_CHEST_RATIO + offsetY;
+  else {
+    const visibleTop = body.baseline - body.above;
+    const belowPivot = (opts.size[1] - opts.pivot[1]) * opts.scale;
+    y = visibleTop - VFX_HEAD_GAP - belowPivot + offsetY;
+  }
+  // Keep the sheet in the visible lane so tall/boss units don't hide head icons under the HUD.
+  if (opts.minY !== undefined) {
+    const sheetTop = y - opts.pivot[1] * opts.scale;
+    if (sheetTop < opts.minY) y += opts.minY - sheetTop;
+  }
+  return { x, y };
+}
+
 
 /**
  * Scale pre-impact frames so `impactFrame` is showing at `castTimeMs`.
@@ -184,7 +229,10 @@ function instanceFromBinding(
     pivot: sheet.pivot,
     size: sheet.size,
     unitId: args.unitId,
-    anchor: binding.anchor ?? (args.kind === 'aura' ? 'caster' : 'target'),
+    anchor: binding.anchor === 'head' ? 'caster' : (binding.anchor ?? (args.kind === 'aura' ? 'caster' : 'target')),
+    slot: resolveVfxSlot(binding, args.kind),
+    offsetX: binding.offsetX ?? 0,
+    offsetY: binding.offsetY ?? 0,
     startTick: args.startTick,
     impactTick: args.impactTick ?? args.startTick,
     impactFrame,

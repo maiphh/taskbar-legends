@@ -3,8 +3,8 @@ import { createState, snapshot, step } from '../src/core/game';
 import { presentationCombatTime } from '../src/core/party-combat';
 import { applyOffline } from '../src/core/save';
 import {
-  advanceLingering, capOneshots, collectCombatVfx, resetVfxCatalog, skillBindingFor,
-  vfxPlayback, type VfxInstance,
+  advanceLingering, capOneshots, collectCombatVfx, resetVfxCatalog, skillBindingFor, statusBindingFor,
+  vfxAttachOrigin, vfxPlayback, type VfxInstance,
 } from '../src/core/vfx';
 import { ANIMATION_TICK_MS } from '../src/core/turn/animation-timing';
 
@@ -85,7 +85,7 @@ describe('combat collect', () => {
   it('drops the oldest oneshots when the concurrent cap is exceeded', () => {
     const items: VfxInstance[] = Array.from({ length: 5 }, (_, index) => ({
       id: `skill:u:${index}:s`, sheet: 'pvfx-magic-hit', frame: 0, alpha: 1, blend: 'lighter', scale: 1,
-      pivot: [24, 24], size: [48, 48], unitId: 't', anchor: 'target', startTick: index, impactTick: index + 4,
+      pivot: [24, 24], size: [48, 48], unitId: 't', anchor: 'target', slot: 'chest', offsetX: 0, offsetY: 0, startTick: index, impactTick: index + 4,
       impactFrame: 7, castTimeMs: 200, loop: false, kind: 'oneshot',
     }));
     const kept = capOneshots(items, 3).filter(inst => inst.kind === 'oneshot');
@@ -118,5 +118,66 @@ describe('vfx does not change combat or offline results', () => {
     const b = applyOffline(without, 120_000);
     expect(snapshot(withVfx)).toBe(snapshot(without));
     expect(a).toEqual(b);
+  });
+});
+
+describe('status debuff indicators', () => {
+  it('uses distinct head-anchored down-arrows for atkDown and defDown', () => {
+    const atk = statusBindingFor('atkDown'), def = statusBindingFor('defDown');
+    expect(atk).toMatchObject({ sheet: 'pvfx-atk-down', slot: 'head', loop: true, scale: 1 });
+    expect(def).toMatchObject({ sheet: 'pvfx-def-down', slot: 'head', loop: true, scale: 1 });
+    expect(atk?.sheet).not.toBe(def?.sheet);
+    expect(atk?.sheet).not.toBe('pvfx-doom-mark');
+    expect(def?.sheet).not.toBe('pvfx-doom-mark');
+    expect((atk?.offsetX ?? 0) < 0).toBe(true);
+    expect((def?.offsetX ?? 0) > 0).toBe(true);
+    const state = createState(91);
+    const enemy = state.enemies[0]!;
+    enemy.statuses = [
+      { id: 'atkDown', sourceId: 's', targetId: enemy.id, stacks: 1, magnitude: 0.2, turnsLeft: 2, appliedAtTick: 1 },
+      { id: 'defDown', sourceId: 's', targetId: enemy.id, stacks: 1, magnitude: 0.2, turnsLeft: 2, appliedAtTick: 1 },
+    ];
+    const auras = collectCombatVfx(state, 20).filter(inst => inst.kind === 'aura' && inst.unitId === enemy.id);
+    expect(auras.map(inst => inst.sheet).sort()).toEqual(['pvfx-atk-down', 'pvfx-def-down']);
+    expect(auras.every(inst => inst.slot === 'head')).toBe(true);
+    expect(auras.find(inst => inst.sheet === 'pvfx-atk-down')?.offsetX).toBe(atk?.offsetX ?? 0);
+    expect(auras.find(inst => inst.sheet === 'pvfx-def-down')?.offsetX).toBe(def?.offsetX ?? 0);
+  });
+});
+
+describe('vfx attach points', () => {
+  const body = { x: 100, baseline: 200, above: 40, below: 0 };
+  const sheet = { scale: 1, pivot: [16, 16] as [number, number], size: [32, 32] as [number, number] };
+
+  it('centres hits on the chest, sits wrap auras on the feet, and places head icons above the visible top', () => {
+    expect(vfxAttachOrigin(body, 'chest', sheet)).toEqual({ x: 100, y: 200 - 40 * 0.45 });
+    expect(vfxAttachOrigin(body, 'feet', sheet)).toEqual({ x: 100, y: 200 });
+    // bottom of a 32px sheet with pivot 16 sits 2px above the head
+    expect(vfxAttachOrigin(body, 'head', sheet)).toEqual({ x: 100, y: 200 - 40 - 2 - (32 - 16) });
+  });
+
+  it('scales the head clearance with the sheet and honors offsets', () => {
+    const scaled = { scale: 2, pivot: [16, 16] as [number, number], size: [32, 32] as [number, number], offsetY: 3 };
+    expect(vfxAttachOrigin(body, 'head', scaled).y).toBe(200 - 40 - 2 - (32 - 16) * 2 + 3);
+    expect(vfxAttachOrigin(body, 'chest', { ...sheet, offsetX: 4 }).x).toBe(104);
+  });
+
+  it('keeps head icons below a minY so tall bosses do not hide them under the HUD', () => {
+    const boss = { x: 200, baseline: 136, above: 92, below: 2 };
+    const arrow = { scale: 1, pivot: [19, 24] as [number, number], size: [39, 29] as [number, number] };
+    const unclamped = vfxAttachOrigin(boss, 'head', arrow);
+    expect(unclamped.y - 24).toBeLessThan(33);
+    const clamped = vfxAttachOrigin(boss, 'head', { ...arrow, minY: 33 });
+    expect(clamped.y - 24).toBe(33);
+    expect(clamped.y).toBeGreaterThan(unclamped.y);
+  });
+
+  it('uses the chest slot on strike skills and the feet slot on wrap auras', () => {
+    expect(skillBindingFor('guardian-strike')?.slot).toBe('chest');
+    expect(skillBindingFor('fireball')?.slot).toBe('chest');
+    expect(skillBindingFor('guardian-shield')?.slot).toBe('feet');
+    expect(skillBindingFor('priest-heal-or-bolt', 'heal')?.slot).toBe('feet');
+    expect(statusBindingFor('shield')?.slot).toBe('feet');
+    expect(statusBindingFor('stun')?.slot).toBe('head');
   });
 });

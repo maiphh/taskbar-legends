@@ -1595,320 +1595,376 @@
       }
     }
   },
+
   "vfx": {
-    "enabled": true,
-    "cap": 16,
-    "skills": {
-      "guardian-strike": {
-        "sheet": "pvfx-sword-combo",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 8
-      },
-      "bruiser-strike": {
-        "sheet": "pvfx-hammer-smash",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 7
-      },
-      "melee-cleave-strike": {
-        "sheet": "pvfx-spin-slash",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 7
-      },
-      "wide-cleave-strike": {
-        "sheet": "pvfx-greatsword-sweep",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 7
-      },
-      "duelist-strike": {
-        "sheet": "pvfx-sword-combo",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 8
-      },
-      "ranger-shot": {
-        "sheet": "pvfx-arrow-impact",
-        "anchor": "target",
-        "scale": 2,
-        "impactFrame": 8
-      },
-      "long-range-shot": {
-        "sheet": "pvfx-arrow-impact",
-        "anchor": "target",
-        "scale": 2,
-        "impactFrame": 8
-      },
-      "priest-heal-or-bolt": {
-        "sheet": "pvfx-magic-hit",
-        "anchor": "target",
-        "scale": 2,
-        "impactFrame": 7,
-        "heal": {
-          "sheet": "pvfx-holy-heal",
+      "enabled": true,
+      "cap": 16,
+      "skills": {
+        "guardian-strike": {
+          "sheet": "pvfx-sword-combo",
           "anchor": "target",
           "scale": 1,
-          "impactFrame": 9
+          "impactFrame": 8,
+          "slot": "chest"
+        },
+        "bruiser-strike": {
+          "sheet": "pvfx-hammer-smash",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 7,
+          "slot": "chest"
+        },
+        "melee-cleave-strike": {
+          "sheet": "pvfx-spin-slash",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 7,
+          "slot": "chest"
+        },
+        "wide-cleave-strike": {
+          "sheet": "pvfx-greatsword-sweep",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 7,
+          "slot": "chest"
+        },
+        "duelist-strike": {
+          "sheet": "pvfx-sword-combo",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 8,
+          "slot": "chest"
+        },
+        "ranger-shot": {
+          "sheet": "pvfx-arrow-impact",
+          "anchor": "target",
+          "scale": 2,
+          "impactFrame": 8,
+          "slot": "chest"
+        },
+        "long-range-shot": {
+          "sheet": "pvfx-arrow-impact",
+          "anchor": "target",
+          "scale": 2,
+          "impactFrame": 8,
+          "slot": "chest"
+        },
+        "priest-heal-or-bolt": {
+          "sheet": "pvfx-magic-hit",
+          "anchor": "target",
+          "scale": 2,
+          "impactFrame": 7,
+          "heal": {
+            "sheet": "pvfx-holy-heal",
+            "anchor": "target",
+            "scale": 1,
+            "impactFrame": 9,
+            "slot": "feet"
+          },
+          "slot": "chest"
+        },
+        "hex-bolt": {
+          "sheet": "pvfx-magic-hit",
+          "anchor": "target",
+          "scale": 2,
+          "impactFrame": 7,
+          "slot": "chest"
+        },
+        "banner-bolt": {
+          "sheet": "pvfx-magic-hit",
+          "anchor": "target",
+          "scale": 2,
+          "impactFrame": 7,
+          "slot": "chest"
+        },
+        "arcane-bolt": {
+          "sheet": "pvfx-magic-hit",
+          "anchor": "target",
+          "scale": 2,
+          "impactFrame": 7,
+          "slot": "chest"
+        },
+        "guardian-shield": {
+          "sheet": "pvfx-shield-bubble",
+          "anchor": "caster",
+          "scale": 1,
+          "impactFrame": 8,
+          "slot": "feet"
+        },
+        "wide-guardian-shield": {
+          "sheet": "pvfx-shield-bubble",
+          "anchor": "caster",
+          "scale": 1,
+          "impactFrame": 8,
+          "slot": "feet"
+        },
+        "heavy-guardian-shield": {
+          "sheet": "pvfx-shield-bubble",
+          "anchor": "caster",
+          "scale": 1.25,
+          "impactFrame": 8,
+          "slot": "feet"
+        },
+        "bruiser-heal": {
+          "sheet": "pvfx-holy-heal",
+          "anchor": "caster",
+          "scale": 1,
+          "impactFrame": 9,
+          "slot": "feet"
+        },
+        "bruiser-burst-heal": {
+          "sheet": "pvfx-holy-heal",
+          "anchor": "caster",
+          "scale": 1,
+          "impactFrame": 9,
+          "slot": "feet"
+        },
+        "cleave": {
+          "sheet": "pvfx-spin-slash",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 7,
+          "slot": "chest"
+        },
+        "wide-cleave": {
+          "sheet": "pvfx-greatsword-sweep",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 7,
+          "slot": "chest"
+        },
+        "ranged-burst": {
+          "sheet": "pvfx-arrow-impact",
+          "anchor": "target",
+          "scale": 2,
+          "impactFrame": 8,
+          "slot": "chest"
+        },
+        "long-range-burst": {
+          "sheet": "pvfx-arrow-impact",
+          "anchor": "target",
+          "scale": 2,
+          "impactFrame": 8,
+          "slot": "chest"
+        },
+        "priest-burst-heal": {
+          "sheet": "pvfx-holy-nova",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 12,
+          "slot": "chest"
+        },
+        "weaken": {
+          "sheet": "pvfx-hex-sigil",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 11,
+          "slot": "chest"
+        },
+        "defense-break": {
+          "sheet": "pvfx-rock-shatter",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 9,
+          "slot": "chest"
+        },
+        "banner-buff": {
+          "sheet": "pvfx-buff-arrow",
+          "anchor": "target",
+          "scale": 2,
+          "impactFrame": 6,
+          "slot": "feet"
+        },
+        "fireball": {
+          "sheet": "pvfx-fireball-impact",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 7,
+          "slot": "chest"
+        },
+        "wide-fireball": {
+          "sheet": "pvfx-fireball-impact",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 7,
+          "slot": "chest"
+        },
+        "focused-burst": {
+          "sheet": "pvfx-crit-hit",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 5,
+          "slot": "chest"
+        },
+        "quick-burst": {
+          "sheet": "pvfx-crit-hit",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 5,
+          "slot": "chest"
+        },
+        "heavy-single-burst": {
+          "sheet": "pvfx-crit-hit",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 5,
+          "slot": "chest"
+        },
+        "assassin-leap": {
+          "sheet": "pvfx-sword-combo",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 8,
+          "slot": "chest"
+        },
+        "bomber-blast": {
+          "sheet": "pvfx-fireball-impact",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 7,
+          "slot": "chest"
+        },
+        "boss-ch1-cleave": {
+          "sheet": "pvfx-greatsword-sweep",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 7,
+          "slot": "chest"
+        },
+        "boss-ch2-cleave": {
+          "sheet": "pvfx-greatsword-sweep",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 7,
+          "slot": "chest"
+        },
+        "boss-ch1-enrage": {
+          "sheet": "pvfx-crit-hit",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 5,
+          "slot": "chest"
+        },
+        "boss-ch2-enrage": {
+          "sheet": "pvfx-crit-hit",
+          "anchor": "target",
+          "scale": 1,
+          "impactFrame": 5,
+          "slot": "chest"
         }
       },
-      "hex-bolt": {
-        "sheet": "pvfx-magic-hit",
-        "anchor": "target",
-        "scale": 2,
-        "impactFrame": 7
-      },
-      "banner-bolt": {
-        "sheet": "pvfx-magic-hit",
-        "anchor": "target",
-        "scale": 2,
-        "impactFrame": 7
-      },
-      "arcane-bolt": {
-        "sheet": "pvfx-magic-hit",
-        "anchor": "target",
-        "scale": 2,
-        "impactFrame": 7
-      },
-      "guardian-shield": {
-        "sheet": "pvfx-shield-bubble",
-        "anchor": "caster",
-        "scale": 1,
-        "impactFrame": 8
-      },
-      "wide-guardian-shield": {
-        "sheet": "pvfx-shield-bubble",
-        "anchor": "caster",
-        "scale": 1,
-        "impactFrame": 8
-      },
-      "heavy-guardian-shield": {
-        "sheet": "pvfx-shield-bubble",
-        "anchor": "caster",
-        "scale": 1.25,
-        "impactFrame": 8
-      },
-      "bruiser-heal": {
-        "sheet": "pvfx-holy-heal",
-        "anchor": "caster",
-        "scale": 1,
-        "impactFrame": 9
-      },
-      "bruiser-burst-heal": {
-        "sheet": "pvfx-holy-heal",
-        "anchor": "caster",
-        "scale": 1,
-        "impactFrame": 9
-      },
-      "cleave": {
-        "sheet": "pvfx-spin-slash",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 7
-      },
-      "wide-cleave": {
-        "sheet": "pvfx-greatsword-sweep",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 7
-      },
-      "ranged-burst": {
-        "sheet": "pvfx-arrow-impact",
-        "anchor": "target",
-        "scale": 2,
-        "impactFrame": 8
-      },
-      "long-range-burst": {
-        "sheet": "pvfx-arrow-impact",
-        "anchor": "target",
-        "scale": 2,
-        "impactFrame": 8
-      },
-      "priest-burst-heal": {
-        "sheet": "pvfx-holy-nova",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 12
-      },
-      "weaken": {
-        "sheet": "pvfx-hex-sigil",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 11
-      },
-      "defense-break": {
-        "sheet": "pvfx-rock-shatter",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 9
-      },
-      "banner-buff": {
-        "sheet": "pvfx-buff-arrow",
-        "anchor": "target",
-        "scale": 2,
-        "impactFrame": 6
-      },
-      "fireball": {
-        "sheet": "pvfx-fireball-impact",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 7
-      },
-      "wide-fireball": {
-        "sheet": "pvfx-fireball-impact",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 7
-      },
-      "focused-burst": {
-        "sheet": "pvfx-crit-hit",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 5
-      },
-      "quick-burst": {
-        "sheet": "pvfx-crit-hit",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 5
-      },
-      "heavy-single-burst": {
-        "sheet": "pvfx-crit-hit",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 5
-      },
-      "assassin-leap": {
-        "sheet": "pvfx-sword-combo",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 8
-      },
-      "bomber-blast": {
-        "sheet": "pvfx-fireball-impact",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 7
-      },
-      "boss-ch1-cleave": {
-        "sheet": "pvfx-greatsword-sweep",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 7
-      },
-      "boss-ch2-cleave": {
-        "sheet": "pvfx-greatsword-sweep",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 7
-      },
-      "boss-ch1-enrage": {
-        "sheet": "pvfx-crit-hit",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 5
-      },
-      "boss-ch2-enrage": {
-        "sheet": "pvfx-crit-hit",
-        "anchor": "target",
-        "scale": 1,
-        "impactFrame": 5
-      }
-    },
-    "statuses": {
-      "shield": {
-        "sheet": "pvfx-shield-bubble",
-        "anchor": "caster",
-        "scale": 1,
-        "loop": true
-      },
-      "atkUp": {
-        "sheet": "pvfx-power-up-aura",
-        "anchor": "caster",
-        "scale": 2,
-        "loop": true
-      },
-      "dmgReduction": {
-        "sheet": "pvfx-blessed",
-        "anchor": "caster",
-        "scale": 2,
-        "loop": true
-      },
-      "hot": {
-        "sheet": "pvfx-regen-aura",
-        "anchor": "caster",
-        "scale": 2,
-        "loop": true
-      },
-      "steadfast": {
-        "sheet": "pvfx-blessed",
-        "anchor": "caster",
-        "scale": 2,
-        "loop": true
-      },
-      "spdDown": {
-        "sheet": "pvfx-slowed",
-        "anchor": "caster",
-        "scale": 2,
-        "loop": true
-      },
-      "dot": {
-        "sheet": "pvfx-poisoned",
-        "anchor": "caster",
-        "scale": 2,
-        "loop": true
-      },
-      "stun": {
-        "sheet": "pvfx-stun-stars",
-        "anchor": "head",
-        "scale": 2,
-        "loop": true
-      },
-      "atkDown": {
-        "sheet": "pvfx-doom-mark",
-        "anchor": "caster",
-        "scale": 2,
-        "loop": true
-      },
-      "defDown": {
-        "sheet": "pvfx-doom-mark",
-        "anchor": "caster",
-        "scale": 2,
-        "loop": true
-      },
-      "spdUp": {
-        "sheet": "pvfx-power-up-aura",
-        "anchor": "caster",
-        "scale": 2,
-        "loop": true
-      },
-      "sleep": {
-        "sheet": "pvfx-stun-stars",
-        "anchor": "head",
-        "scale": 2,
-        "loop": true
-      },
-      "petrification": {
-        "sheet": "pvfx-rock-shatter",
-        "anchor": "caster",
-        "scale": 1,
-        "impactFrame": 9,
-        "loop": true
-      },
-      "immunity": {
-        "sheet": "pvfx-blessed",
-        "anchor": "caster",
-        "scale": 2,
-        "loop": true
-      },
-      "buffBlock": {
-        "sheet": "pvfx-hex-sigil",
-        "anchor": "caster",
-        "scale": 1,
-        "impactFrame": 11,
-        "loop": true
+      "statuses": {
+        "shield": {
+          "sheet": "pvfx-shield-bubble",
+          "anchor": "caster",
+          "scale": 1,
+          "loop": true,
+          "slot": "feet"
+        },
+        "atkUp": {
+          "sheet": "pvfx-power-up-aura",
+          "anchor": "caster",
+          "scale": 2,
+          "loop": true,
+          "slot": "feet"
+        },
+        "dmgReduction": {
+          "sheet": "pvfx-blessed",
+          "anchor": "caster",
+          "scale": 2,
+          "loop": true,
+          "slot": "feet"
+        },
+        "hot": {
+          "sheet": "pvfx-regen-aura",
+          "anchor": "caster",
+          "scale": 2,
+          "loop": true,
+          "slot": "feet"
+        },
+        "steadfast": {
+          "sheet": "pvfx-blessed",
+          "anchor": "caster",
+          "scale": 2,
+          "loop": true,
+          "slot": "feet"
+        },
+        "spdDown": {
+          "sheet": "pvfx-slowed",
+          "anchor": "caster",
+          "scale": 2,
+          "loop": true,
+          "slot": "feet"
+        },
+        "dot": {
+          "sheet": "pvfx-poisoned",
+          "anchor": "caster",
+          "scale": 2,
+          "loop": true,
+          "slot": "feet"
+        },
+        "stun": {
+          "sheet": "pvfx-stun-stars",
+          "anchor": "caster",
+          "scale": 2,
+          "loop": true,
+          "slot": "head"
+        },
+        "atkDown": {
+          "sheet": "pvfx-atk-down",
+          "anchor": "caster",
+          "slot": "head",
+          "offsetX": -8,
+          "scale": 1,
+          "loop": true,
+          "blend": "source-over"
+        },
+        "defDown": {
+          "sheet": "pvfx-def-down",
+          "anchor": "caster",
+          "slot": "head",
+          "offsetX": 8,
+          "scale": 1,
+          "loop": true,
+          "blend": "source-over"
+        },
+        "spdUp": {
+          "sheet": "pvfx-power-up-aura",
+          "anchor": "caster",
+          "scale": 2,
+          "loop": true,
+          "slot": "feet"
+        },
+        "sleep": {
+          "sheet": "pvfx-stun-stars",
+          "anchor": "caster",
+          "scale": 2,
+          "loop": true,
+          "slot": "head"
+        },
+        "petrification": {
+          "sheet": "pvfx-rock-shatter",
+          "anchor": "caster",
+          "scale": 1,
+          "impactFrame": 9,
+          "loop": true,
+          "slot": "chest"
+        },
+        "immunity": {
+          "sheet": "pvfx-blessed",
+          "anchor": "caster",
+          "scale": 2,
+          "loop": true,
+          "slot": "feet"
+        },
+        "buffBlock": {
+          "sheet": "pvfx-hex-sigil",
+          "anchor": "caster",
+          "scale": 1,
+          "impactFrame": 11,
+          "loop": true,
+          "slot": "chest"
+        }
       }
     }
-  }
 }

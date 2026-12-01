@@ -429,7 +429,7 @@ export class Renderer {
         }
         ctx.restore();
       }
-      this.drawCombatVfx(ctx, state, baselineY, view);
+      this.drawCombatVfx(ctx, state, baselineY, view, coreY - 48 + 1);
       for (const cue of combatProjection.statusCues) {
         const width = Math.max(38, cue.label.length * 6 + 8), x = cue.screenX, y = cue.y;
         ctx.fillStyle = cue.side === 'enemy' ? 'rgba(48,24,25,.9)' : 'rgba(19,33,31,.88)'; ctx.fillRect(x - width / 2, y - 7, width, 10);
@@ -633,13 +633,22 @@ export class Renderer {
   }
 
 
-  private drawCombatVfx(ctx: CanvasRenderingContext2D, state: GameState, baselineY: number, view: typeof CONFIG.view): void {
+  private drawCombatVfx(ctx: CanvasRenderingContext2D, state: GameState, baselineY: number, view: typeof CONFIG.view, minY?: number): void {
     const nowTick = this.lanePresentationTime(state);
     this.combatVfx.draw(ctx, state, nowTick, unit => {
       const depth = unit.side === 'hero' ? unit.slot * 4 : 0;
-      const height = unit.boss ? view.bossHeight * (isBossEnemyId(unit.sourceId) ? Math.max(1, Math.round(getPartyEnemyDefinition(unit.sourceId).scale ?? 1)) : 1) : unit.side === 'hero' ? view.heroHeight : view.enemyHeight;
-      return { x: this.position(unit, state), baseline: baselineY - depth, height };
-    });
+      const baseline = baselineY - depth;
+      const enemyDef = unit.side === 'enemy' ? getPartyEnemyDefinition(unit.sourceId) : undefined;
+      const key = unit.side === 'hero'
+        ? Object.entries(view.heroAssets).find(([id]) => id === unit.sourceId)?.[1]
+        : (enemyDef?.heroSprite ?? (enemyDef ? view.enemyAssets[enemyDef.visualKind] : undefined));
+      const bossScale = unit.boss && enemyDef?.scale ? Math.max(1, Math.round(enemyDef.scale)) : 1;
+      const anim = this.animation(state, unit, key);
+      const extents = key ? this.atlases.visibleExtents(key, anim.name, anim.ageMs, bossScale) : null;
+      if (extents) return { x: this.position(unit, state), baseline, above: extents.above, below: extents.below };
+      const height = unit.boss ? view.bossHeight * (isBossEnemyId(unit.sourceId) ? bossScale : 1) : unit.side === 'hero' ? view.heroHeight : view.enemyHeight;
+      return { x: this.position(unit, state), baseline, above: height, below: 0 };
+    }, minY);
   }
 
   private drawLegendaryEffect(ctx: CanvasRenderingContext2D, state: GameState, field: { x: number; width: number }, coreY: number): void {

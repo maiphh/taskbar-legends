@@ -2,11 +2,11 @@
 
 Per-use-case map of every current hero skill, optional enemy special, and buff or debuff status to a [pVFX Foundry](https://nerijs.itch.io/pvfx-foundry) 1.2.0 lit/grid sheet. This expands the coverage table in [`vfx.md`](vfx.md).
 
-Each image is a nearest-neighbour 2× strip of key frames composited on the unit the effect is anchored to (the target for most attacks, the caster or affected ally for shields, heals and buffs, the head for stun). The gold outline, when present, marks the configured `impactFrame`. Looping auras show four frames through the cycle instead. Overlay-style sheets whose pivot sits high on the frame (notably `shadow/doom-mark`) are previewed on the unit’s mid-body so the mark reads on the sprite; ground-pivot auras still sit on the feet. Game logic still applies damage, heals and statuses at the action’s existing `impactTick`; these images are documentation only.
+Each image is a nearest-neighbour 2× strip of key frames composited on the unit the effect is anchored to. Placement uses the sprite’s visible ink bounds, not the raw frame box: hits, impacts and projectiles sit on the chest; wrap auras and ground rings sit on the feet; stun, sleep and the atk/def down icons sit above the head. The gold outline, when present, marks the configured `impactFrame`. Looping auras show four frames through the cycle instead. Game logic still applies damage, heals and statuses at the action’s existing `impactTick`; these images are documentation only.
 
 Sheets are CC0-1.0 (credit appreciated: “VFX from PVFX Foundry by Pixel VFX Studio.”). Character sprites are the game’s LuizMelo packs, also CC0. See `CREDITS.md`.
 
-**Flagged soft gap:** `atkDown` and `defDown` have no dedicated “stat down” loop in the pack. They reuse `shadow/doom-mark` for the lasting aura. `ui/debuff-arrow` is imported for an apply flash.
+`atkDown` and `defDown` use small looping down-arrows derived from Foundry `ui/debuff-arrow`, recolored so ATK is red/orange and DEF is steel-blue/grey, and placed above the head so they never cover the sprite.
 
 Passives do not have their own VFX. Catalog-only statuses (no current skill applies them) reuse an already-imported sheet rather than pulling another CC0 pack.
 
@@ -22,7 +22,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### guardian-strike
 
 - **Foundry effect:** `melee/sword-combo` (`pvfx-sword-combo`)
-- **Playback:** oneshot · anchor `target` · impactFrame 8 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 8 · scale 1
 - **Used by:** Medieval Warrior 2 (`mw2`), Hero Knight 2 (`hk2`), Medieval King 2 (`mk2`)
 - **Notes:** Melee basic for the guardian family.
 
@@ -31,7 +31,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### bruiser-strike
 
 - **Foundry effect:** `melee/hammer-smash` (`pvfx-hammer-smash`)
-- **Playback:** oneshot · anchor `target` · impactFrame 7 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 7 · scale 1
 - **Used by:** Hero Knight 1 (`hk1`), Fantasy Warrior (`fw`)
 
 ![bruiser-strike](vfx/bruiser-strike.png)
@@ -39,7 +39,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### melee-cleave-strike
 
 - **Foundry effect:** `melee/spin-slash` (`pvfx-spin-slash`)
-- **Playback:** oneshot · anchor `target` · impactFrame 7 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 7 · scale 1
 - **Used by:** Medieval Warrior 1 (`mw1`)
 
 ![melee-cleave-strike](vfx/melee-cleave-strike.png)
@@ -47,7 +47,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### wide-cleave-strike
 
 - **Foundry effect:** `melee/greatsword-sweep` (`pvfx-greatsword-sweep`)
-- **Playback:** oneshot · anchor `target` · impactFrame 7 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 7 · scale 1
 - **Used by:** Medieval Warrior 3 (`mw3`)
 
 ![wide-cleave-strike](vfx/wide-cleave-strike.png)
@@ -55,7 +55,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### duelist-strike
 
 - **Foundry effect:** `melee/sword-combo` (`pvfx-sword-combo`)
-- **Playback:** oneshot · anchor `target` · impactFrame 8 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 8 · scale 1
 - **Used by:** Martial Hero 1 (`mh1`), Martial Hero 2 (`mh2`), Martial Hero 3 (`mh3`)
 
 ![duelist-strike](vfx/duelist-strike.png)
@@ -63,7 +63,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### ranger-shot
 
 - **Foundry effect:** `projectiles/arrow-impact` (`pvfx-arrow-impact`)
-- **Playback:** oneshot · anchor `target` · impactFrame 8 · scale 2
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 8 · scale 2
 - **Used by:** Huntress 1 (`hu1`)
 
 ![ranger-shot](vfx/ranger-shot.png)
@@ -71,7 +71,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### long-range-shot
 
 - **Foundry effect:** `projectiles/arrow-impact` (`pvfx-arrow-impact`)
-- **Playback:** oneshot · anchor `target` · impactFrame 8 · scale 2
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 8 · scale 2
 - **Used by:** Huntress 2 (`hu2`)
 
 ![long-range-shot](vfx/long-range-shot.png)
@@ -79,7 +79,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### priest-heal-or-bolt (bolt)
 
 - **Foundry effect:** `impacts/magic-hit` (`pvfx-magic-hit`)
-- **Playback:** oneshot · anchor `target` · impactFrame 7 · scale 2
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 7 · scale 2
 - **Used by:** Priest (`priest`)
 - **Notes:** Used when the priest falls back to a damage bolt because no ally needs a heal.
 
@@ -88,7 +88,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### priest-heal-or-bolt (heal)
 
 - **Foundry effect:** `holy/holy-heal` (`pvfx-holy-heal`)
-- **Playback:** oneshot · anchor `target` · impactFrame 9 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `feet` · impactFrame 9 · scale 1
 - **Used by:** Priest (`priest`)
 - **Notes:** Used when the basic heals a hurt ally. Anchored on the healed unit.
 
@@ -97,7 +97,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### hex-bolt
 
 - **Foundry effect:** `impacts/magic-hit` (`pvfx-magic-hit`)
-- **Playback:** oneshot · anchor `target` · impactFrame 7 · scale 2
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 7 · scale 2
 - **Used by:** Evil Wizard 1 (`ew1`), Evil Wizard 3 (`ew3`)
 
 ![hex-bolt](vfx/hex-bolt.png)
@@ -105,7 +105,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### banner-bolt
 
 - **Foundry effect:** `impacts/magic-hit` (`pvfx-magic-hit`)
-- **Playback:** oneshot · anchor `target` · impactFrame 7 · scale 2
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 7 · scale 2
 - **Used by:** Medieval King 1 (`mk1`)
 
 ![banner-bolt](vfx/banner-bolt.png)
@@ -113,7 +113,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### arcane-bolt
 
 - **Foundry effect:** `impacts/magic-hit` (`pvfx-magic-hit`)
-- **Playback:** oneshot · anchor `target` · impactFrame 7 · scale 2
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 7 · scale 2
 - **Used by:** Wizard (`wiz`), Evil Wizard 2 (`ew2`)
 
 ![arcane-bolt](vfx/arcane-bolt.png)
@@ -123,7 +123,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### guardian-shield
 
 - **Foundry effect:** `holy/shield-bubble` (`pvfx-shield-bubble`)
-- **Playback:** oneshot · anchor `caster` · impactFrame 8 · scale 1
+- **Playback:** oneshot · anchor `caster` · slot `feet` · impactFrame 8 · scale 1
 - **Used by:** Medieval Warrior 2 (`mw2`)
 - **Notes:** Oneshot on the caster; the shield status then loops `holy/shield-bubble` for the logic duration.
 
@@ -132,7 +132,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### wide-guardian-shield
 
 - **Foundry effect:** `holy/shield-bubble` (`pvfx-shield-bubble`)
-- **Playback:** oneshot · anchor `caster` · impactFrame 8 · scale 1
+- **Playback:** oneshot · anchor `caster` · slot `feet` · impactFrame 8 · scale 1
 - **Used by:** Hero Knight 2 (`hk2`)
 - **Notes:** Same sheet as guardian-shield, shown on Hero Knight 2.
 
@@ -141,7 +141,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### heavy-guardian-shield
 
 - **Foundry effect:** `holy/shield-bubble` (`pvfx-shield-bubble`)
-- **Playback:** oneshot · anchor `caster` · impactFrame 8 · scale 1.25
+- **Playback:** oneshot · anchor `caster` · slot `feet` · impactFrame 8 · scale 1.25
 - **Used by:** Medieval King 2 (`mk2`)
 - **Notes:** Same sheet as guardian-shield, drawn at scale 1.25 on Medieval King 2.
 
@@ -150,7 +150,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### bruiser-heal
 
 - **Foundry effect:** `holy/holy-heal` (`pvfx-holy-heal`)
-- **Playback:** oneshot · anchor `caster` · impactFrame 9 · scale 1
+- **Playback:** oneshot · anchor `caster` · slot `feet` · impactFrame 9 · scale 1
 - **Used by:** Hero Knight 1 (`hk1`)
 - **Notes:** Self-heal oneshot. A following HoT uses the `hot` regen-aura.
 
@@ -159,7 +159,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### bruiser-burst-heal
 
 - **Foundry effect:** `holy/holy-heal` (`pvfx-holy-heal`)
-- **Playback:** oneshot · anchor `caster` · impactFrame 9 · scale 1
+- **Playback:** oneshot · anchor `caster` · slot `feet` · impactFrame 9 · scale 1
 - **Used by:** Fantasy Warrior (`fw`)
 - **Notes:** Self-sustain heal oneshot on Fantasy Warrior.
 
@@ -168,7 +168,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### cleave
 
 - **Foundry effect:** `melee/spin-slash` (`pvfx-spin-slash`)
-- **Playback:** oneshot · anchor `target` · impactFrame 7 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 7 · scale 1
 - **Used by:** Medieval Warrior 1 (`mw1`)
 - **Notes:** Primary DoT is the looping `dot` / poisoned aura.
 
@@ -177,7 +177,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### wide-cleave
 
 - **Foundry effect:** `melee/greatsword-sweep` (`pvfx-greatsword-sweep`)
-- **Playback:** oneshot · anchor `target` · impactFrame 7 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 7 · scale 1
 - **Used by:** Medieval Warrior 3 (`mw3`)
 - **Notes:** Stun on the target then uses the `stun` / stun-stars aura.
 
@@ -186,7 +186,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### ranged-burst
 
 - **Foundry effect:** `projectiles/arrow-impact` (`pvfx-arrow-impact`)
-- **Playback:** oneshot · anchor `target` · impactFrame 8 · scale 2
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 8 · scale 2
 - **Used by:** Huntress 1 (`hu1`)
 - **Notes:** spdDown on the target then uses the `slowed` aura.
 
@@ -195,7 +195,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### long-range-burst
 
 - **Foundry effect:** `projectiles/arrow-impact` (`pvfx-arrow-impact`)
-- **Playback:** oneshot · anchor `target` · impactFrame 8 · scale 2
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 8 · scale 2
 - **Used by:** Huntress 2 (`hu2`)
 - **Notes:** Same sheet as ranged-burst, used by Huntress 2. spdDown uses `slowed`.
 
@@ -204,7 +204,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### priest-burst-heal
 
 - **Foundry effect:** `holy/holy-nova` (`pvfx-holy-nova`)
-- **Playback:** oneshot · anchor `target` · impactFrame 12 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 12 · scale 1
 - **Used by:** Priest (`priest`)
 - **Notes:** Anchored on the healed ally. dmgReduction then uses the `blessed` aura.
 
@@ -213,25 +213,25 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### weaken
 
 - **Foundry effect:** `shadow/hex-sigil` (`pvfx-hex-sigil`)
-- **Playback:** oneshot · anchor `target` · impactFrame 11 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 11 · scale 1
 - **Used by:** Evil Wizard 1 (`ew1`)
-- **Notes:** Applies atkDown / defDown, which currently reuse the flagged doom-mark aura.
+- **Notes:** Applies atkDown / defDown, shown as colour-coded down-arrows above the target’s head.
 
 ![weaken](vfx/weaken.png)
 
 ### defense-break
 
 - **Foundry effect:** `impacts/rock-shatter` (`pvfx-rock-shatter`)
-- **Playback:** oneshot · anchor `target` · impactFrame 9 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 9 · scale 1
 - **Used by:** Evil Wizard 3 (`ew3`)
-- **Notes:** Applies atkDown / defDown (flagged doom-mark aura).
+- **Notes:** Applies atkDown / defDown, shown as colour-coded down-arrows above the target’s head.
 
 ![defense-break](vfx/defense-break.png)
 
 ### banner-buff
 
 - **Foundry effect:** `ui/buff-arrow` (`pvfx-buff-arrow`)
-- **Playback:** oneshot · anchor `target` · impactFrame 6 · scale 2
+- **Playback:** oneshot · anchor `target` · slot `feet` · impactFrame 6 · scale 2
 - **Used by:** Medieval King 1 (`mk1`)
 - **Notes:** Oneshot on the buffed ally. atkUp then loops `power-up-aura`.
 
@@ -240,7 +240,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### fireball
 
 - **Foundry effect:** `fire/fireball-impact` (`pvfx-fireball-impact`)
-- **Playback:** oneshot · anchor `target` · impactFrame 7 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 7 · scale 1
 - **Used by:** Wizard (`wiz`)
 
 ![fireball](vfx/fireball.png)
@@ -248,7 +248,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### wide-fireball
 
 - **Foundry effect:** `fire/fireball-impact` (`pvfx-fireball-impact`)
-- **Playback:** oneshot · anchor `target` · impactFrame 7 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 7 · scale 1
 - **Used by:** Evil Wizard 2 (`ew2`)
 - **Notes:** Same sheet as fireball, used by Evil Wizard 2.
 
@@ -257,7 +257,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### focused-burst
 
 - **Foundry effect:** `impacts/crit-hit` (`pvfx-crit-hit`)
-- **Playback:** oneshot · anchor `target` · impactFrame 5 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 5 · scale 1
 - **Used by:** Martial Hero 1 (`mh1`)
 
 ![focused-burst](vfx/focused-burst.png)
@@ -265,7 +265,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### quick-burst
 
 - **Foundry effect:** `impacts/crit-hit` (`pvfx-crit-hit`)
-- **Playback:** oneshot · anchor `target` · impactFrame 5 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 5 · scale 1
 - **Used by:** Martial Hero 2 (`mh2`)
 - **Notes:** Same sheet as focused-burst, used by Martial Hero 2.
 
@@ -274,7 +274,7 @@ Passives do not have their own VFX. Catalog-only statuses (no current skill appl
 ### heavy-single-burst
 
 - **Foundry effect:** `impacts/crit-hit` (`pvfx-crit-hit`)
-- **Playback:** oneshot · anchor `target` · impactFrame 5 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 5 · scale 1
 - **Used by:** Martial Hero 3 (`mh3`)
 - **Notes:** Same sheet as focused-burst, used by Martial Hero 3.
 
@@ -287,7 +287,7 @@ These optional specials reuse hero sheets already imported for the party.
 ### assassin-leap
 
 - **Foundry effect:** `melee/sword-combo` (`pvfx-sword-combo`)
-- **Playback:** oneshot · anchor `target` · impactFrame 8 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 8 · scale 1
 - **Used by:** Assassin (grunt / goblin visual)
 - **Notes:** Optional enemy special. The leap lands this slash on the marked hero.
 
@@ -296,7 +296,7 @@ These optional specials reuse hero sheets already imported for the party.
 ### bomber-blast
 
 - **Foundry effect:** `fire/fireball-impact` (`pvfx-fireball-impact`)
-- **Playback:** oneshot · anchor `target` · impactFrame 7 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 7 · scale 1
 - **Used by:** Bomber (brute / mushroom visual)
 - **Notes:** Optional area special, shown on a hero in the blast.
 
@@ -305,16 +305,16 @@ These optional specials reuse hero sheets already imported for the party.
 ### boss-ch1-cleave
 
 - **Foundry effect:** `melee/greatsword-sweep` (`pvfx-greatsword-sweep`)
-- **Playback:** oneshot · anchor `target` · impactFrame 7 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 7 · scale 1
 - **Used by:** Gorm, the Ashen Brute (`boss_ch1`)
-- **Notes:** Optional boss special. defDown on hit uses the flagged doom-mark aura (display: crushed).
+- **Notes:** Optional boss special. defDown on hit uses the steel-blue down-arrow (display: crushed).
 
 ![boss-ch1-cleave](vfx/boss-ch1-cleave.png)
 
 ### boss-ch2-cleave
 
 - **Foundry effect:** `melee/greatsword-sweep` (`pvfx-greatsword-sweep`)
-- **Playback:** oneshot · anchor `target` · impactFrame 7 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 7 · scale 1
 - **Used by:** Nyx, the Hex Sovereign (`boss_ch2`)
 - **Notes:** Same sheet as Gorm's cleave, used by the chapter 2 boss.
 
@@ -323,7 +323,7 @@ These optional specials reuse hero sheets already imported for the party.
 ### boss-ch1-enrage
 
 - **Foundry effect:** `impacts/crit-hit` (`pvfx-crit-hit`)
-- **Playback:** oneshot · anchor `target` · impactFrame 5 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 5 · scale 1
 - **Used by:** Gorm, the Ashen Brute (`boss_ch1`)
 - **Notes:** Optional enrage burst, shown on a hero in the burst.
 
@@ -332,7 +332,7 @@ These optional specials reuse hero sheets already imported for the party.
 ### boss-ch2-enrage
 
 - **Foundry effect:** `impacts/crit-hit` (`pvfx-crit-hit`)
-- **Playback:** oneshot · anchor `target` · impactFrame 5 · scale 1
+- **Playback:** oneshot · anchor `target` · slot `chest` · impactFrame 5 · scale 1
 - **Used by:** Nyx, the Hex Sovereign (`boss_ch2`)
 - **Notes:** Same sheet as Gorm's enrage, used by the chapter 2 boss.
 
@@ -340,12 +340,12 @@ These optional specials reuse hero sheets already imported for the party.
 
 ## Status effects
 
-Auras loop on the unit for the logic duration and stop on expiry or cleanse. `atkDown` and `defDown` are flagged below.
+Auras loop on the unit for the logic duration and stop on expiry or cleanse. Wrap auras sit on the feet; stun, sleep and the atk/def down icons sit above the head.
 
 ### shield
 
 - **Foundry effect:** `holy/shield-bubble` (`pvfx-shield-bubble`)
-- **Playback:** loop · anchor `caster` · scale 1
+- **Playback:** loop · anchor `caster` · slot `feet` · scale 1
 - **Applied by / used on:** Applied by guardian shields (mw2, hk2, mk2) and some passives.
 - **Notes:** Loops for the shield's logic duration and stops on expiry.
 
@@ -354,7 +354,7 @@ Auras loop on the unit for the logic duration and stop on expiry or cleanse. `at
 ### atkUp
 
 - **Foundry effect:** `status/power-up-aura` (`pvfx-power-up-aura`)
-- **Playback:** loop · anchor `caster` · scale 2
+- **Playback:** loop · anchor `caster` · slot `feet` · scale 2
 - **Applied by / used on:** Applied by banner-buff (mk1) and similar ally attack buffs.
 - **Notes:** Loops on the buffed unit.
 
@@ -363,7 +363,7 @@ Auras loop on the unit for the logic duration and stop on expiry or cleanse. `at
 ### dmgReduction
 
 - **Foundry effect:** `status/blessed` (`pvfx-blessed`)
-- **Playback:** loop · anchor `caster` · scale 2
+- **Playback:** loop · anchor `caster` · slot `feet` · scale 2
 - **Applied by / used on:** Applied by priest-burst-heal and similar mitigation.
 - **Notes:** Loops on the protected unit.
 
@@ -372,7 +372,7 @@ Auras loop on the unit for the logic duration and stop on expiry or cleanse. `at
 ### hot
 
 - **Foundry effect:** `holy/regen-aura` (`pvfx-regen-aura`)
-- **Playback:** loop · anchor `caster` · scale 2
+- **Playback:** loop · anchor `caster` · slot `feet` · scale 2
 - **Applied by / used on:** Applied by bruiser-heal (hk1) as a follow-up heal-over-time.
 - **Notes:** Loops for the HoT duration.
 
@@ -381,7 +381,7 @@ Auras loop on the unit for the logic duration and stop on expiry or cleanse. `at
 ### steadfast
 
 - **Foundry effect:** `status/blessed` (`pvfx-blessed`)
-- **Playback:** loop · anchor `caster` · scale 2
+- **Playback:** loop · anchor `caster` · slot `feet` · scale 2
 - **Applied by / used on:** Stun-end grant / control follow-up on heroes.
 - **Notes:** Reuses the blessed loop.
 
@@ -390,7 +390,7 @@ Auras loop on the unit for the logic duration and stop on expiry or cleanse. `at
 ### spdDown
 
 - **Foundry effect:** `status/slowed` (`pvfx-slowed`)
-- **Playback:** loop · anchor `caster` · scale 2
+- **Playback:** loop · anchor `caster` · slot `feet` · scale 2
 - **Applied by / used on:** Applied by ranged-burst and long-range-burst (hu1, hu2).
 - **Notes:** Loops on the slowed unit.
 
@@ -399,7 +399,7 @@ Auras loop on the unit for the logic duration and stop on expiry or cleanse. `at
 ### dot
 
 - **Foundry effect:** `status/poisoned` (`pvfx-poisoned`)
-- **Playback:** loop · anchor `caster` · scale 2
+- **Playback:** loop · anchor `caster` · slot `feet` · scale 2
 - **Applied by / used on:** Applied by cleave (mw1) as a generic DoT.
 - **Notes:** Loops while the DoT stacks last.
 
@@ -408,38 +408,34 @@ Auras loop on the unit for the logic duration and stop on expiry or cleanse. `at
 ### stun
 
 - **Foundry effect:** `status/stun-stars` (`pvfx-stun-stars`)
-- **Playback:** loop · anchor `head` · scale 2
+- **Playback:** loop · anchor `caster` · slot `head` · scale 2
 - **Applied by / used on:** Applied by wide-cleave (mw3).
 - **Notes:** Head-anchored loop; stops when the stun expires or is cleansed.
 
 ![stun](vfx/status-stun.png)
 
-### atkDown (FLAGGED)
+### atkDown
 
-> **FLAGGED GAP:** no dedicated Foundry “stat down” loop. Fallback documented in the notes.
-
-- **Foundry effect:** `shadow/doom-mark` (`pvfx-doom-mark`)
-- **Playback:** loop · anchor `caster` · scale 2
+- **Foundry effect:** `ui/debuff-arrow` (`pvfx-atk-down`)
+- **Playback:** loop · anchor `caster` · slot `head` · scale 1
 - **Applied by / used on:** Applied by weaken (ew1), defense-break (ew3), and similar.
-- **Notes:** Soft gap: Foundry has no dedicated “stat down” loop. The lasting aura reuses `shadow/doom-mark`. The imported `ui/debuff-arrow` sheet is available for an apply flash, but is not a unique atkDown loop.
+- **Notes:** Small looping down-arrow above the head, recolored red/orange from Foundry `ui/debuff-arrow` so it does not cover the sprite. Offset slightly left of centre so it sits beside defDown when both apply.
 
-![atkDown (FLAGGED)](vfx/status-atkDown.png)
+![atkDown](vfx/status-atkDown.png)
 
-### defDown (FLAGGED)
+### defDown
 
-> **FLAGGED GAP:** no dedicated Foundry “stat down” loop. Fallback documented in the notes.
-
-- **Foundry effect:** `shadow/doom-mark` (`pvfx-doom-mark`)
-- **Playback:** loop · anchor `caster` · scale 2
+- **Foundry effect:** `ui/debuff-arrow` (`pvfx-def-down`)
+- **Playback:** loop · anchor `caster` · slot `head` · scale 1
 - **Applied by / used on:** Applied by weaken (ew1), defense-break (ew3), and Gorm's crush (boss-ch1-cleave).
-- **Notes:** Soft gap: same as atkDown — no dedicated “stat down” loop. Lasting aura reuses `shadow/doom-mark` (the same sheet as atkDown). `ui/debuff-arrow` is imported for an apply flash. Boss crush uses the display name “crushed”.
+- **Notes:** Small looping down-arrow above the head, recolored steel-blue/grey from Foundry `ui/debuff-arrow`, offset slightly right of centre. Boss crush uses the display name “crushed”.
 
-![defDown (FLAGGED)](vfx/status-defDown.png)
+![defDown](vfx/status-defDown.png)
 
 ### spdUp
 
 - **Foundry effect:** `status/power-up-aura` (`pvfx-power-up-aura`)
-- **Playback:** loop · anchor `caster` · scale 2
+- **Playback:** loop · anchor `caster` · slot `feet` · scale 2
 - **Applied by / used on:** No current hero skill applies this; sheet is a reuse of `power-up-aura`.
 - **Notes:** Catalog-only: defined in the status catalog, not applied by a current config skill. Reuses an imported sheet.
 
@@ -448,7 +444,7 @@ Auras loop on the unit for the logic duration and stop on expiry or cleanse. `at
 ### sleep
 
 - **Foundry effect:** `status/stun-stars` (`pvfx-stun-stars`)
-- **Playback:** loop · anchor `head` · scale 2
+- **Playback:** loop · anchor `caster` · slot `head` · scale 2
 - **Applied by / used on:** No current hero skill applies this; sheet is a reuse of `stun-stars`.
 - **Notes:** Catalog-only: defined in the status catalog, not applied by a current config skill. Reuses an imported sheet.
 
@@ -457,7 +453,7 @@ Auras loop on the unit for the logic duration and stop on expiry or cleanse. `at
 ### petrification
 
 - **Foundry effect:** `impacts/rock-shatter` (`pvfx-rock-shatter`)
-- **Playback:** loop · anchor `caster` · scale 1; impactFrame 9 is unused because the aura loops at native speed
+- **Playback:** loop · anchor `caster` · slot `chest` · scale 1; impactFrame 9 is unused because the aura loops at native speed
 - **Applied by / used on:** No current hero skill applies this; sheet is a reuse of `rock-shatter`.
 - **Notes:** Catalog-only: defined in the status catalog, not applied by a current config skill. Reuses an imported sheet.
 
@@ -466,7 +462,7 @@ Auras loop on the unit for the logic duration and stop on expiry or cleanse. `at
 ### immunity
 
 - **Foundry effect:** `status/blessed` (`pvfx-blessed`)
-- **Playback:** loop · anchor `caster` · scale 2
+- **Playback:** loop · anchor `caster` · slot `feet` · scale 2
 - **Applied by / used on:** No current hero skill applies this; sheet is a reuse of `blessed`.
 - **Notes:** Catalog-only: defined in the status catalog, not applied by a current config skill. Reuses an imported sheet.
 
@@ -475,10 +471,9 @@ Auras loop on the unit for the logic duration and stop on expiry or cleanse. `at
 ### buffBlock
 
 - **Foundry effect:** `shadow/hex-sigil` (`pvfx-hex-sigil`)
-- **Playback:** loop · anchor `caster` · scale 1; impactFrame 11 is unused because the aura loops at native speed
+- **Playback:** loop · anchor `caster` · slot `chest` · scale 1; impactFrame 11 is unused because the aura loops at native speed
 - **Applied by / used on:** No current hero skill applies this; sheet is a reuse of `hex-sigil`.
 - **Notes:** Catalog-only: defined in the status catalog, not applied by a current config skill. Reuses an imported sheet.
 
 ![buffBlock](vfx/status-buffBlock.png)
 
-Rebuild the images and this page with `python3 scripts/render-vfx-catalog.py`.

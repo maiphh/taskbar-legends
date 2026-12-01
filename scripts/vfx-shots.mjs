@@ -78,7 +78,11 @@ await page.evaluate(() => {
     { id: 'shield', magnitude: 0, turnsLeft: 2 },
   ]);
   stamp(priest, [{ id: 'hot', magnitude: 0.05, turnsLeft: 3 }]);
-  stamp(debuffer, [{ id: 'steadfast', magnitude: 1, turnsLeft: 2 }]);
+  stamp(debuffer, [
+    { id: 'steadfast', magnitude: 1, turnsLeft: 2 },
+    { id: 'atkDown', magnitude: 0.2, turnsLeft: 3 },
+    { id: 'defDown', magnitude: 0.2, turnsLeft: 3 },
+  ]);
   stamp(boss, [
     { id: 'atkDown', magnitude: 0.2, turnsLeft: 3 },
     { id: 'defDown', magnitude: 0.2, turnsLeft: 3, display: 'crushed' },
@@ -105,7 +109,7 @@ const clip = await page.evaluate(() => {
   };
 });
 
-await page.waitForTimeout(200);
+await page.waitForTimeout(800);
 await page.screenshot({ path: `${shotDir}/vfx-buffs-debuffs.png`, clip });
 
 await page.evaluate(() => window.__game.resume());
@@ -135,7 +139,7 @@ if (!src) throw new Error('Playwright did not record a video');
 
 const crop = `crop=${clip.width}:${clip.height}:${clip.x}:${clip.y},scale=iw*2:ih*2:flags=neighbor,pad=1280:720:(1280-iw)/2:(720-ih)/2:${BG},format=yuv420p`;
 const cut = spawnSync('ffmpeg', [
-  '-y', '-ss', '0.12', '-i', src, '-t', '30',
+  '-y', '-ss', '1.40', '-i', src, '-t', '30',
   '-vf', crop,
   '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
   videoOut,

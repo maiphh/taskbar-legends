@@ -252,15 +252,15 @@ def key_frames(sheet: "VfxSheet", impact: int | None, loop: bool) -> list[int]:
 
 
 
-def vfx_origin_y(anchor: str, say: int, body: int, vfx: "VfxSheet", scale: float) -> int:
-    """Feet for ground-pivot sheets; mid-body for overlay marks; head when requested."""
-    if anchor == "head":
-        return say - body
-    cell_h = vfx.cell[1] * scale
-    pivot_ratio = (vfx.anchor["y"] * scale) / max(1, cell_h)
-    if pivot_ratio < 0.45:
-        return say - round(body * 0.55)
-    return say
+def attach_origin_y(slot: str, say: int, body: int, vfx: "VfxSheet", scale: float, offset_y: float = 0) -> float:
+    """Match src/core/vfx.ts vfxAttachOrigin: chest, feet, or above the visible head."""
+    if slot == "feet":
+        return say + offset_y
+    if slot == "chest":
+        return say - body * 0.45 + offset_y
+    visible_top = say - body
+    below_pivot = (vfx.cell[1] - vfx.anchor["y"]) * scale
+    return visible_top - 2 - below_pivot + offset_y
 
 def compose_strip(
     subject: Atlas,
@@ -269,8 +269,10 @@ def compose_strip(
     vfx: VfxSheet,
     vfx_scale: float,
     frames: list[int],
-    anchor: str,
+    slot: str,
     highlight: int | None,
+    offset_x: float = 0,
+    offset_y: float = 0,
 ) -> Image.Image:
     sprite, (sax, say), body = subject.extract(subject_anim, 0, subject_flip)
     # Cap oversized overlays so the unit stays visible in the catalog.
@@ -285,9 +287,9 @@ def compose_strip(
     # origin: baseline at say, x at sax
     def extents(vimg, vax, vay):
         # sprite at (0,0) with anchor (sax,say). vfx origin depends on anchor.
-        origin_y = vfx_origin_y(anchor, say, body, vfx, vfx_scale)
+        origin_y = attach_origin_y(slot, say, body, vfx, vfx_scale, offset_y)
         # vfx top-left relative to sprite top-left
-        vx = sax - vax
+        vx = sax - vax + offset_x
         vy = origin_y - vay
         minx = min(0, vx)
         miny = min(0, vy)
@@ -302,25 +304,25 @@ def compose_strip(
     miny = min(m[1] for m in mins) - CELL_PAD
     maxx = max(m[2] for m in mins) + CELL_PAD
     maxy = max(m[3] for m in mins) + CELL_PAD
-    cw = max(CELL_MIN, maxx - minx)
-    ch = max(CELL_MIN, maxy - miny)
+    cw = int(round(max(CELL_MIN, maxx - minx)))
+    ch = int(round(max(CELL_MIN, maxy - miny)))
 
     cells = []
     for (vimg, (vax, vay)), fi, ext in zip(vfx_imgs, frames, mins):
         cell = Image.new("RGBA", (cw, ch), BG)
         draw = ImageDraw.Draw(cell)
         # floor at sprite baseline
-        base_y = say - miny
+        base_y = int(round(say - miny))
         draw.rectangle([0, base_y, cw, ch], fill=FLOOR)
         draw.line([0, base_y, cw, base_y], fill=FLOOR_HI)
         # sprite
-        sx = -minx
-        sy = -miny
+        sx = int(round(-minx))
+        sy = int(round(-miny))
         cell.alpha_composite(sprite, (sx, sy))
         # vfx
-        origin_y = vfx_origin_y(anchor, say, body, vfx, vfx_scale)
-        vx = sax - vax - minx
-        vy = origin_y - vay - miny
+        origin_y = attach_origin_y(slot, say, body, vfx, vfx_scale, offset_y)
+        vx = int(round(sax - vax + offset_x - minx))
+        vy = int(round(origin_y - vay - miny))
         blit(cell, vimg, (vx, vy), vfx.blend)
         if highlight is not None and fi == highlight:
             # 1px gold frame to mark the impact cell
@@ -403,6 +405,9 @@ def entries() -> list[dict]:
             "foundry": vs.source_id,
             "sheet": sheet,
             "anchor": raw.get("anchor", "target"),
+            "slot": raw.get("slot", "chest"),
+            "offsetX": raw.get("offsetX", 0),
+            "offsetY": raw.get("offsetY", 0),
             "scale": raw.get("scale", 1),
             "loop": bool(raw.get("loop")),
             "impactFrame": raw.get("impactFrame"),
@@ -511,11 +516,11 @@ def entries() -> list[dict]:
     out.append(skill("weaken", title="weaken", group="hero-active",
                      users=names(SKILL_USERS["weaken"]),
                      subject="goblin", subject_kind="enemy", anim="hit",
-                     notes="Applies atkDown / defDown, which currently reuse the flagged doom-mark aura."))
+                     notes="Applies atkDown / defDown, shown as colour-coded down-arrows above the target’s head."))
     out.append(skill("defense-break", title="defense-break", group="hero-active",
                      users=names(SKILL_USERS["defense-break"]),
                      subject="goblin", subject_kind="enemy", anim="hit",
-                     notes="Applies atkDown / defDown (flagged doom-mark aura)."))
+                     notes="Applies atkDown / defDown, shown as colour-coded down-arrows above the target’s head."))
     out.append(skill("banner-buff", title="banner-buff", group="hero-active",
                      users=names(SKILL_USERS["banner-buff"]),
                      subject="mw2", subject_kind="hero", anim="idle",
@@ -551,7 +556,7 @@ def entries() -> list[dict]:
     out.append(skill("boss-ch1-cleave", title="boss-ch1-cleave", group="enemy-special",
                      users="Gorm, the Ashen Brute (`boss_ch1`)",
                      subject="mw2", subject_kind="hero", anim="hit",
-                     notes="Optional boss special. defDown on hit uses the flagged doom-mark aura (display: crushed)."))
+                     notes="Optional boss special. defDown on hit uses the steel-blue down-arrow (display: crushed)."))
     out.append(skill("boss-ch2-cleave", title="boss-ch2-cleave", group="enemy-special",
                      users="Nyx, the Hex Sovereign (`boss_ch2`)",
                      subject="mw2", subject_kind="hero", anim="hit",
@@ -584,6 +589,9 @@ def entries() -> list[dict]:
             "foundry": vs.source_id,
             "sheet": sheet,
             "anchor": raw.get("anchor", "caster"),
+            "slot": raw.get("slot", "feet"),
+            "offsetX": raw.get("offsetX", 0),
+            "offsetY": raw.get("offsetY", 0),
             "scale": raw.get("scale", 1),
             "loop": True,
             "impactFrame": raw.get("impactFrame"),
@@ -625,24 +633,18 @@ def entries() -> list[dict]:
                       users="Applied by wide-cleave (mw3).",
                       notes="Head-anchored loop; stops when the stun expires or is cleansed.",
                       anim="idle"))
-    out.append(status("atkDown", title="atkDown (FLAGGED)", subject="goblin", subject_kind="enemy",
+    out.append(status("atkDown", title="atkDown", subject="goblin", subject_kind="enemy",
                       users="Applied by weaken (ew1), defense-break (ew3), and similar.",
                       notes=(
-                          "Soft gap: Foundry has no dedicated “stat down” loop. "
-                          "The lasting aura reuses `shadow/doom-mark`. "
-                          "The imported `ui/debuff-arrow` sheet is available for an apply flash, "
-                          "but is not a unique atkDown loop."
-                      ),
-                      flagged=True))
-    out.append(status("defDown", title="defDown (FLAGGED)", subject="goblin", subject_kind="enemy",
+                          "Small looping down-arrow above the head, recolored red/orange from Foundry `ui/debuff-arrow` "
+                          "so it does not cover the sprite. Offset slightly left of centre so it sits beside defDown when both apply."
+                      )))
+    out.append(status("defDown", title="defDown", subject="goblin", subject_kind="enemy",
                       users="Applied by weaken (ew1), defense-break (ew3), and Gorm's crush (boss-ch1-cleave).",
                       notes=(
-                          "Soft gap: same as atkDown — no dedicated “stat down” loop. "
-                          "Lasting aura reuses `shadow/doom-mark` (the same sheet as atkDown). "
-                          "`ui/debuff-arrow` is imported for an apply flash. "
+                          "Small looping down-arrow above the head, recolored steel-blue/grey from Foundry `ui/debuff-arrow`, offset slightly right of centre. "
                           "Boss crush uses the display name “crushed”."
-                      ),
-                      flagged=True))
+                      )))
     out.append(status("spdUp", title="spdUp", subject="mw2", subject_kind="hero",
                       users="No current hero skill applies this; sheet is a reuse of `power-up-aura`.",
                       catalog_only=True))
@@ -684,7 +686,9 @@ def render_entry(entry: dict) -> Path:
     frames = key_frames(vfx, impact, loop)
     img = compose_strip(
         atlas, anim, flip, vfx, float(entry["scale"]), frames,
-        entry["anchor"], highlight=None if loop else impact,
+        entry.get("slot") or "chest", highlight=None if loop else impact,
+        offset_x=float(entry.get("offsetX") or 0),
+        offset_y=float(entry.get("offsetY") or 0),
     )
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"{entry['image_id']}.png"
@@ -697,8 +701,8 @@ def playback_label(entry: dict) -> str:
     if entry["loop"]:
         impact = entry.get("impactFrame")
         extra = f"; impactFrame {impact} is unused because the aura loops at native speed" if impact is not None else ""
-        return f"loop · anchor `{entry['anchor']}` · scale {entry['scale']}{extra}"
-    return f"oneshot · anchor `{entry['anchor']}` · impactFrame {entry['impactFrame']} · scale {entry['scale']}"
+        return f"loop · anchor `{entry['anchor']}` · slot `{entry.get('slot', 'feet')}` · scale {entry['scale']}{extra}"
+    return f"oneshot · anchor `{entry['anchor']}` · slot `{entry.get('slot', 'chest')}` · impactFrame {entry['impactFrame']} · scale {entry['scale']}"
 
 
 def write_markdown(items: list[dict], image_paths: dict[str, Path]) -> None:
@@ -707,11 +711,11 @@ def write_markdown(items: list[dict], image_paths: dict[str, Path]) -> None:
         "",
         "Per-use-case map of every current hero skill, optional enemy special, and buff or debuff status to a [pVFX Foundry](https://nerijs.itch.io/pvfx-foundry) 1.2.0 lit/grid sheet. This expands the coverage table in [`vfx.md`](vfx.md).",
         "",
-        "Each image is a nearest-neighbour 2× strip of key frames composited on the unit the effect is anchored to (the target for most attacks, the caster or affected ally for shields, heals and buffs, the head for stun). The gold outline, when present, marks the configured `impactFrame`. Looping auras show four frames through the cycle instead. Overlay-style sheets whose pivot sits high on the frame (notably `shadow/doom-mark`) are previewed on the unit’s mid-body so the mark reads on the sprite; ground-pivot auras still sit on the feet. Game logic still applies damage, heals and statuses at the action’s existing `impactTick`; these images are documentation only.",
+        "Each image is a nearest-neighbour 2× strip of key frames composited on the unit the effect is anchored to. Placement uses the sprite’s visible ink bounds, not the raw frame box: hits, impacts and projectiles sit on the chest; wrap auras and ground rings sit on the feet; stun, sleep and the atk/def down icons sit above the head. The gold outline, when present, marks the configured `impactFrame`. Looping auras show four frames through the cycle instead. Game logic still applies damage, heals and statuses at the action’s existing `impactTick`; these images are documentation only.",
         "",
         "Sheets are CC0-1.0 (credit appreciated: “VFX from PVFX Foundry by Pixel VFX Studio.”). Character sprites are the game’s LuizMelo packs, also CC0. See `CREDITS.md`.",
         "",
-        "**Flagged soft gap:** `atkDown` and `defDown` have no dedicated “stat down” loop in the pack. They reuse `shadow/doom-mark` for the lasting aura. `ui/debuff-arrow` is imported for an apply flash.",
+        "`atkDown` and `defDown` use small looping down-arrows derived from Foundry `ui/debuff-arrow`, recolored so ATK is red/orange and DEF is steel-blue/grey, and placed above the head so they never cover the sprite.",
         "",
         "Passives do not have their own VFX. Catalog-only statuses (no current skill applies them) reuse an already-imported sheet rather than pulling another CC0 pack.",
         "",
@@ -737,7 +741,7 @@ def write_markdown(items: list[dict], image_paths: dict[str, Path]) -> None:
             lines.append("These optional specials reuse hero sheets already imported for the party.")
             lines.append("")
         if gid == "status":
-            lines.append("Auras loop on the unit for the logic duration and stop on expiry or cleanse. `atkDown` and `defDown` are flagged below.")
+            lines.append("Auras loop on the unit for the logic duration and stop on expiry or cleanse. Wrap auras sit on the feet; stun, sleep and the atk/def down icons sit above the head.")
             lines.append("")
         for entry in items:
             if entry["group"] != gid:

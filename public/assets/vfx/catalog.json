@@ -355,6 +355,38 @@
         47
       ],
       "blend": "lighter"
+    },
+    {
+      "key": "pvfx-atk-down",
+      "sourceId": "ui/debuff-arrow",
+      "frames": 8,
+      "frameMs": 90,
+      "loop": true,
+      "size": [
+        39,
+        29
+      ],
+      "pivot": [
+        19,
+        24
+      ],
+      "blend": "source-over"
+    },
+    {
+      "key": "pvfx-def-down",
+      "sourceId": "ui/debuff-arrow",
+      "frames": 8,
+      "frameMs": 90,
+      "loop": true,
+      "size": [
+        39,
+        29
+      ],
+      "pivot": [
+        19,
+        24
+      ],
+      "blend": "source-over"
     }
   ]
 }

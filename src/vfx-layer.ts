@@ -1,9 +1,9 @@
 import { vfxConfig } from './config';
-import { advanceLingering, collectCombatVfx, mergeOneshots, type VfxInstance } from './core/vfx';
+import { advanceLingering, collectCombatVfx, mergeOneshots, vfxAttachOrigin, type VfxBodyBox, type VfxInstance } from './core/vfx';
 import type { GameState, Unit } from './core/model';
 import catalogJson from './vfx-catalog.json';
 
-export type VfxAnchorPos = { x: number; baseline: number; height: number };
+export type VfxAnchorPos = VfxBodyBox;
 
 const COLS = 8;
 
@@ -28,7 +28,8 @@ export class CombatVfxLayer {
     ctx: CanvasRenderingContext2D,
     state: GameState,
     nowTick: number,
-    positionOf: (unit: Unit) => VfxAnchorPos | null,
+    positionOf: (unit: Unit) => VfxBodyBox | null,
+    minY?: number,
   ): void {
     const config = vfxConfig();
     if (!config || config.enabled === false) { this.lingering = []; return; }
@@ -44,12 +45,12 @@ export class CombatVfxLayer {
       const unit = units.get(inst.unitId);
       const pos = unit ? positionOf(unit) : null;
       if (!pos) continue;
-      this.blit(ctx, inst, pos);
+      this.blit(ctx, inst, pos, minY);
     }
     ctx.restore();
   }
 
-  private blit(ctx: CanvasRenderingContext2D, inst: VfxInstance, pos: VfxAnchorPos): void {
+  private blit(ctx: CanvasRenderingContext2D, inst: VfxInstance, pos: VfxBodyBox, minY?: number): void {
     const image = this.sheets.get(inst.sheet);
     if (!image?.complete || !image.naturalWidth || inst.alpha <= 0) return;
     const [w, h] = inst.size;
@@ -57,9 +58,12 @@ export class CombatVfxLayer {
     const sy = Math.floor(inst.frame / COLS) * h;
     const dw = Math.round(w * inst.scale);
     const dh = Math.round(h * inst.scale);
-    const originY = inst.anchor === 'head' ? pos.baseline - pos.height : pos.baseline;
-    const dx = Math.round(pos.x - inst.pivot[0] * inst.scale);
-    const dy = Math.round(originY - inst.pivot[1] * inst.scale);
+    const origin = vfxAttachOrigin(pos, inst.slot, {
+      scale: inst.scale, pivot: inst.pivot, size: inst.size,
+      offsetX: inst.offsetX, offsetY: inst.offsetY, minY,
+    });
+    const dx = Math.round(origin.x - inst.pivot[0] * inst.scale);
+    const dy = Math.round(origin.y - inst.pivot[1] * inst.scale);
     ctx.save();
     ctx.globalAlpha = inst.alpha;
     ctx.globalCompositeOperation = inst.blend;

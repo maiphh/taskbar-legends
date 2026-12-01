@@ -75,6 +75,7 @@ Combat skill, buff and debuff sheets below are a later import from the same Foun
 | Files | Source | Licence |
 |---|---|---|
 | `public/assets/vfx/pvfx-magic-hit/*`, `pvfx-crit-hit/*`, `pvfx-rock-shatter/*`, `pvfx-sword-combo/*`, `pvfx-greatsword-sweep/*`, `pvfx-spin-slash/*`, `pvfx-hammer-smash/*`, `pvfx-arrow-impact/*`, `pvfx-fireball-impact/*`, `pvfx-holy-heal/*`, `pvfx-holy-nova/*`, `pvfx-shield-bubble/*`, `pvfx-regen-aura/*`, `pvfx-hex-sigil/*`, `pvfx-doom-mark/*`, `pvfx-stun-stars/*`, `pvfx-slowed/*`, `pvfx-poisoned/*`, `pvfx-power-up-aura/*`, `pvfx-blessed/*`, `pvfx-buff-arrow/*`, `pvfx-debuff-arrow/*`, `public/assets/vfx/catalog.json` | PVFX Foundry 1.2.0, lit/grid (Pixel VFX Studio / nerijs), imported by `scripts/import-pvfx.py` | CC0-1.0; licence retained at `public/assets/vfx/PVFX-Foundry-LICENSE.txt` |
+| `public/assets/vfx/pvfx-atk-down/*`, `pvfx-def-down/*` | Recoloured looping crops of PVFX Foundry 1.2.0 `ui/debuff-arrow` (Pixel VFX Studio / nerijs): red/orange for atkDown, steel-blue/grey for defDown, placed above the head | CC0-1.0; same Foundry licence |
 
 
 All shipped clips in `public/audio/` come from the art handoff (`game-assets/idle-battler/audio/manifest.json`, sha256 in `src/audio-manifest.json`).

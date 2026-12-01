@@ -150,11 +150,15 @@ const parsedStatusEffects = statusEffectsSchema.optional().parse(
 ) ?? null;
 
 const vfxAnchorSchema = z.enum(['target', 'caster', 'head']);
+const vfxSlotSchema = z.enum(['chest', 'head', 'feet']);
 const vfxBlendSchema = z.enum(['lighter', 'source-over']);
 const vfxSheetBinding = z.object({
   sheet: z.string().min(1),
   impactFrame: z.number().int().nonnegative().optional(),
   anchor: vfxAnchorSchema.optional(),
+  slot: vfxSlotSchema.optional(),
+  offsetX: z.number().optional(),
+  offsetY: z.number().optional(),
   scale: z.number().positive().optional(),
   blend: vfxBlendSchema.optional(),
   loop: z.boolean().optional(),
@@ -170,6 +174,7 @@ export const vfxSchema = z.object({
   statuses: z.record(z.string(), vfxSheetBinding),
 }).strict();
 export type VfxAnchor = z.infer<typeof vfxAnchorSchema>;
+export type VfxSlot = z.infer<typeof vfxSlotSchema>;
 export type VfxStatusBinding = z.infer<typeof vfxSheetBinding>;
 export type VfxSkillBinding = z.infer<typeof vfxSkillBinding>;
 export type VfxConfig = z.infer<typeof vfxSchema>;
