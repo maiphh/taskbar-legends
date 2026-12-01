@@ -377,3 +377,5 @@ The camp and strip reuse the existing character atlases, role and status art. Ga
 ### Summoning Hall
 
 The Taskbar Legends project drew the Recruit chamber, altar, banners and celestial dial for this game. The generated [Summoning Hall PNG](../public/ui/dungeon/summoning-hall.png) is dedicated to [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Its [Pillow drawing script](../scripts/summoning-hall.py) records the source.
+
+The four hero rarity frames in `public/ui/dungeon/hero-*.png` are CC0 1.0 artwork derived from the Taskbar Legends dungeon panel. Regenerate them with `python3 scripts/hero-frames.py`.

@@ -14,6 +14,8 @@ import { stageCue } from './core/selectors';
 import { getPartyHeroDefinition } from './core/party-definitions';
 import { welcomeLayout } from './welcome-layout';
 import { ellipsize } from './text-fit';
+import { heroFrameFile } from './management/rarity-frame';
+import { raritySchema } from './config';
 import { drawRoleIcon } from './management/role-icons';
 
 export type PanelTab = 'heroes' | 'gear' | 'recruit';
@@ -131,7 +133,7 @@ export class PixelUI {
   private async load(): Promise<void> {
     try {
       await loadFonts();
-      const files = ['dungeon/panel.png', 'dungeon/button.png', 'dungeon/hover.png', 'dungeon/pressed.png', 'dungeon/disabled.png', 'icon-sword.png', 'icon-armor.png', 'icon-chest.png', 'icon-potion.png', 'icon-gold.png', 'dungeon/insignia.png', 'dungeon/corridor.png', 'dungeon/summoning-hall.png'];
+      const files = [...raritySchema.options.map(heroFrameFile), 'dungeon/panel.png', 'dungeon/button.png', 'dungeon/hover.png', 'dungeon/pressed.png', 'dungeon/disabled.png', 'icon-sword.png', 'icon-armor.png', 'icon-chest.png', 'icon-potion.png', 'icon-gold.png', 'dungeon/insignia.png', 'dungeon/corridor.png', 'dungeon/summoning-hall.png'];
       await Promise.all(files.map(async file => { const image = new Image(); image.src = new URL(file, rootUrl()).href; await image.decode(); this.images.set(file, image); }));
       this.readyFlag = true;
     } catch (error) { this.errors.push(String(error)); }
@@ -534,6 +536,7 @@ export class PixelUI {
     } else if (inGrid) {
       this.drawTen(ctx, reveal, frame.cards);
     } else {
+      if (done) this.frame(ctx, { x: 314, y: 76, width: 268, height: 240 }, heroFrameFile(cue.rarity));
       this.drawSummonedHero(ctx, cue, phase === 'silhouette' ? 'silhouette' : 'front', 448, 294, 232, 202);
       if (frame.burstAge !== null) {
         for (const dot of particles(cue.rarity, 0, frame.burstAge)) {
@@ -607,7 +610,7 @@ export class PixelUI {
         const cy = y + Math.floor(height / 2), radius = Math.max(2, Math.round(22 * t));
         spark(ctx, cx, cy, radius, tier.floor); spark(ctx, cx, cy, Math.ceil(radius / 2), tier.frame);
       } else {
-        ctx.fillStyle = tier.frame; ctx.fillRect(x, y, width, cardH);
+        ctx.fillStyle = tier.floor; ctx.fillRect(x, y, width, cardH);
         ctx.fillStyle = tier.fill; ctx.fillRect(x + 2, y + 2, width - 4, 100);
         if (hall) {
           ctx.globalAlpha = 0.48;
@@ -622,6 +625,7 @@ export class PixelUI {
           }
         }
         if (width === cardW && card.face === 'front') {
+          this.frame(ctx, { x, y, width, height: cardH }, heroFrameFile(pull.rarity));
           this.drawManagementRole(ctx, getPartyHeroDefinition(pull.heroId).role, x + 8, y + 112);
           this.text(ctx, shortHeroName(pull.heroId), x + 30, y + 113, palette.text, BODY, true);
           this.drawShape(ctx, pull.rarity, x + 17, y + 138);

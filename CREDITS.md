@@ -86,3 +86,5 @@ Keep illustration, corridor, flagstones, torches, interface frames and navigatio
 The gear paper doll uses the project’s CC0 equipment plate and dungeon masonry, LuizMelo hero sprites, and Merchant-Shade’s sword, armor, and potion icons for the three slots.
 
 Recruit’s Summoning Hall scenery was drawn for Taskbar Legends. The generated artwork is CC0. [Drawing source](scripts/summoning-hall.py) · [Asset licence](docs/asset-licenses.md#summoning-hall)
+
+The four hero rarity frames in `public/ui/dungeon/hero-*.png` are CC0 1.0 artwork derived from the Taskbar Legends dungeon panel. Regenerate them with `python3 scripts/hero-frames.py`.
