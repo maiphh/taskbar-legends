@@ -176,11 +176,11 @@ Campaign states include PUSHING, FARMING, BOSS_READY, BOSS_FIGHT and COMPLETE. A
 - Upgrades add +15% to the rolled stats per level (including charm percentages), up to level 10. Each costs `round(25 x 1.04^(dropStage - 1) x rarityMult x level^1.4)` (next level, so the first upgrade uses level 1) gold. Attack speed is capped by `attackIntervalTicks >= 8`.
 - Inventory holds 50 items; overflow auto-salvages to gold.
 
-## 8. Gacha
-- 1 ticket per pull; tickets are earned only. Published odds: Common 50%, Rare 33%, Epic 13%, Legendary 4%, uniform within a rarity.
-- Pity: if 29 pulls in a row miss Epic+, the 30th is Epic (76.5%) or Legendary (23.5%), preferring a hero the player doesn't own. Any Epic+ resets the counter.
-- A duplicate reserves one half-price star-up through 6★. Once all steps are owned or reserved, a duplicate grants one Skill Tome through Anoint II and rarity shards at Anoint III.
-- **Test:** over 1,000,000 seeded pulls, each rarity lands within ±0.3 points of its rate (including the effect of pity), and no window of 30 pulls lacks an Epic+.
+## 8. Recruiting and quests
+
+A pull costs one Normal or Elite ticket. Normal stops at Epic. Elite has a 16% Legendary base chance and guarantees a Legendary within the first ten Elite pulls. A duplicate reserves one half-price star-up through 6★. Once all steps are owned or reserved, a duplicate grants one Skill Tome through Anoint II and rarity shards at Anoint III.
+
+The Quests journal offers seven walkthrough steps, four daily tasks and six milestones. Completing or skipping the guide unlocks a one-time manual claim for ten Elite tickets. See the full odds, pity rules, reward tables and seven-day comparison in [Quests and summon tickets](quests.md).
 
 ## 9. Idle and offline
 - While the app is open, the sim runs in real time with full rewards.

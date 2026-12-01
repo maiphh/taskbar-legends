@@ -1,3 +1,4 @@
+import { questStateSchema } from './quests';
 import { z } from 'zod';
 import { CONFIG, V14_DESIGN, altarOfferSchema, heroConfig, raritySchema, slotSchema, stageConfig } from '../config';
 import { isPartyEnemyId } from './party-enemies';
@@ -104,15 +105,20 @@ export const heroRiteSchema = z.object({
 export type HeroRite = z.infer<typeof heroRiteSchema>;
 const rankSkillSchema = z.object({ type: z.literal('rankSkill'), heroId: z.string(), rank: positive.max(CONFIG.skillTomes.ranks.length) }).strict();
 export type RankSkill = z.infer<typeof rankSkillSchema>;
+export const ticketTypeSchema = z.enum(['normal', 'elite']);
+export type TicketType = z.infer<typeof ticketTypeSchema>;
 export const actionSchema = z.discriminatedUnion('type', [
   heroRiteSchema, rankSkillSchema,
+  z.object({ type: z.literal('claimQuest'), id: z.string(), day: natural }).strict(),
+  z.object({ type: z.literal('openQuests') }).strict(),
+  z.object({ type: z.literal('skipGuide'), step: natural, all: z.boolean() }).strict(),
   z.object({ type: z.literal('releaseHero'), heroId: z.string() }).strict(),
   z.object({ type: z.literal('buyAltar'), day: natural, refresh: natural, offer: altarOfferSchema }).strict(),
   z.object({ type: z.literal('refreshAltar'), day: natural, refresh: natural }).strict(),
   z.object({ type: z.literal('pinHall'), hall: hallIdSchema, floor: floorNumber }).strict(),
   z.object({ type: z.literal('unpinHall') }).strict(),
   z.object({ type: z.literal('retry') }).strict(),
-  z.object({ type: z.literal('pull') }).strict(),
+  z.object({ type: z.literal('pull'), ticket: ticketTypeSchema.optional() }).strict(),
   z.object({ type: z.literal('autoEquip') }).strict(),
   z.object({ type: z.literal('autoParty'), preset: z.enum(['balanced', 'fastFarm', 'bossSustain']).optional() }).strict(),
   z.object({ type: z.literal('upgrade'), gearId: itemIdSchema }).strict(),
@@ -155,7 +161,7 @@ const eventDataSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('pinHall'), hall: hallIdSchema, floor: floorNumber }).strict(),
   z.object({ type: z.literal('unpinHall') }).strict(),
   z.object({ type: z.literal('retry'), stage: stageNumber, manual: z.boolean() }),
-  z.object({ type: z.literal('pull'), heroId: z.string(), rarity: raritySchema, duplicate: z.boolean(), reward: z.enum(['copy', 'gold', 'tome', 'shards']).optional(), pity: z.union([z.boolean(), z.enum(['legend', 'epic', 'newHero']), z.null()]) }),
+  z.object({ type: z.literal('pull'), ticket: ticketTypeSchema.optional(), heroId: z.string(), rarity: raritySchema, duplicate: z.boolean(), reward: z.enum(['copy', 'gold', 'tome', 'shards']).optional(), pity: z.union([z.boolean(), z.enum(['legend', 'epic', 'newHero']), z.null()]) }),
   z.object({ type: z.literal('gear'), gearId: itemIdSchema, slot: slotSchema, rarity: raritySchema }),
   // §19: only emitted when protectEquipped or protectLocked is on, so a flags-off golden stays unchanged.
   z.object({ type: z.literal('salvage'), gearId: itemIdSchema, rarity: raritySchema, slot: slotSchema, gold: natural, reason: z.enum(['overflow', 'incoming']) }),
@@ -173,12 +179,16 @@ const eventSchema = z.object({ seq: positive, tick: natural, combatTick: natural
 export type GameEvent = z.infer<typeof eventSchema>;
 export const stateSchema = z.object({
   // Saves from earlier balance passes load under the current config (same rule as balance-v1.2).
-  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0'), z.literal('1.8.0')]).transform(() => CONFIG.version), tick: natural,
+  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0'), z.literal('1.8.0'), z.literal('1.9.0'), z.literal('1.10.0')]).transform(() => CONFIG.version), tick: natural,
   combatRules: z.literal('party-v2'),
   partyPreset: z.enum(['balanced', 'fastFarm', 'bossSustain']).optional(),
   rng: natural.max(0xffffffff), seed: natural.max(0xffffffff),
   shards: natural.default(0),
   altar: z.object({ day: natural, refresh: natural, sold: z.partialRecord(altarOfferSchema, natural.max(CONFIG.shardAltar.stock)) }).strict().optional(),
+  quests: questStateSchema, eliteTickets: natural.default(0),
+  elite: z.object({ pulls: natural, foundLegendary: z.boolean(), rng: natural.max(0xffffffff).optional(),
+    pity: natural.max(CONFIG.gacha.pity.guaranteeEpicPlusEvery - 1), newHero: natural.max(V14_DESIGN.gacha.newHeroGuaranteeEvery - 1) }).strict()
+    .default(() => ({ pulls: 0, foundLegendary: false, pity: 0, newHero: 0 })),
   gold: natural, tickets: natural, pity: natural.max(CONFIG.gacha.pity.guaranteeEpicPlusEvery - 1),
   halls: hallsSchema.default(() => ({ best: { embers: [], hexes: [] } })),
   materials: materialsSchema.default(emptyMaterials),
@@ -306,6 +316,21 @@ export function upgradeEventLog(state: unknown): unknown {
   });
   return { ...state, events };
 }
-export function parseState(value: unknown): GameState { return stateSchema.parse(upgradeEventLog(value)); }
+/** Fields that shipped in a save and were later retired; dropped before the strict schema sees them. */
+const RETIRED_STATE_KEYS = ['heroSort'] as const;
+export function dropRetiredStateKeys(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null || !RETIRED_STATE_KEYS.some(key => key in value)) return value;
+  const copy: Record<string, unknown> = { ...value };
+  for (const key of RETIRED_STATE_KEYS) delete copy[key];
+  return copy;
+}
+export function parseState(value: unknown): GameState {
+  const state = stateSchema.parse(upgradeEventLog(dropRetiredStateKeys(value)));
+  if (value && typeof value === 'object' && !('quests' in value)) {
+    state.quests.bestStars = Math.max(...state.roster.map(hero => hero.stars));
+    state.quests.bestAnoint = Math.max(...state.roster.map(hero => hero.anointRank ?? 0));
+  }
+  return state;
+}
 export function cloneState(state: GameState): GameState { return structuredClone(state); }
 export function parseAction(value: unknown): Action { return actionSchema.parse(value); }

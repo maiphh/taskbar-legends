@@ -62,6 +62,22 @@ describe('management authority', () => {
     expect(JSON.stringify(authority.getState())).toBe(before);
     expect(authority.executeManyPulls({ clientId: 'a', requestId: 'a:1', expectedRevision: 0, count: 10 })).toEqual(result);
   });
+  it('shows the graduation reward once, then spends only the selected ticket balance for a batch', () => {
+    const state = createState(33), authority = new ManagementAuthority(state);
+    const skipped = authority.execute(request(0, 'skip', { type: 'skipGuide', step: 0, all: true }));
+    expect(skipped.snapshot.quests.rows.find(row => row.id === 'graduate')?.status).toBe('Claim');
+    const claim = { type: 'claimQuest', id: 'graduate', day: skipped.snapshot.quests.day };
+    expect(authority.execute(request(1, 'claim', claim)).snapshot.eliteTickets).toBe(10);
+    expect(authority.execute(request(2, 'repeat', claim)).accepted).toBe(false);
+    const batch = request(2, 'elite', { type: 'pullMany', ticket: 'elite', count: 10 });
+    const reply = authority.execute(batch);
+    expect(reply.snapshot).toMatchObject({ tickets: state.tickets, eliteTickets: 0, recruit: { beginnerRemaining: 0 } });
+    expect(reply.snapshot.recentPulls).toHaveLength(10);
+    expect(reply.snapshot.recentPulls.some(p => p.rarity === 'legendary')).toBe(true);
+    expect(authority.execute(batch)).toEqual(reply);
+    expect(authority.execute(request(3, 'elite-again', batch.action)).accepted).toBe(false);
+    expect(authority.snapshot().quests.rows.find(row => row.id === 'graduate')?.status).toBe('Claimed');
+  });
   it('validates current ownership and funds and commits real equip/upgrade changes', () => {
     const state = createState(34), gear = sampleGear(state); state.inventory.push(gear); state.gold = 100_000;
     const authority = new ManagementAuthority(state);

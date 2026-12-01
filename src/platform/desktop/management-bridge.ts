@@ -23,10 +23,7 @@ export async function startManagementBridge(authority: ManagementAuthority, hook
           case 'snapshot': payload = { requestId: message.requestId, accepted: true, snapshot: authority.snapshot() }; break;
           case 'command': {
             const commandRequestId = message.commandRequestId ?? message.requestId, revision = message.expectedRevision ?? -1;
-            const action = message.action as { type?: string; count?: number } | undefined;
-            const result = action?.type === 'pullMany'
-              ? authority.executeManyPulls({ clientId: message.clientId, requestId: commandRequestId, expectedRevision: revision, count: action.count as 1 | 10 })
-              : authority.execute({ clientId: message.clientId, requestId: commandRequestId, expectedRevision: revision, action });
+            const result = authority.execute({ clientId: message.clientId, requestId: commandRequestId, expectedRevision: revision, action: message.action });
             payload = { requestId: message.requestId, accepted: result.accepted, snapshot: result.snapshot, reason: result.reason }; break;
           }
           case 'compare': payload = { requestId: message.requestId, accepted: true, result: message.heroId && message.gearId ? authority.compareGear(message.heroId, message.gearId) : null }; break;

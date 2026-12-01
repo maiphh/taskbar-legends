@@ -6,6 +6,7 @@ import { salvageToast } from './salvage-copy';
 import { createState, load, snapshot, statusText, step } from './core/game';
 import { cloneState } from './core/model';
 import { bindInput } from './input';
+import { setQuestDay, utcDay } from './core/quests';
 import { applyOffline } from './core/save';
 import { RestoreCoordinator, RestorePhaseError } from './core/restore-coordinator';
 import { SaveTimestamp } from './core/save-timestamp';
@@ -102,9 +103,9 @@ canvas.setAttribute('aria-label', 'A movable battlefield for your heroes. Use Me
 function managementClient(): ManagementClient {
   return {
     snapshot: async () => managementAuthority.snapshot(),
-    execute: async (value, revision, requestId) => value.type === 'pullMany'
-      ? managementAuthority.executeManyPulls({ clientId: `browser:${requestId.split(':')[0] ?? 'view'}`, requestId, expectedRevision: revision, count: value.count })
-      : managementAuthority.execute({ clientId: `browser:${requestId.split(':')[0] ?? 'view'}`, requestId, expectedRevision: revision, action: value }),
+    execute: async (action, revision, requestId) => managementAuthority.execute({
+      clientId: `browser:${requestId.split(':')[0] ?? 'view'}`, requestId, expectedRevision: revision, action,
+    }),
     compare: async (heroId, gearId) => managementAuthority.compareGear(heroId, gearId),
     pause: async value => { if (hidden || restoring || checkpointBlocked || failedSave) return; paused = value; managementAuthority.setPaused(value); lastFrame = performance.now(); render(); }, close: () => undefined,
     getAudio: async () => audio.settings(), setAudio: async value => { audio.set(value); renderer.ui.audio = audio.settings(); render(); },
@@ -223,6 +224,7 @@ function welcomeData(result: ReturnType<typeof applyOffline>, beforeSeq: number)
 }
 /** Fold one visible frame into combat and the session debt. Debt is not cleared here. */
 function absorbVisibleFrame(elapsedMs: number): void {
+  setQuestDay(state, utcDay(Date.now()));
   const settled = settleVisibleFrame(state, { accumulatorMs, unsimulatedDebtMs }, elapsedMs, Date.now(), paused);
   accumulatorMs = settled.accumulatorMs;
   unsimulatedDebtMs = settled.unsimulatedDebtMs;

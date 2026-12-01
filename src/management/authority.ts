@@ -1,26 +1,28 @@
+import { questRows, setQuestDay, utcDay } from '../core/quests';
 import { altarReason, altarShelf, type AltarShelf } from '../core/shard-altar';
 import { skillRankReason } from '../core/skill-tomes';
 import { riteReason } from '../core/hero-progression';
 import { unlockedFloors } from '../core/halls';
 import { z } from 'zod';
 import { activeSalvageRules, CONFIG, type Rarity } from '../config';
-import { heroStats, isEquipped, salvageGold, partyBasicDpsForStats, partyGearUtilityGain, upgradeCost } from '../core/economy';
+import { recruitMeters, ticketBalance, heroStats, isEquipped, salvageGold, partyBasicDpsForStats, partyGearUtilityGain, upgradeCost } from '../core/economy';
 import { goldChange } from '../core/events';
 import { input } from '../core/game';
 import { offlineProjection } from '../core/save';
 import type { OfflineProjection } from '../core/save';
-import { actionSchema, cloneState, itemIdSchema, parseState } from '../core/model';
+import { actionSchema, ticketTypeSchema, cloneState, itemIdSchema, parseState } from '../core/model';
 import type { GameState } from '../core/model';
 
 const requestSchema = z.object({ clientId: z.string().min(1).max(80), requestId: z.string().min(1).max(120), expectedRevision: z.number().int().nonnegative(), action: z.unknown() }).strict();
 // Explicit player commands share the management revision/replay boundary.
 const managementActionSchema = z.union([
   actionSchema,
+  z.object({ type: z.literal('pullMany'), count: z.union([z.literal(1), z.literal(10)]), ticket: ticketTypeSchema.optional() }).strict(),
   z.object({ type: z.literal('unequip'), heroId: z.string(), gearId: itemIdSchema }).strict(),
   z.object({ type: z.literal('salvage'), gearId: itemIdSchema }).strict(),
 ]);
 type ManagementAction = z.infer<typeof managementActionSchema>;
-export type ManagementCommand = ManagementAction | { type: 'pullMany'; count: 1 | 10 };
+export type ManagementCommand = ManagementAction;
 export interface ManagementSnapshot {
   revision: number; paused: boolean; tick: number; gold: number; tickets: number; pity: number; lockMax: number; combatRules: GameState['combatRules']; progress: GameState['progress']; phase: GameState['phase'];
   shards: number; altar: AltarShelf;
@@ -28,7 +30,9 @@ export interface ManagementSnapshot {
   halls: GameState['halls']; materials: GameState['materials'];
   highestCleared: number; roster: GameState['roster']; partyIds: string[]; deployedPartyIds: string[]; partyPreset?: GameState['partyPreset']; inventory: GameState['inventory']; pendingChoice?: GameState['pendingChoice'];
   heroStats: Record<string, ReturnType<typeof heroStats>>; stats: GameState['stats']; balance: string; pityLegendary?: number; pityNewHero?: number; gearFortune?: number;
-  recruit: { cost: number; rates: Record<string, number>; epicPlusRemaining: number; legendaryRemaining: number | null; newHeroRemaining: number | null };
+  eliteTickets: number;
+  quests: { step: number; day: number; rows: ReturnType<typeof questRows> };
+  recruit: { cost: number; normal: ReturnType<typeof recruitMeters>; elite: ReturnType<typeof recruitMeters>; beginnerRemaining: number };
   recentPulls: { seq: number; heroId: string; rarity: Rarity; duplicate: boolean; reward?: 'copy' | 'gold' | 'tome' | 'shards'; pity: string | boolean | null }[];
 }
 export interface HeroGearComparison { before: ReturnType<typeof heroStats>; after: ReturnType<typeof heroStats>; delta: { maxHp: number; atk: number; def: number; attackTicks: number; basicDps: number }; partyUtilityGain: number }
@@ -40,22 +44,25 @@ export class ManagementAuthority {
   private revision = 0;
   private available = true;
   private readonly replay = new Map<string, CachedReply>();
-  constructor(private state: GameState, private paused = false, private readonly onCommit?: (state: GameState) => void, private readonly now = Date.now) {}
-  private shelf(): AltarShelf { return altarShelf(this.state, Math.floor(this.now() / 86_400_000)); }
+  constructor(private state: GameState, private paused = false, private readonly onCommit?: (state: GameState) => void, private readonly now = Date.now) {
+    setQuestDay(state, utcDay(now()));
+  }
+  private shelf(): AltarShelf { return altarShelf(this.state, utcDay(this.now())); }
   getState(): GameState { return this.state; }
   isPaused(): boolean { return this.paused; }
   setAvailable(available: boolean): void { this.available = available; }
   setPaused(paused: boolean): void { if (this.paused !== paused) { this.paused = paused; this.revision += 1; } }
   replaceState(next: GameState): void { this.state = parseState(cloneState(next)); this.revision += 1; this.onCommit?.(this.state); }
   snapshot(): ManagementSnapshot {
+    setQuestDay(this.state, utcDay(this.now()));
     const { tick, gold, tickets, pity, combatRules, partyPreset, progress, phase, highestCleared, roster, partyIds, inventory, pendingChoice, stats, balance, pityLegendary, pityNewHero, gearSinceLegendary } = this.state;
     const derivedStats = Object.fromEntries(roster.map(hero => [hero.id, heroStats(this.state, hero)]));
-    const recruit = { cost: CONFIG.gacha.costTickets, rates: { ...CONFIG.gacha.rates }, epicPlusRemaining: Math.max(0, 30 - pity),
-      legendaryRemaining: CONFIG.v14.recruit.legendaryPityEvery ? CONFIG.v14.recruit.legendaryPityEvery - (pityLegendary ?? 0) : null,
-      newHeroRemaining: CONFIG.v14.recruit.newHeroGuaranteeEvery && roster.length < CONFIG.heroes.length ? CONFIG.v14.recruit.newHeroGuaranteeEvery - (pityNewHero ?? 0) : null };
+    const recruit = { cost: CONFIG.gacha.costTickets, normal: recruitMeters(this.state), elite: recruitMeters(this.state, 'elite'),
+      beginnerRemaining: this.state.elite.foundLegendary ? 0 : Math.max(0, CONFIG.eliteRecruit.firstLegendaryBy - this.state.elite.pulls) };
+    const quests = { day: this.state.quests.day, step: this.state.quests.step, rows: questRows(this.state) };
     const recentPulls = this.state.events.filter(event => event.data.type === 'pull').slice(-10).map(event => event.data.type === 'pull' ? ({ seq: event.seq, heroId: event.data.heroId,
       rarity: event.data.rarity, duplicate: event.data.duplicate, reward: event.data.reward, pity: event.data.pity }) : null).filter((value): value is NonNullable<typeof value> => value !== null);
-    return structuredClone({ shards: this.state.shards, altar: this.shelf(), revision: this.revision, paused: this.paused, tick, gold, tickets, pity, lockMax: activeSalvageRules().lockMax, combatRules, halls: this.state.halls, materials: this.state.materials, offline: offlineProjection(this.state), ...(partyPreset ? { partyPreset } : {}), progress, phase, highestCleared, roster, partyIds, deployedPartyIds: this.state.party.map(hero => hero.sourceId), inventory,
+    return structuredClone({ quests, eliteTickets: this.state.eliteTickets, shards: this.state.shards, altar: this.shelf(), revision: this.revision, paused: this.paused, tick, gold, tickets, pity, lockMax: activeSalvageRules().lockMax, combatRules, halls: this.state.halls, materials: this.state.materials, offline: offlineProjection(this.state), ...(partyPreset ? { partyPreset } : {}), progress, phase, highestCleared, roster, partyIds, deployedPartyIds: this.state.party.map(hero => hero.sourceId), inventory,
       heroStats: derivedStats, recruit, recentPulls, ...(pendingChoice ? { pendingChoice } : {}), stats, balance, ...(pityLegendary === undefined ? {} : { pityLegendary }), ...(pityNewHero === undefined ? {} : { pityNewHero }), ...(gearSinceLegendary === undefined ? {} : { gearFortune: gearSinceLegendary }) });
   }
   compareGear(heroId: string, gearId: string): HeroGearComparison | null {
@@ -70,6 +77,7 @@ export class ManagementAuthority {
       attackTicks: after.attackTicks - before.attackTicks, basicDps: dps(after) - dps(before) }, partyUtilityGain: partyGearUtilityGain(this.state, heroId, gear.id) };
   }
   execute(value: unknown): ManagementReply {
+    setQuestDay(this.state, utcDay(this.now()));
     const partial = typeof value === 'object' && value !== null ? value as Record<string, unknown> : {};
     let raw: z.infer<typeof requestSchema>, action: ManagementAction;
     try { raw = requestSchema.parse(value); action = managementActionSchema.parse(raw.action); }
@@ -94,6 +102,8 @@ export class ManagementAuthority {
           const index = draft.inventory.findIndex(item => item.id === action.gearId);
           const item = draft.inventory.splice(index, 1)[0]!;
           goldChange(draft, salvageGold(item), 'salvage');
+        } else if (action.type === 'pullMany') {
+          for (let i = 0; i < action.count; i++) input(draft, { type: 'pull', ticket: action.ticket });
         } else {
           input(draft, action);
         }
@@ -106,27 +116,9 @@ export class ManagementAuthority {
     while (this.replay.size > 256) this.replay.delete(this.replay.keys().next().value as string);
     return reply;
   }
-  executeManyPulls(request: { clientId: string; requestId: string; expectedRevision: number; count: 1 | 10 }): ManagementReply {
-    const action = { type: 'pull' as const };
-    let raw: z.infer<typeof requestSchema>;
-    try { raw = requestSchema.parse({ clientId: request.clientId, requestId: request.requestId, expectedRevision: request.expectedRevision, action: { type: 'pull' } }); }
-    catch (error) { return this.reply(false, typeof request.requestId === 'string' ? request.requestId.slice(0, 120) : '', `Invalid management request: ${error instanceof Error ? error.message : String(error)}`); }
-    if (!this.available) return this.reply(false, raw.requestId, 'Game commands are paused while the game is hidden or save restoration is in progress.');
-    const fingerprint = JSON.stringify({ type: 'pullMany', count: request.count }), key = `${raw.clientId}:${raw.requestId}`;
-    const prior = this.replay.get(key);
-    if (prior) return prior.fingerprint === fingerprint ? structuredClone(prior.reply) : this.reply(false, raw.requestId, 'Request id was already used for a different action.');
-    let reply: ManagementReply;
-    if (raw.expectedRevision !== this.revision) reply = this.reply(false, raw.requestId, 'The view is out of date. Review the refreshed state and try again.');
-    else if (!Number.isInteger(request.count) || (request.count !== 1 && request.count !== 10) || this.state.tickets < CONFIG.gacha.costTickets * request.count)
-      reply = this.reply(false, raw.requestId, `Recruiting x${request.count} requires ${CONFIG.gacha.costTickets * request.count} tickets.`);
-    else {
-      const draft = cloneState(this.state);
-      for (let i = 0; i < request.count; i += 1) input(draft, action);
-      this.state = parseState(draft); this.revision += 1; this.onCommit?.(this.state); reply = this.reply(true, raw.requestId);
-    }
-    this.replay.set(key, { fingerprint, reply: structuredClone(reply) });
-    while (this.replay.size > 256) this.replay.delete(this.replay.keys().next().value as string);
-    return reply;
+  executeManyPulls(request: { clientId: string; requestId: string; expectedRevision: number; count: 1 | 10; ticket?: unknown }): ManagementReply {
+    const { count, ticket, ...envelope } = request;
+    return this.execute({ ...envelope, action: { type: 'pullMany', count, ticket } });
   }
   private validate(action: ManagementAction): string | undefined {
     const state = this.state;
@@ -134,7 +126,10 @@ export class ManagementAuthority {
       case 'releaseHero': case 'buyAltar': case 'refreshAltar': return altarReason(state, state.party.map(unit => unit.sourceId), this.shelf(), action);
       case 'rankSkill': return skillRankReason(state, action);
       case 'heroRite': return riteReason(state, state.party.map(unit => unit.sourceId), action);
-      case 'pull': return state.tickets < CONFIG.gacha.costTickets ? `Recruiting requires ${CONFIG.gacha.costTickets} ticket.` : undefined;
+      case 'pull': case 'pullMany': {
+        const cost = CONFIG.gacha.costTickets * (action.type === 'pullMany' ? action.count : 1);
+        return ticketBalance(state, action.ticket ?? 'normal') < cost ? `Recruiting requires ${cost} ${action.ticket ?? 'normal'} tickets.` : undefined;
+      }
       case 'upgrade': {
         const item = state.inventory.find(value => value.id === action.gearId);
         if (!item) return 'That item is no longer in the stash.';

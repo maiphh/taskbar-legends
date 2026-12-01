@@ -58,20 +58,20 @@ describe('CR-14-01/02 recruit pity', () => {
   });
   it('pull() writes the counters; with a full roster only the new-hero counter freezes and hides (designer answer 3)', () => {
     setV14Rules(['recruitPity']);
-    const state = createState(4); state.tickets = 10;
-    expect(recruitMeters(state)).toEqual({ epicPlus: 30, legendary: 60, newHero: 20 });
-    pull(state);
-    expect(state.pityLegendary).toBeDefined(); expect(state.pityNewHero).toBeDefined();
-    const meters = recruitMeters(state); expect(meters?.legendary).toBe(60 - (state.pityLegendary ?? 0));
+    const state = createState(4); state.eliteTickets = 10;
+    expect(recruitMeters(state, 'elite')).toEqual({ epicPlus: 30, legendary: 60, newHero: 20 });
+    pull(state, 'elite');
+    expect(state.pityLegendary).toBeDefined(); expect(state.elite.newHero).toBeDefined();
+    const meters = recruitMeters(state, 'elite'); expect(meters?.legendary).toBe(60 - (state.pityLegendary ?? 0));
     const kind = state.events.at(-1)?.data; expect(kind?.type === 'pull' && (kind.pity === null || typeof kind.pity === 'string')).toBe(true);
     for (const hero of CONFIG.heroes) if (!state.roster.some(owned => owned.id === hero.id)) state.roster.push({ id: hero.id, level: 1, xp: 0, stars: 1, equipment: { weapon: null, armor: null, charm: null } });
-    state.pity = 28; state.pityLegendary = 58; state.pityNewHero = 19; state.tickets = 2;
-    pull(state); pull(state);
+    state.elite.pity = 28; state.pityLegendary = 58; state.elite.newHero = 19; state.eliteTickets = 2;
+    pull(state, 'elite'); pull(state, 'elite');
     const last = state.events.filter(event => event.data.type === 'pull').slice(-2).map(event => event.data.type === 'pull' ? [event.data.rarity, event.data.pity] : null);
     // 59th since Legendary + 29th since Epic+: pity fires; then the 60th is Legendary pity even though the roster is full.
     expect(last[1]).toEqual(['legendary', 'legend']);
-    expect(state.pityNewHero).toBe(19); expect(state.pityLegendary).toBe(0);
-    expect(recruitMeters(state)).toEqual({ epicPlus: 30 - state.pity, legendary: 60, newHero: null });
+    expect(state.elite.newHero).toBe(19); expect(state.pityLegendary).toBe(0);
+    expect(recruitMeters(state, 'elite')).toEqual({ epicPlus: 30 - state.elite.pity, legendary: 60, newHero: null });
   });
   it('the pull log names the guarantee: legend, epic, newHero or null; 1.3.0 keeps the boolean', () => {
     setV14Rules(['recruitPity']);

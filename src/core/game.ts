@@ -1,3 +1,4 @@
+import { advanceGuide, claimQuest, dailyProgress, newQuestState, skipGuide } from './quests';
 import { applyAltarAction } from './shard-altar';
 import { applySkillRank } from './skill-tomes';
 import { applyHeroRite } from './hero-progression';
@@ -22,6 +23,7 @@ export function createState(seed = 1, options: { starterGear?: boolean } = {}): 
   for (const id of ['mw1', 'priest']) if (!roster.some(hero => hero.id === id)) roster.push({ id, level: 1, xp: 0, stars: 1, equipment: blankEquipment() });
   const state: GameState = {
     version: 2, balance: CONFIG.version, tick: 0, rng: normalized, seed: normalized, shards: 0, gold: 0,
+    quests: newQuestState(), eliteTickets: 0, elite: { pulls: 0, foundLegendary: false, pity: 0, newHero: 0 },
     tickets: CONFIG.rewards.startingTickets, pity: 0, highestCleared: 0, progress: { kind: 'PUSHING', stage: 1 },
     phase: { kind: 'battle' }, wave: 1, encounter: 0, stageStartedTick: 0, attemptPower: 0,
     combatRules: 'party-v2', partyPreset: 'balanced', roster, partyIds: ['mw2', 'mw1', 'priest'],
@@ -122,6 +124,7 @@ function awardClear(state: GameState, duration: number, nativeDuration = duratio
       state.tickets++; state.economyRevision++;
       emit(state, { type: 'tickets', amount: 1, total: state.tickets });
     }
+    dailyProgress(state, 'halls');
     state.stats.clears++;
     emit(state, { type: 'clear', stage: stage.index, hall: hall.hall, first: previous === undefined, durationSeconds: duration });
     return;
@@ -130,6 +133,8 @@ function awardClear(state: GameState, duration: number, nativeDuration = duratio
   const reward = stageClearReward(stage.index);
   goldChange(state, reward.gold, 'clear');
   grantXp(state, reward.xp);
+  advanceGuide(state, 'battle');
+  dailyProgress(state, 'clears');
   state.stats.clears += 1;
   emit(state, { type: 'clear', stage: stage.index, first, durationSeconds: duration });
   if (first) {
@@ -191,6 +196,9 @@ function powerRetry(state: GameState): void {
 }
 export function input(state: GameState, action: Action): void {
   switch (action.type) {
+    case 'claimQuest': claimQuest(state, action.id, action.day); return;
+    case 'openQuests': advanceGuide(state, 'journal'); return;
+    case 'skipGuide': skipGuide(state, action.step, action.all); return;
     case 'releaseHero': case 'buyAltar': case 'refreshAltar': applyAltarAction(state, action); return;
     case 'rankSkill': applySkillRank(state, action); return;
     case 'heroRite': if (applyHeroRite(state, action)) powerRetry(state); return;
@@ -204,7 +212,7 @@ export function input(state: GameState, action: Action): void {
       state.progress = state.progress.campaign;
       beginEncounter(state); return;
     case 'retry': retry(state, true); return;
-    case 'pull': pull(state); powerRetry(state); return;
+    case 'pull': pull(state, action.ticket); powerRetry(state); return;
     case 'autoEquip': autoEquip(state); powerRetry(state); return;
     case 'autoParty': autoParty(state, action.preset); powerRetry(state); return;
     case 'lockHero': togglePartyLock(state, action.heroId, action.locked); return;

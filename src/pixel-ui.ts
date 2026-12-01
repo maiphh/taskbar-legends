@@ -14,7 +14,9 @@ import { stageCue } from './core/selectors';
 import { getPartyHeroDefinition } from './core/party-definitions';
 import { welcomeLayout } from './welcome-layout';
 import { ellipsize } from './text-fit';
-import { drawRoleIcon } from './management/role-icons';
+import { heroFrameFile } from './management/rarity-frame';
+import { raritySchema } from './config';
+import { drawRoleIcon, roleIconName } from './management/role-icons';
 
 export type PanelTab = 'heroes' | 'gear' | 'recruit';
 export interface Rect { x: number; y: number; width: number; height: number }
@@ -131,17 +133,19 @@ export class PixelUI {
   private async load(): Promise<void> {
     try {
       await loadFonts();
-      const files = ['dungeon/panel.png', 'dungeon/button.png', 'dungeon/hover.png', 'dungeon/pressed.png', 'dungeon/disabled.png', 'icon-sword.png', 'icon-armor.png', 'icon-chest.png', 'icon-potion.png', 'icon-gold.png', 'dungeon/insignia.png', 'dungeon/corridor.png', 'dungeon/summoning-hall.png'];
+      const files = [...raritySchema.options.map(heroFrameFile), 'dungeon/panel.png', 'dungeon/button.png', 'dungeon/hover.png', 'dungeon/pressed.png', 'dungeon/disabled.png', 'icon-sword.png', 'icon-armor.png', 'icon-chest.png', 'icon-potion.png', 'icon-gold.png', 'icon-role-tank.png', 'icon-role-dps.png', 'icon-role-support.png', 'dungeon/insignia.png', 'dungeon/corridor.png', 'dungeon/summoning-hall.png'];
       await Promise.all(files.map(async file => { const image = new Image(); image.src = new URL(file, rootUrl()).href; await image.decode(); this.images.set(file, image); }));
       this.readyFlag = true;
     } catch (error) { this.errors.push(String(error)); }
   }
   private drawManagementRole(ctx: CanvasRenderingContext2D, role: string, x: number, y: number): void {
-    // Integer-pixel plate + authored sword/shield/plus glyphs (no PNG load for roles).
+    // Integer-pixel plate + the shared role PNG (same file as the management DOM); authored glyph only until it loads.
     const left = Math.round(x), top = Math.round(y);
     ctx.fillStyle = '#17212d'; ctx.fillRect(left, top, 18, 18);
     ctx.fillStyle = '#101820'; ctx.fillRect(left + 1, top + 1, 16, 16);
-    drawRoleIcon(ctx, role, left + 1, top + 1, 1);
+    const image = this.images.get(`icon-role-${roleIconName(role)}.png`);
+    if (image) ctx.drawImage(image, left + 1, top + 1, 16, 16);
+    else drawRoleIcon(ctx, role, left + 1, top + 1, 1);
   }
   setPanel(tab: PanelTab | null): void {
     if (tab) { this.onPanelRequest(tab); return; }
@@ -534,6 +538,7 @@ export class PixelUI {
     } else if (inGrid) {
       this.drawTen(ctx, reveal, frame.cards);
     } else {
+      if (done) this.summonFrame(ctx, { x: 314, y: 76, width: 268, height: 240 }, cue.rarity);
       this.drawSummonedHero(ctx, cue, phase === 'silhouette' ? 'silhouette' : 'front', 448, 294, 232, 202);
       if (frame.burstAge !== null) {
         for (const dot of particles(cue.rarity, 0, frame.burstAge)) {
@@ -583,6 +588,13 @@ export class PixelUI {
     this.button(ctx, 'reveal-ok', 'Back to Recruit', { x: 732, y: buttonY, width: 142, height: 40 }, () => this.finishReveal(true), { primary: true, bold: true });
   }
 
+  private summonFrame(ctx: CanvasRenderingContext2D, rect: Rect, rarity: Rarity): void {
+    ctx.save();
+    if (rarity === 'legendary' && !this.reducedMotion) ctx.globalAlpha = 0.85 + 0.15 * Math.cos(this.clock() / 600);
+    this.frame(ctx, rect, heroFrameFile(rarity));
+    ctx.restore();
+  }
+
   private drawTen(ctx: CanvasRenderingContext2D, reveal: Reveal, cards: readonly FlyingCard[]): void {
     const hall = this.images.get('dungeon/summoning-hall.png');
     const cardW = 168, cardH = 150;
@@ -607,7 +619,7 @@ export class PixelUI {
         const cy = y + Math.floor(height / 2), radius = Math.max(2, Math.round(22 * t));
         spark(ctx, cx, cy, radius, tier.floor); spark(ctx, cx, cy, Math.ceil(radius / 2), tier.frame);
       } else {
-        ctx.fillStyle = tier.frame; ctx.fillRect(x, y, width, cardH);
+        ctx.fillStyle = tier.floor; ctx.fillRect(x, y, width, cardH);
         ctx.fillStyle = tier.fill; ctx.fillRect(x + 2, y + 2, width - 4, 100);
         if (hall) {
           ctx.globalAlpha = 0.48;
@@ -622,6 +634,7 @@ export class PixelUI {
           }
         }
         if (width === cardW && card.face === 'front') {
+          this.summonFrame(ctx, { x, y, width, height: cardH }, pull.rarity);
           this.drawManagementRole(ctx, getPartyHeroDefinition(pull.heroId).role, x + 8, y + 112);
           this.text(ctx, shortHeroName(pull.heroId), x + 30, y + 113, palette.text, BODY, true);
           this.drawShape(ctx, pull.rarity, x + 17, y + 138);
