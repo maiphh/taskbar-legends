@@ -308,6 +308,11 @@
       "ink": "#0d121b",
       "label": "BANKED ★"
     },
+    "duplicateTome": {
+      "fill": "#c19cd9",
+      "ink": "#0d121b",
+      "label": "+{tomes} TOME"
+    },
     "duplicateGold": {
       "fill": "#e9bd68",
       "ink": "#0d121b",

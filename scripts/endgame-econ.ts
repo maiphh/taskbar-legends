@@ -4,6 +4,7 @@ import { createState, input, step } from '../src/core/game';
 import { stars, unlockedFloors } from '../src/core/halls';
 import { applyHeroRite, recipe, spareReason, type Star } from '../src/core/hero-progression';
 import { emptyMaterials, type GameState, type HeroRite, type HallId } from '../src/core/model';
+import { applySkillRank } from '../src/core/skill-tomes';
 import { referencePolicy } from '../src/core/policy';
 import { applyOffline } from '../src/core/save';
 
@@ -56,12 +57,27 @@ export function endgameEconomy(seed = 1, days = 7, openSeconds = CONFIG.referenc
   const state = startAccount(seed, postCampaign), cursor = { revision: -1 };
   const online = { embers: 0, hexes: 0, tickets: 0, ...emptyMaterials() };
   const daily = [];
-  const spending = { copy: 0, food: 0, merge: 0, anoint: 0 };
+  const spending = { copy: 0, food: 0, merge: 0, anoint: 0, skills: 0 };
+  let trainees: string[] = [];
+  let tomesSpent = 0;
+  function settle() {
+    spendOnParty(state, spending);
+    if (state.highestCleared < CONFIG.stages.length) return;
+    if (!trainees.length) trainees = [...state.partyIds];
+    const heroes = state.roster.filter(hero => trainees.includes(hero.id)).sort((a, b) => (a.skillRank ?? 0) - (b.skillRank ?? 0));
+    for (const hero of heroes) {
+      const rank = (hero.skillRank ?? 0) + 1, goldBefore = state.gold, tomesBefore = state.materials.tomes;
+      if (applySkillRank(state, { type: 'rankSkill', heroId: hero.id, rank })) {
+        spending.skills += goldBefore - state.gold;
+        tomesSpent += tomesBefore - state.materials.tomes;
+      }
+    }
+  }
   for (let day = 1; day <= days; day++) {
     const hall: HallId = day % 2 ? 'embers' : 'hexes';
     const away = day > 1 ? applyOffline(state, (24 * 3600 - openSeconds) * 1000) : null;
     referencePolicy(state, cursor);
-    spendOnParty(state, spending);
+    settle();
     const stop = state.tick + ticksForSeconds(openSeconds);
     while (state.tick < stop) {
       referencePolicy(state, cursor);
@@ -78,15 +94,15 @@ export function endgameEconomy(seed = 1, days = 7, openSeconds = CONFIG.referenc
         online.tomes += state.materials.tomes - before.tomes;
         for (const star of stars) online.acolytes[star] += state.materials.acolytes[star] - before.acolytes[star];
       }
-      if (state.stats.clears > clears) spendOnParty(state, spending);
+      if (state.stats.clears > clears) settle();
     }
     referencePolicy(state, cursor);
     daily.push({ day, hall, floorsCleared: state.halls.best[hall].length, offlineClears: away?.clears ?? 0,
-      offlineGold: away?.gold ?? 0, gold: state.gold, anointSpent: spending.anoint,
+      offlineGold: away?.gold ?? 0, gold: state.gold, anointSpent: spending.anoint, skillSpent: spending.skills,
       party: state.partyIds.map(id => { const hero = state.roster.find(h => h.id === id)!; return { id, stars: hero.stars, rank: hero.anointRank ?? 0 }; }) });
   }
   return { seed, days, openSeconds, postCampaign, campaignCleared: state.highestCleared, earned: state.stats.goldEarned, spent: state.stats.goldEarned - state.gold,
-    spending, online, materials: state.materials, bestSeconds: state.halls.best, daily };
+    spending, tomesSpent, trainees: trainees.map(id => ({ id, rank: state.roster.find(h => h.id === id)?.skillRank ?? 0 })), online, materials: state.materials, bestSeconds: state.halls.best, daily };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

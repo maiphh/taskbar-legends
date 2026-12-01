@@ -26,7 +26,7 @@ export const REVEAL_STAGE = { width: 896, height: 452 } as const;
 export interface SourceHitRegion extends Rect { kind: 'hud' | 'panel'; id: string }
 interface Control extends Rect { id: string; label: string; disabled: boolean; click(): void; tooltip: string; cardIndex?: number; layer?: number }
 /** One recruit result as the reveal shows it (gacha.md Â§9: badge kind from the post-pull star count, pity from the event). */
-export interface RevealPull { heroId: string; rarity: Rarity; pity: boolean; badge: 'new' | 'star' | 'gold'; gold: number }
+export interface RevealPull { heroId: string; rarity: Rarity; pity: boolean; badge: 'new' | 'star' | 'tome' | 'gold'; gold: number }
 interface Reveal { plan: RevealSchedule; count: 1 | 10; pulls: RevealPull[]; startedAt: number; skipped: boolean; cued: boolean; flash: boolean | null }
 /** What the welcome-back panel shows: the offline result (already credited) plus the farm stage and best item. */
 export interface WelcomeData { seconds: number; rawSeconds: number; capped: boolean; clears: number; gold: number; xp: number; chests: number;
@@ -448,7 +448,7 @@ export class PixelUI {
     this.current = state; this.width = width; this.coreY = coreY; this.scaleToCss = scaleToCss; this.controls.clear();
     if (!this.readyFlag) { this.syncControls(); return; }
     for (const event of state.events) if (event.seq > this.lastPullSeq && event.data.type === 'pull') {
-      this.history.unshift(`${heroConfig(event.data.heroId).name} · ${event.data.rarity}${event.data.duplicate ? event.data.reward === 'copy' ? ' · star banked' : event.data.reward === 'gold' ? ' · gold' : ' · duplicate' : ' · NEW'}`);
+      this.history.unshift(`${heroConfig(event.data.heroId).name} · ${event.data.rarity}${event.data.duplicate ? event.data.reward === 'copy' ? ' · star banked' : event.data.reward === 'tome' ? ' · Skill Tome' : event.data.reward === 'gold' ? ' · gold' : ' · duplicate' : ' · NEW'}`);
       if (this.history.length > 10) this.history.pop(); this.lastPullSeq = event.seq;
     }
     if (this.welcome) { this.drawWelcome(ctx, state, this.welcome); this.syncControls(); return; }
@@ -464,8 +464,8 @@ export class PixelUI {
     for (let y = -1; y <= h; y += 1) for (let x = -1; x <= w; x += 1) if (!inked(x, y) && (inked(x - 1, y) || inked(x + 1, y) || inked(x, y - 1) || inked(x, y + 1))) ctx.fillRect(x0 + x, y0 + y, 1, 1);
     for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const cell = map[y]?.[x]; if (cell && cell !== '.') { ctx.fillStyle = colors[cell] ?? '#ffffff'; ctx.fillRect(x0 + x, y0 + y, 1, 1); } }
   }
-  private drawBadge(ctx: CanvasRenderingContext2D, kind: 'new' | 'duplicateStar' | 'duplicateGold' | 'pity', x: number, y: number, gold = 0, alignRight = false): void {
-    const spec = CONFIG.ui.badges[kind], label = (kind === 'duplicateStar' || kind === 'duplicateGold' ? 'DUPE ' : '') + spec.label.replace('{gold}', String(gold)), width = this.measureText(label, BODY, true) + 8, left = alignRight ? x - width : x;
+  private drawBadge(ctx: CanvasRenderingContext2D, kind: 'new' | 'duplicateStar' | 'duplicateTome' | 'duplicateGold' | 'pity', x: number, y: number, gold = 0, alignRight = false): void {
+    const spec = CONFIG.ui.badges[kind], label = (kind.startsWith('duplicate') ? 'DUPE ' : '') + spec.label.replace('{gold}', String(gold)).replace('{tomes}', String(CONFIG.skillTomes.overflowTomes)), width = this.measureText(label, BODY, true) + 8, left = alignRight ? x - width : x;
     ctx.fillStyle = spec.fill; ctx.fillRect(left, y, width, CONFIG.ui.badges.heightPx);
     this.text(ctx, label, left + 4, y + 1, spec.ink, BODY, true, undefined, { exactY: true });
   }
@@ -495,7 +495,7 @@ export class PixelUI {
   }
 
   private drawOutcome(ctx: CanvasRenderingContext2D, pull: RevealPull, right: number, y: number): void {
-    this.drawBadge(ctx, pull.badge === 'new' ? 'new' : pull.badge === 'star' ? 'duplicateStar' : 'duplicateGold', right, y, pull.gold, true);
+    this.drawBadge(ctx, pull.badge === 'new' ? 'new' : pull.badge === 'star' ? 'duplicateStar' : pull.badge === 'tome' ? 'duplicateTome' : 'duplicateGold', right, y, pull.gold, true);
   }
 
   private drawReveal(ctx: CanvasRenderingContext2D, tickets: number, reveal: Reveal): void {

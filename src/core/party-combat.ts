@@ -1,3 +1,4 @@
+import { rankedActive, rankPotency } from './skill-tomes';
 import { activeHall } from './halls';
 import { CONFIG, ticksForSeconds } from '../config';
 import { grantXp } from './economy';
@@ -413,7 +414,7 @@ function heal(state: GameState, source: Unit, target: Unit, amount: number, now:
 function commitAbility(state: GameState, impact: Impact, now: number): boolean {
   const source = impact.source, def = partyDef(source), id = impact.abilityId;
   if (!def || !id || id === def.basic.id) return false;
-  const ability = def.active; if (ability.id !== id) return false;
+  const ability = rankedActive(source.sourceId, source.skillRank); if (ability.id !== id) return false;
   const target = impact.target;
   switch (ability.kind) {
     case 'shield': applyPartyShield(state, source, source, source.maxHp * (ability.shieldFraction ?? 0), ability.durationTicks ?? 0, now); break;
@@ -431,11 +432,11 @@ function commitAbility(state: GameState, impact: Impact, now: number): boolean {
       if (!healed) return false; break;
     }
     case 'buff':
-      if (statusSystemOn()) applyHeroSupportStatuses(state, source, target, ability.id, now);
+      if (statusSystemOn()) applyHeroSupportStatuses(state, source, target, ability.id, now, { potency: rankPotency(source.skillRank) });
       else applyEffect(state, source, target, { group: 'party-atk-buff', kind: 'atkBonus', magnitude: ability.atkBonus ?? 0, durationTicks: ability.durationTicks ?? 0 }, now);
       break;
     case 'weaken':
-      if (statusSystemOn()) applyHeroSupportStatuses(state, source, target, ability.id, now);
+      if (statusSystemOn()) applyHeroSupportStatuses(state, source, target, ability.id, now, { potency: rankPotency(source.skillRank) });
       else {
         applyEffect(state, source, target, { group: 'enemy-atk-weaken', kind: 'atkReduction', magnitude: ability.atkReduction ?? 0, durationTicks: ability.durationTicks ?? 0 }, now);
         applyEffect(state, source, target, { group: 'enemy-def-weaken', kind: 'defReduction', magnitude: ability.defReduction ?? 0, durationTicks: ability.durationTicks ?? 0 }, now);
@@ -496,7 +497,7 @@ function basicCoefficient(source: Unit, target: Unit): number {
 }
 function prepareAttack(state: GameState, impact: Impact, now: number, damage: DamageIntent[], heals: PendingHeal[]): void {
   const source = impact.source, target = impact.target, def = partyDef(source), active = def?.active, id = impact.abilityId ?? def?.basic.id ?? 'enemy-basic';
-  const ability = active?.id === id ? active : undefined, basic = !ability;
+  const ability = active?.id === id ? rankedActive(source.sourceId, source.skillRank) : undefined, basic = !ability;
   if (ability && ['shield', 'buff', 'weaken'].includes(ability.kind)) { commitAbility(state, impact, now); return; }
   const baseCoefficient = basic ? (def?.basic.style === 'heal' ? def?.basic.fallbackCoefficient ?? 0.7 : basicCoefficient(source, target)) : ability?.coefficient ?? 1;
   if (ability?.kind === 'selfSustain') heals.push({ source, target: source, amount: source.maxHp * (ability.healCoefficient ?? 0), requiresHit: { sourceId: source.id, targetId: target.id } });
@@ -645,7 +646,7 @@ function resolveDueImpacts(state: GameState, startUnits: Unit[], now: number, sp
     if (statusCommitted.has(impact)) continue;
     if (impact.kind === 'heal') {
       const def = partyDef(impact.source), basic = !impact.abilityId || impact.abilityId === def?.basic.id;
-      const ability = def && !basic && def.active.id === impact.abilityId ? def.active : undefined;
+      const ability = def && !basic && def.active.id === impact.abilityId ? rankedActive(impact.source.sourceId, impact.source.skillRank) : undefined;
       if (ability?.kind === 'shield') { commitAbility(state, impact, now); continue; }
       if (basic) {
         const coefficient = def?.basic.coefficient ?? 1.2;

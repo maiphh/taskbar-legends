@@ -12,11 +12,12 @@ import type { GameState, Unit } from './model';
 export function damage(atk: number, def: number): number { return Math.max(1, Math.round(atk * 100 / (100 + def))); }
 export function spawnParty(state: GameState): void {
   state.party = state.partyIds.map((id, slot) => {
-    const stats = heroStats(state, getOwned(state, id));
+    const hero = getOwned(state, id), stats = heroStats(state, hero);
     const unit: Unit = { id: `hero-${id}`, sourceId: id, side: 'hero', ...stats, hp: stats.maxHp,
       x: CONFIG.sim.heroSlotX[slot] ?? 0, slot, boss: false, cooldown: CONFIG.combat.firstAttackDelayTicks,
       attacks: 0, shield: 0, shieldUntilTick: 0, bornTick: state.tick };
     Object.assign(unit, partyUnitFields(unit));
+    if (hero.skillRank) unit.skillRank = hero.skillRank;
     if (state.farmClock) unit.nativeBornTick = combatTime(state);
     emit(state, { type: 'spawn', unitId: unit.id, side: 'hero', stage: state.progress.stage, wave: 1 });
     return unit;

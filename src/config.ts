@@ -166,6 +166,11 @@ const parsedEnemies = enemiesConfig.parse(design.enemies);
 export const CONFIG = {
   ...design,
   enemies: parsedEnemies,
+  skillTomes: z.object({
+    ranks: z.array(z.object({ gold: z.number().int().positive(), potency: z.number().gt(1) })).length(4),
+    tomesPerRank: z.number().int().positive(), overflowTomes: z.number().int().positive(),
+    releaseTomes: z.record(raritySchema, z.number().int().nonnegative()),
+  }).parse(design.skillTomes),
   heroProgression: z.object({
     promoteGold: z.array(z.number().int().positive()).length(design.growth.starMax - 1),
     promoteFood: z.array(z.number().int().positive()).length(design.growth.starMax - 1),
