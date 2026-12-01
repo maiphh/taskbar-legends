@@ -387,12 +387,12 @@
       "popup": {
         "color": "#ffc14a",
         "enemyColor": "#ff785a",
-        "fontPx": 18,
+        "fontPx": 15,
         "bold": true,
         "suffix": "!",
         "holdMultiplier": 1.5,
         "riseMultiplier": 1.25,
-        "scalePunchStart": 1.35,
+        "scalePunchStart": 1.15,
         "scalePunchMs": 140,
         "shakePx": 2,
         "shakeMs": 200

@@ -1,4 +1,4 @@
-/* global process, window, document, console, setTimeout, clearTimeout */
+/* global process, window, document, console, setTimeout, clearTimeout, localStorage */
 import { mkdir } from 'node:fs/promises';
 import { spawn, spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
@@ -9,6 +9,7 @@ const videoOut = process.env.CRIT_VIDEO ?? '/workspace/vfx-research/crit-battle.
 const tmpDir = resolve('.grok-run/crit/capture');
 const BG = '0x101c27';
 const chrome = process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/google-chrome';
+const PREFS_KEY = 'taskbar-legends:compact-window:v1';
 
 await mkdir(shotDir, { recursive: true });
 await mkdir(tmpDir, { recursive: true });
@@ -35,33 +36,24 @@ async function ensureVite() {
 
 const { url, child: vite } = await ensureVite();
 
-function startFight(state) {
-  const ids = ['mw1', 'hu1', 'wiz'];
-  for (const id of ids) {
-    const hero = state.roster.find(item => item.id === id);
-    if (hero) { hero.level = 12; hero.stars = 2; }
-    else state.roster.push({ id, level: 12, xp: 0, stars: 2, equipment: { weapon: null, armor: null, charm: null } });
-  }
-  state.partyIds = ids;
-  state.highestCleared = 9;
-  state.progress = { kind: 'BOSS_READY', stage: 9, bossStage: 10, failedPower: 0, bossLosses: 0 };
-  delete state.farmClock; delete state.encounterFarmContext;
-  if (state.phase?.kind === 'farmPad') state.phase = { kind: 'rest', remainingTicks: 20, next: 'encounter' };
-}
-
 const browser = await chromium.launch({
   executablePath: chrome,
   headless: true,
   args: ['--no-sandbox', '--disable-gpu'],
 });
 
-async function battlePage(record) {
+async function battlePage(record, sourceWidth = 640, viewport = { width: 1280, height: 720 }) {
   const context = await browser.newContext({
-    viewport: { width: 1280, height: 720 },
+    viewport,
     deviceScaleFactor: 1,
     reducedMotion: 'no-preference',
-    ...(record ? { recordVideo: { dir: tmpDir, size: { width: 1280, height: 720 } } } : {}),
+    ...(record ? { recordVideo: { dir: tmpDir, size: viewport } } : {}),
   });
+  await context.addInitScript(({ key, sourceWidth: width }) => {
+    localStorage.setItem(key, JSON.stringify({
+      version: 1, sourceWidth: width, sourceHeight: 160, zoom: 1, placement: 'free', anchorX: 1, anchorY: 1,
+    }));
+  }, { key: PREFS_KEY, sourceWidth });
   const page = await context.newPage();
   await page.goto(url, { waitUntil: 'networkidle' });
   return { context, page };
@@ -79,27 +71,27 @@ async function ready(page, seed = 404) {
   }, seed);
 }
 
-async function canvasClip(page) {
-  return page.evaluate(() => {
+async function canvasClip(page, maxWidth = 1280) {
+  return page.evaluate((cap) => {
     const canvas = document.querySelector('#game, canvas');
     if (!canvas) throw new Error('missing canvas');
     const rect = canvas.getBoundingClientRect();
     return {
       x: Math.max(0, Math.floor(rect.left)),
       y: Math.max(0, Math.floor(rect.top)),
-      width: Math.min(1280, Math.ceil(rect.width)),
+      width: Math.min(cap, Math.ceil(rect.width)),
       height: Math.min(720, Math.ceil(rect.height)),
     };
-  });
+  }, maxWidth);
 }
 
-async function stageBattle(page, critChance) {
-  return page.evaluate(async ({ chance }) => {
+async function stageBattle(page, { chance, boss = true }) {
+  return page.evaluate(async ({ chance: critChance, boss: wantBoss }) => {
     const game = window.__game;
     const { skipGuide } = await import('/src/core/quests.ts');
+    const { beginEncounter, spawnWave } = await import('/src/core/combat.ts');
     const state = game.getState();
     skipGuide(state, state.quests.step, true);
-    // inline startFight
     const ids = ['mw1', 'hu1', 'wiz'];
     for (const id of ids) {
       const hero = state.roster.find(item => item.id === id);
@@ -107,54 +99,89 @@ async function stageBattle(page, critChance) {
       else state.roster.push({ id, level: 12, xp: 0, stars: 2, equipment: { weapon: null, armor: null, charm: null } });
     }
     state.partyIds = ids;
-    state.highestCleared = 9;
-    state.progress = { kind: 'BOSS_READY', stage: 9, bossStage: 10, failedPower: 0, bossLosses: 0 };
     delete state.farmClock; delete state.encounterFarmContext;
     if (state.phase?.kind === 'farmPad') state.phase = { kind: 'rest', remainingTicks: 20, next: 'encounter' };
-    game.load(state);
-    game.input({ type: 'retry' });
+    if (wantBoss) {
+      state.highestCleared = 9;
+      state.progress = { kind: 'BOSS_READY', stage: 9, bossStage: 10, failedPower: 0, bossLosses: 0 };
+      game.load(state);
+      game.input({ type: 'retry' });
+    } else {
+      state.highestCleared = 8;
+      state.progress = { kind: 'PUSHING', stage: 9 };
+      state.wave = 1;
+      game.load(state);
+      const live = game.getState();
+      beginEncounter(live);
+      spawnWave(live);
+      if (live.enemies[0]) live.enemies = [live.enemies[0]];
+      game.load(live);
+    }
     game.openPanel(null);
     document.getElementById('management')?.setAttribute('hidden', '');
     const live = game.getState();
     for (const hero of live.party) {
-      hero.critChance = chance;
+      hero.critChance = critChance;
       hero.critDamage = 1.5;
       hero.mana = 80;
       hero.gauge = 50;
     }
     for (const enemy of live.enemies) { enemy.critChance = 0; enemy.hp = enemy.maxHp = Math.max(enemy.maxHp, 4000); }
-    const tank = live.party[0], foe = live.enemies.find(unit => unit.boss) ?? live.enemies[0];
+    const tank = live.party[0], foe = live.enemies.find(unit => wantBoss ? unit.boss : true) ?? live.enemies[0];
     if (tank && foe) { foe.moving = false; foe.x = tank.x + 72; }
     game.load(live);
     game.openPanel(null);
     let found = false;
     for (let i = 0; i < 900; i += 1) {
       game.step(1);
+      const now = game.getState().tick;
       const events = game.getEvents();
-      const wantCrit = chance >= 1;
-      found = events.some(event => event.data.type === 'hit' && !event.data.dot && event.data.attackerId.startsWith('hero-')
-        && (wantCrit ? event.data.crit === true : !event.data.crit)
-        && (event.combatTick ?? event.tick) >= game.getState().tick - 8);
+      const wantCrit = critChance >= 1;
+      found = events.some((event) => {
+        if (event.data.type !== 'hit' || event.data.dot || !event.data.attackerId.startsWith('hero-')) return false;
+        if (wantCrit ? event.data.crit !== true : event.data.crit) return false;
+        const age = now - (event.combatTick ?? event.tick);
+        return age >= 4 && age <= 8;
+      });
       if (found) break;
     }
     const notice = document.getElementById('notice');
     if (notice) notice.textContent = '';
     document.body.style.background = '#101c27';
     return found;
-  }, { chance: critChance, startFight: String(startFight) });
+  }, { chance, boss });
 }
 
-const { context: shotCtx, page: shotPage } = await battlePage(false);
-await ready(shotPage);
-const clip = await canvasClip(shotPage);
-const normalFound = await stageBattle(shotPage, 0);
-await shotPage.waitForTimeout(80);
-await shotPage.screenshot({ path: `${shotDir}/crit-1280-battle-normal.png`, clip });
-const critFound = await stageBattle(shotPage, 1);
-await shotPage.waitForTimeout(80);
-await shotPage.screenshot({ path: `${shotDir}/crit-1280-battle-crit.png`, clip });
-if (!normalFound || !critFound) console.warn(JSON.stringify({ warning: 'missing label', normalFound, critFound }));
-await shotCtx.close();
+function scaleShot(path) {
+  const tmp = `${path}.tmp.png`;
+  const scaled = spawnSync('ffmpeg', ['-y', '-i', path, '-vf', 'scale=iw*2:ih*2:flags=neighbor', tmp], { encoding: 'utf8' });
+  if (scaled.status !== 0) throw new Error(`screenshot scale failed: ${scaled.stderr}`);
+  spawnSync('mv', [tmp, path], { encoding: 'utf8' });
+}
+
+const found = {};
+async function captureSet(sourceWidth, viewportWidth, prefix) {
+  let clip = null;
+  const shots = [
+    [`${prefix}-battle-normal.png`, { chance: 0, boss: true }],
+    [`${prefix}-battle-crit.png`, { chance: 1, boss: true }],
+    [`${prefix}-battle-grunt-crit.png`, { chance: 1, boss: false }],
+  ];
+  for (const [name, opts] of shots) {
+    const { context, page } = await battlePage(false, sourceWidth, { width: viewportWidth, height: 720 });
+    await ready(page);
+    clip = await canvasClip(page, viewportWidth);
+    found[name] = await stageBattle(page, opts);
+    const dest = `${shotDir}/${name}`;
+    await page.screenshot({ path: dest, clip });
+    scaleShot(dest);
+    await context.close();
+  }
+  return clip;
+}
+
+const clip = await captureSet(640, 1280, 'crit-1280');
+await captureSet(960, 960, 'crit-960');
 
 async function statsShot(width, height, name) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
@@ -194,7 +221,7 @@ async function statsShot(width, height, name) {
 await statsShot(1280, 720, 'crit-1280-stats.png');
 await statsShot(960, 640, 'crit-960-stats.png');
 
-const { context: vidCtx, page: vidPage } = await battlePage(true);
+const { context: vidCtx, page: vidPage } = await battlePage(true, 640, { width: 1280, height: 720 });
 await ready(vidPage, 808);
 await vidPage.evaluate(async () => {
   const game = window.__game;
@@ -239,11 +266,7 @@ const cut = spawnSync('ffmpeg', [
   videoOut,
 ], { encoding: 'utf8' });
 if (cut.status !== 0) throw new Error(`ffmpeg failed: ${cut.stderr}`);
-for (const file of ['crit-1280-battle-normal.png', 'crit-1280-battle-crit.png']) {
-  const path = `${shotDir}/${file}`;
-  const scaled = spawnSync('ffmpeg', ['-y', '-i', path, '-vf', 'scale=iw*2:ih*2:flags=neighbor', path + '.tmp.png'], { encoding: 'utf8' });
-  if (scaled.status !== 0) throw new Error(`screenshot scale failed: ${scaled.stderr}`);
-  spawnSync('mv', [path + '.tmp.png', path], { encoding: 'utf8' });
-}
 if (vite) { vite.stdout?.destroy(); vite.stderr?.destroy(); vite.kill('SIGTERM'); }
-console.log(JSON.stringify({ shots: shotDir, video: videoOut, clip, normalFound, critFound, source: src }, null, 2));
+const missing = Object.entries(found).filter(([, ok]) => !ok).map(([name]) => name);
+if (missing.length) console.warn(JSON.stringify({ warning: 'missing label', missing }));
+console.log(JSON.stringify({ shots: shotDir, video: videoOut, clip, found, source: src }, null, 2));

@@ -501,10 +501,27 @@ export class Renderer {
       const age = labelClock - group.tick, ageMs = age * TICK_MS;
       const groupLifetime = group.crit ? critLifetime : lifetime;
       const risePx = CONFIG.runtime.damageRisePx * (group.crit ? critPopup.riseMultiplier : 1);
-      const x = this.position(unit, state) - (group.crit ? 14 : 10) + count * (group.crit ? 10 : 6);
-      const y = Math.max(arena.top + 1, baselineY - (group.crit ? 78 : 64) - Math.round(risePx * age / groupLifetime) - count * (group.crit ? 14 : 10));
       const label = `${group.heal ? '+' : '-'}${group.amount}${group.crit ? critPopup.suffix : ''}`;
       const size = group.crit ? critPopup.fontPx : BODY, bold = group.crit ? critPopup.bold : true;
+      const width = this.ui.measureText(label, size, bold);
+      const rise = Math.round(risePx * age / groupLifetime), stack = count * (group.crit ? 12 : 10);
+      let x: number, y: number;
+      if (group.crit) {
+        const body = this.unitBody(state, unit, baselineY, view);
+        const gap = 4, outlinePx = 2;
+        const fallbackH = unit.boss ? view.bossHeight : unit.side === 'hero' ? view.heroHeight : view.enemyHeight;
+        const spriteTop = body.baseline - Math.max(body.above, fallbackH);
+        const barTop = unit.boss ? spriteTop : unitHpBaseY;
+        const clearTop = Math.min(spriteTop, barTop);
+        const yUnclamped = clearTop - size - outlinePx - gap - rise - stack;
+        y = Math.max(arena.top + 1, yUnclamped);
+        const offset = 6 + (yUnclamped < arena.top + 1 ? 10 : 0) + count * 4;
+        x = Math.round(body.x - width / 2 + offset);
+      } else {
+        x = this.position(unit, state) - 10 + count * 6;
+        y = Math.max(arena.top + 1, baselineY - 64 - rise - stack);
+      }
+      x = Math.max(field.x + 2, Math.min(field.x + field.width - Math.ceil(width) - 2, x));
       const color = group.crit
         ? (group.side === 'hero' ? critPopup.enemyColor : critPopup.color)
         : group.heal ? (statusDisplay?.hotNumber ?? palette.green)
@@ -513,8 +530,8 @@ export class Renderer {
       const shake = still ? 0 : Math.round(Math.sin((group.tick + age * 3) * 1.7) * critPopup.shakePx * Math.max(0, 1 - ageMs / Math.max(1, critPopup.shakeMs)));
       ctx.save();
       if (punch > 0) {
-        const halfW = this.ui.measureText(label, size, bold) / 2, halfH = size / 2;
-        ctx.translate(x + halfW, y + halfH); ctx.scale(1 + punch, 1 + punch); ctx.translate(-x - halfW, -y - halfH);
+        const halfW = width / 2, foot = y + size;
+        ctx.translate(x + halfW, foot); ctx.scale(1 + punch, 1 + punch); ctx.translate(-x - halfW, -foot);
       }
       if (shake) ctx.translate(shake, 0);
       const outline: [number, number][] = group.crit
@@ -664,22 +681,24 @@ export class Renderer {
   }
 
 
+  private unitBody(state: GameState, unit: Unit, baselineY: number, view: typeof CONFIG.view): { x: number; baseline: number; above: number; below: number } {
+    const depth = unit.side === 'hero' ? unit.slot * 4 : 0;
+    const baseline = baselineY - depth;
+    const enemyDef = unit.side === 'enemy' ? getPartyEnemyDefinition(unit.sourceId) : undefined;
+    const key = unit.side === 'hero'
+      ? Object.entries(view.heroAssets).find(([id]) => id === unit.sourceId)?.[1]
+      : (enemyDef?.heroSprite ?? (enemyDef ? view.enemyAssets[enemyDef.visualKind] : undefined));
+    const bossScale = unit.boss && enemyDef?.scale ? Math.max(1, Math.round(enemyDef.scale)) : 1;
+    const anim = this.animation(state, unit, key);
+    const extents = key ? this.atlases.visibleExtents(key, anim.name, anim.ageMs, bossScale) : null;
+    if (extents) return { x: this.position(unit, state), baseline, above: extents.above, below: extents.below };
+    const height = unit.boss ? view.bossHeight * (isBossEnemyId(unit.sourceId) ? bossScale : 1) : unit.side === 'hero' ? view.heroHeight : view.enemyHeight;
+    return { x: this.position(unit, state), baseline, above: height, below: 0 };
+  }
+
   private drawCombatVfx(ctx: CanvasRenderingContext2D, state: GameState, baselineY: number, view: typeof CONFIG.view, minY?: number): void {
     const nowTick = this.lanePresentationTime(state);
-    this.combatVfx.draw(ctx, state, nowTick, unit => {
-      const depth = unit.side === 'hero' ? unit.slot * 4 : 0;
-      const baseline = baselineY - depth;
-      const enemyDef = unit.side === 'enemy' ? getPartyEnemyDefinition(unit.sourceId) : undefined;
-      const key = unit.side === 'hero'
-        ? Object.entries(view.heroAssets).find(([id]) => id === unit.sourceId)?.[1]
-        : (enemyDef?.heroSprite ?? (enemyDef ? view.enemyAssets[enemyDef.visualKind] : undefined));
-      const bossScale = unit.boss && enemyDef?.scale ? Math.max(1, Math.round(enemyDef.scale)) : 1;
-      const anim = this.animation(state, unit, key);
-      const extents = key ? this.atlases.visibleExtents(key, anim.name, anim.ageMs, bossScale) : null;
-      if (extents) return { x: this.position(unit, state), baseline, above: extents.above, below: extents.below };
-      const height = unit.boss ? view.bossHeight * (isBossEnemyId(unit.sourceId) ? bossScale : 1) : unit.side === 'hero' ? view.heroHeight : view.enemyHeight;
-      return { x: this.position(unit, state), baseline, above: height, below: 0 };
-    }, minY);
+    this.combatVfx.draw(ctx, state, nowTick, unit => this.unitBody(state, unit, baselineY, view), minY);
   }
 
   private drawLegendaryEffect(ctx: CanvasRenderingContext2D, state: GameState, field: { x: number; width: number }, coreY: number): void {

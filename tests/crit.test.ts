@@ -106,6 +106,19 @@ describe('critable flags', () => {
   });
 });
 
+describe('popup size', () => {
+  it('keeps crit popups modestly larger than body text, including at the punch peak', () => {
+    const popup = CONFIG.combat.crit.popup;
+    const body = CONFIG.ui.font.body.cssPx;
+    expect(popup.fontPx / body).toBeGreaterThanOrEqual(1.2);
+    expect(popup.fontPx / body).toBeLessThanOrEqual(1.4);
+    expect((popup.fontPx * popup.scalePunchStart) / body).toBeLessThanOrEqual(1.45);
+    expect(popup.scalePunchStart).toBeGreaterThan(1);
+    expect(popup.scalePunchStart).toBeLessThanOrEqual(1.16);
+    expect(popup.suffix).toBe('!');
+  });
+});
+
 describe('popup tagging', () => {
   it('keeps crits in a separate bucket from normal hits and stacks two crits in the same window', () => {
     const bucket = 4;

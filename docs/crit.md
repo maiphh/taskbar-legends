@@ -44,12 +44,13 @@ CRIT chance and CRIT damage use the existing "hero + gear" format, e.g. `5% + 4%
 
 ## Popups
 
-Normal hits stay gold, 11px Galmuri11, 0.65s, 32px rise. Crits:
+Normal hits stay gold, 12px Galmuri11, 0.65s, 32px rise. Crits:
 
-- Galmuri11 Bold, 18px, amber `#ffc14a` (incoming crits on heroes use `#ff785a`)
-- `"!"` suffix
+- Galmuri11 Bold, 15px, amber `#ffc14a` (incoming crits on heroes use `#ff785a`) — 1.25× the body size at rest, 1.44× at the punch peak
+- `"!"` suffix and a 2px dark outline
 - 1.5× hold, 1.25× rise, stacked above normal numbers
-- Scale punch 1.35→1.0 over 140ms and a 2px shake for 200ms (disabled under reduced motion)
+- Subtle scale punch 1.15→1.0 over 140ms, growing upward from the glyph foot, and a 2px shake for 200ms (disabled under reduced motion)
+- Anchored just above the target's head / upper body with a slight horizontal offset so the sprite stays visible, including on scale-2 bosses
 - Never coalesced with non-crits
 - A short gold spark (`dungeon-effects` `crit` burst) on the target
 
