@@ -1,0 +1,253 @@
+{
+  "key": "pvfx-hammer-smash",
+  "image": "sprites.png",
+  "imageSize": [
+    672,
+    112
+  ],
+  "cellSize": [
+    84,
+    56
+  ],
+  "anchor": {
+    "x": 44,
+    "y": 44
+  },
+  "loop": false,
+  "blend": "lighter",
+  "frames": [
+    {
+      "name": "pvfx-hammer-smash/000",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 84,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        4,
+        8,
+        32,
+        21
+      ]
+    },
+    {
+      "name": "pvfx-hammer-smash/001",
+      "index": 1,
+      "x": 84,
+      "y": 0,
+      "w": 84,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        3,
+        8,
+        47,
+        50
+      ]
+    },
+    {
+      "name": "pvfx-hammer-smash/002",
+      "index": 2,
+      "x": 168,
+      "y": 0,
+      "w": 84,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        19,
+        10,
+        66,
+        55
+      ]
+    },
+    {
+      "name": "pvfx-hammer-smash/003",
+      "index": 3,
+      "x": 252,
+      "y": 0,
+      "w": 84,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        24,
+        12,
+        70,
+        55
+      ]
+    },
+    {
+      "name": "pvfx-hammer-smash/004",
+      "index": 4,
+      "x": 336,
+      "y": 0,
+      "w": 84,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        20,
+        30,
+        74,
+        53
+      ]
+    },
+    {
+      "name": "pvfx-hammer-smash/005",
+      "index": 5,
+      "x": 420,
+      "y": 0,
+      "w": 84,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        17,
+        28,
+        77,
+        52
+      ]
+    },
+    {
+      "name": "pvfx-hammer-smash/006",
+      "index": 6,
+      "x": 504,
+      "y": 0,
+      "w": 84,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        13,
+        26,
+        81,
+        53
+      ]
+    },
+    {
+      "name": "pvfx-hammer-smash/007",
+      "index": 7,
+      "x": 588,
+      "y": 0,
+      "w": 84,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        11,
+        25,
+        83,
+        53
+      ]
+    },
+    {
+      "name": "pvfx-hammer-smash/008",
+      "index": 8,
+      "x": 0,
+      "y": 56,
+      "w": 84,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        10,
+        26,
+        84,
+        48
+      ]
+    },
+    {
+      "name": "pvfx-hammer-smash/009",
+      "index": 9,
+      "x": 84,
+      "y": 56,
+      "w": 84,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        12,
+        27,
+        82,
+        47
+      ]
+    },
+    {
+      "name": "pvfx-hammer-smash/010",
+      "index": 10,
+      "x": 168,
+      "y": 56,
+      "w": 84,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        11,
+        27,
+        83,
+        46
+      ]
+    },
+    {
+      "name": "pvfx-hammer-smash/011",
+      "index": 11,
+      "x": 252,
+      "y": 56,
+      "w": 84,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        21,
+        40,
+        77,
+        46
+      ]
+    },
+    {
+      "name": "pvfx-hammer-smash/012",
+      "index": 12,
+      "x": 336,
+      "y": 56,
+      "w": 84,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        20,
+        41,
+        73,
+        46
+      ]
+    },
+    {
+      "name": "pvfx-hammer-smash/013",
+      "index": 13,
+      "x": 420,
+      "y": 56,
+      "w": 84,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        29,
+        41,
+        74,
+        46
+      ]
+    },
+    {
+      "name": "pvfx-hammer-smash/014",
+      "index": 14,
+      "x": 504,
+      "y": 56,
+      "w": 84,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": null
+    }
+  ],
+  "durationMs": 900,
+  "meta": {
+    "sourcePack": "pvfx-foundry",
+    "sourceId": "melee/hammer-smash",
+    "source": "PVFX Foundry 1.2.0 lit/grid melee/hammer-smash",
+    "licence": "CC0-1.0",
+    "tier": "lit",
+    "nativeFrameMs": 60,
+    "pivot": [
+      44,
+      44
+    ]
+  }
+}

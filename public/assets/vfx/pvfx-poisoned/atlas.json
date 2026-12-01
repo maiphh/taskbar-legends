@@ -1,0 +1,303 @@
+{
+  "key": "pvfx-poisoned",
+  "image": "sprites.png",
+  "imageSize": [
+    512,
+    240
+  ],
+  "cellSize": [
+    64,
+    80
+  ],
+  "anchor": {
+    "x": 32,
+    "y": 72
+  },
+  "loop": true,
+  "blend": "source-over",
+  "frames": [
+    {
+      "name": "pvfx-poisoned/000",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        27,
+        57,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-poisoned/001",
+      "index": 1,
+      "x": 64,
+      "y": 0,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        25,
+        57,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-poisoned/002",
+      "index": 2,
+      "x": 128,
+      "y": 0,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        23,
+        56,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-poisoned/003",
+      "index": 3,
+      "x": 192,
+      "y": 0,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        21,
+        56,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-poisoned/004",
+      "index": 4,
+      "x": 256,
+      "y": 0,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        19,
+        56,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-poisoned/005",
+      "index": 5,
+      "x": 320,
+      "y": 0,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        25,
+        56,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-poisoned/006",
+      "index": 6,
+      "x": 384,
+      "y": 0,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        24,
+        56,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-poisoned/007",
+      "index": 7,
+      "x": 448,
+      "y": 0,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        31,
+        56,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-poisoned/008",
+      "index": 8,
+      "x": 0,
+      "y": 80,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        29,
+        56,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-poisoned/009",
+      "index": 9,
+      "x": 64,
+      "y": 80,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        3,
+        27,
+        56,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-poisoned/010",
+      "index": 10,
+      "x": 128,
+      "y": 80,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        6,
+        25,
+        57,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-poisoned/011",
+      "index": 11,
+      "x": 192,
+      "y": 80,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        6,
+        23,
+        57,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-poisoned/012",
+      "index": 12,
+      "x": 256,
+      "y": 80,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        6,
+        21,
+        57,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-poisoned/013",
+      "index": 13,
+      "x": 320,
+      "y": 80,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        2,
+        19,
+        56,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-poisoned/014",
+      "index": 14,
+      "x": 384,
+      "y": 80,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        2,
+        26,
+        56,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-poisoned/015",
+      "index": 15,
+      "x": 448,
+      "y": 80,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        2,
+        23,
+        57,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-poisoned/016",
+      "index": 16,
+      "x": 0,
+      "y": 160,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        2,
+        20,
+        57,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-poisoned/017",
+      "index": 17,
+      "x": 64,
+      "y": 160,
+      "w": 64,
+      "h": 80,
+      "durationMs": 80,
+      "contentBounds": [
+        2,
+        29,
+        57,
+        79
+      ]
+    }
+  ],
+  "durationMs": 1440,
+  "meta": {
+    "sourcePack": "pvfx-foundry",
+    "sourceId": "status/poisoned",
+    "source": "PVFX Foundry 1.2.0 lit/grid status/poisoned",
+    "licence": "CC0-1.0",
+    "tier": "lit",
+    "nativeFrameMs": 80,
+    "pivot": [
+      32,
+      72
+    ]
+  }
+}

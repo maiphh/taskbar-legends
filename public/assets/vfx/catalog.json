@@ -1,0 +1,360 @@
+{
+  "pack": "pvfx-foundry",
+  "version": "1.2.0",
+  "tier": "lit",
+  "licence": "CC0-1.0",
+  "sheets": [
+    {
+      "key": "pvfx-magic-hit",
+      "sourceId": "impacts/magic-hit",
+      "frames": 14,
+      "frameMs": 60,
+      "loop": false,
+      "size": [
+        48,
+        48
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-crit-hit",
+      "sourceId": "impacts/crit-hit",
+      "frames": 11,
+      "frameMs": 70,
+      "loop": false,
+      "size": [
+        96,
+        80
+      ],
+      "pivot": [
+        48,
+        40
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-rock-shatter",
+      "sourceId": "impacts/rock-shatter",
+      "frames": 18,
+      "frameMs": 60,
+      "loop": false,
+      "size": [
+        64,
+        56
+      ],
+      "pivot": [
+        30,
+        44
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-sword-combo",
+      "sourceId": "melee/sword-combo",
+      "frames": 14,
+      "frameMs": 70,
+      "loop": false,
+      "size": [
+        104,
+        64
+      ],
+      "pivot": [
+        52,
+        30
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-greatsword-sweep",
+      "sourceId": "melee/greatsword-sweep",
+      "frames": 15,
+      "frameMs": 70,
+      "loop": false,
+      "size": [
+        104,
+        64
+      ],
+      "pivot": [
+        52,
+        34
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-spin-slash",
+      "sourceId": "melee/spin-slash",
+      "frames": 14,
+      "frameMs": 60,
+      "loop": false,
+      "size": [
+        120,
+        72
+      ],
+      "pivot": [
+        60,
+        34
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-hammer-smash",
+      "sourceId": "melee/hammer-smash",
+      "frames": 15,
+      "frameMs": 60,
+      "loop": false,
+      "size": [
+        84,
+        56
+      ],
+      "pivot": [
+        44,
+        44
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-arrow-impact",
+      "sourceId": "projectiles/arrow-impact",
+      "frames": 17,
+      "frameMs": 60,
+      "loop": false,
+      "size": [
+        64,
+        32
+      ],
+      "pivot": [
+        50,
+        17
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-fireball-impact",
+      "sourceId": "fire/fireball-impact",
+      "frames": 15,
+      "frameMs": 70,
+      "loop": false,
+      "size": [
+        96,
+        64
+      ],
+      "pivot": [
+        72,
+        38
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-holy-heal",
+      "sourceId": "holy/holy-heal",
+      "frames": 21,
+      "frameMs": 80,
+      "loop": false,
+      "size": [
+        64,
+        96
+      ],
+      "pivot": [
+        32,
+        86
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-holy-nova",
+      "sourceId": "holy/holy-nova",
+      "frames": 25,
+      "frameMs": 70,
+      "loop": false,
+      "size": [
+        128,
+        108
+      ],
+      "pivot": [
+        64,
+        48
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-shield-bubble",
+      "sourceId": "holy/shield-bubble",
+      "frames": 16,
+      "frameMs": 75,
+      "loop": true,
+      "size": [
+        72,
+        88
+      ],
+      "pivot": [
+        36,
+        84
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-regen-aura",
+      "sourceId": "holy/regen-aura",
+      "frames": 16,
+      "frameMs": 80,
+      "loop": true,
+      "size": [
+        48,
+        64
+      ],
+      "pivot": [
+        24,
+        57
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-hex-sigil",
+      "sourceId": "shadow/hex-sigil",
+      "frames": 22,
+      "frameMs": 70,
+      "loop": false,
+      "size": [
+        64,
+        66
+      ],
+      "pivot": [
+        32,
+        36
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-doom-mark",
+      "sourceId": "shadow/doom-mark",
+      "frames": 20,
+      "frameMs": 80,
+      "loop": true,
+      "size": [
+        44,
+        67
+      ],
+      "pivot": [
+        22,
+        24
+      ],
+      "blend": "source-over"
+    },
+    {
+      "key": "pvfx-stun-stars",
+      "sourceId": "status/stun-stars",
+      "frames": 16,
+      "frameMs": 75,
+      "loop": true,
+      "size": [
+        48,
+        32
+      ],
+      "pivot": [
+        24,
+        16
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-slowed",
+      "sourceId": "status/slowed",
+      "frames": 16,
+      "frameMs": 80,
+      "loop": true,
+      "size": [
+        48,
+        56
+      ],
+      "pivot": [
+        24,
+        50
+      ],
+      "blend": "source-over"
+    },
+    {
+      "key": "pvfx-poisoned",
+      "sourceId": "status/poisoned",
+      "frames": 18,
+      "frameMs": 80,
+      "loop": true,
+      "size": [
+        64,
+        80
+      ],
+      "pivot": [
+        32,
+        72
+      ],
+      "blend": "source-over"
+    },
+    {
+      "key": "pvfx-power-up-aura",
+      "sourceId": "status/power-up-aura",
+      "frames": 14,
+      "frameMs": 70,
+      "loop": true,
+      "size": [
+        56,
+        56
+      ],
+      "pivot": [
+        28,
+        50
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-blessed",
+      "sourceId": "status/blessed",
+      "frames": 16,
+      "frameMs": 80,
+      "loop": true,
+      "size": [
+        48,
+        64
+      ],
+      "pivot": [
+        24,
+        58
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-buff-arrow",
+      "sourceId": "ui/buff-arrow",
+      "frames": 13,
+      "frameMs": 60,
+      "loop": false,
+      "size": [
+        40,
+        48
+      ],
+      "pivot": [
+        20,
+        42
+      ],
+      "blend": "lighter"
+    },
+    {
+      "key": "pvfx-debuff-arrow",
+      "sourceId": "ui/debuff-arrow",
+      "frames": 13,
+      "frameMs": 80,
+      "loop": false,
+      "size": [
+        44,
+        60
+      ],
+      "pivot": [
+        22,
+        47
+      ],
+      "blend": "lighter"
+    }
+  ]
+}

@@ -1,0 +1,298 @@
+{
+  "key": "pvfx-rock-shatter",
+  "image": "sprites.png",
+  "imageSize": [
+    512,
+    168
+  ],
+  "cellSize": [
+    64,
+    56
+  ],
+  "anchor": {
+    "x": 30,
+    "y": 44
+  },
+  "loop": false,
+  "blend": "lighter",
+  "frames": [
+    {
+      "name": "pvfx-rock-shatter/000",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        12,
+        21,
+        40,
+        44
+      ]
+    },
+    {
+      "name": "pvfx-rock-shatter/001",
+      "index": 1,
+      "x": 64,
+      "y": 0,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        16,
+        24,
+        41,
+        44
+      ]
+    },
+    {
+      "name": "pvfx-rock-shatter/002",
+      "index": 2,
+      "x": 128,
+      "y": 0,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        6,
+        12,
+        57,
+        54
+      ]
+    },
+    {
+      "name": "pvfx-rock-shatter/003",
+      "index": 3,
+      "x": 192,
+      "y": 0,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        8,
+        21,
+        51,
+        53
+      ]
+    },
+    {
+      "name": "pvfx-rock-shatter/004",
+      "index": 4,
+      "x": 256,
+      "y": 0,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        6,
+        17,
+        54,
+        52
+      ]
+    },
+    {
+      "name": "pvfx-rock-shatter/005",
+      "index": 5,
+      "x": 320,
+      "y": 0,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        5,
+        14,
+        55,
+        49
+      ]
+    },
+    {
+      "name": "pvfx-rock-shatter/006",
+      "index": 6,
+      "x": 384,
+      "y": 0,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        3,
+        13,
+        57,
+        48
+      ]
+    },
+    {
+      "name": "pvfx-rock-shatter/007",
+      "index": 7,
+      "x": 448,
+      "y": 0,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        2,
+        14,
+        58,
+        48
+      ]
+    },
+    {
+      "name": "pvfx-rock-shatter/008",
+      "index": 8,
+      "x": 0,
+      "y": 56,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        1,
+        18,
+        60,
+        48
+      ]
+    },
+    {
+      "name": "pvfx-rock-shatter/009",
+      "index": 9,
+      "x": 64,
+      "y": 56,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        1,
+        23,
+        62,
+        49
+      ]
+    },
+    {
+      "name": "pvfx-rock-shatter/010",
+      "index": 10,
+      "x": 128,
+      "y": 56,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        1,
+        31,
+        63,
+        49
+      ]
+    },
+    {
+      "name": "pvfx-rock-shatter/011",
+      "index": 11,
+      "x": 192,
+      "y": 56,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        2,
+        38,
+        63,
+        50
+      ]
+    },
+    {
+      "name": "pvfx-rock-shatter/012",
+      "index": 12,
+      "x": 256,
+      "y": 56,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        2,
+        39,
+        60,
+        50
+      ]
+    },
+    {
+      "name": "pvfx-rock-shatter/013",
+      "index": 13,
+      "x": 320,
+      "y": 56,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        14,
+        40,
+        60,
+        50
+      ]
+    },
+    {
+      "name": "pvfx-rock-shatter/014",
+      "index": 14,
+      "x": 384,
+      "y": 56,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        14,
+        40,
+        57,
+        50
+      ]
+    },
+    {
+      "name": "pvfx-rock-shatter/015",
+      "index": 15,
+      "x": 448,
+      "y": 56,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        14,
+        44,
+        57,
+        50
+      ]
+    },
+    {
+      "name": "pvfx-rock-shatter/016",
+      "index": 16,
+      "x": 0,
+      "y": 112,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": [
+        19,
+        45,
+        36,
+        49
+      ]
+    },
+    {
+      "name": "pvfx-rock-shatter/017",
+      "index": 17,
+      "x": 64,
+      "y": 112,
+      "w": 64,
+      "h": 56,
+      "durationMs": 60,
+      "contentBounds": null
+    }
+  ],
+  "durationMs": 1080,
+  "meta": {
+    "sourcePack": "pvfx-foundry",
+    "sourceId": "impacts/rock-shatter",
+    "source": "PVFX Foundry 1.2.0 lit/grid impacts/rock-shatter",
+    "licence": "CC0-1.0",
+    "tier": "lit",
+    "nativeFrameMs": 60,
+    "pivot": [
+      30,
+      44
+    ]
+  }
+}

@@ -1,0 +1,223 @@
+{
+  "key": "pvfx-spin-slash",
+  "image": "sprites.png",
+  "imageSize": [
+    960,
+    144
+  ],
+  "cellSize": [
+    120,
+    72
+  ],
+  "anchor": {
+    "x": 60,
+    "y": 34
+  },
+  "loop": false,
+  "blend": "lighter",
+  "frames": [
+    {
+      "name": "pvfx-spin-slash/000",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 120,
+      "h": 72,
+      "durationMs": 60,
+      "contentBounds": [
+        22,
+        32,
+        33,
+        46
+      ]
+    },
+    {
+      "name": "pvfx-spin-slash/001",
+      "index": 1,
+      "x": 120,
+      "y": 0,
+      "w": 120,
+      "h": 72,
+      "durationMs": 60,
+      "contentBounds": [
+        22,
+        17,
+        94,
+        33
+      ]
+    },
+    {
+      "name": "pvfx-spin-slash/002",
+      "index": 2,
+      "x": 240,
+      "y": 0,
+      "w": 120,
+      "h": 72,
+      "durationMs": 60,
+      "contentBounds": [
+        22,
+        17,
+        99,
+        55
+      ]
+    },
+    {
+      "name": "pvfx-spin-slash/003",
+      "index": 3,
+      "x": 360,
+      "y": 0,
+      "w": 120,
+      "h": 72,
+      "durationMs": 60,
+      "contentBounds": [
+        30,
+        17,
+        99,
+        52
+      ]
+    },
+    {
+      "name": "pvfx-spin-slash/004",
+      "index": 4,
+      "x": 480,
+      "y": 0,
+      "w": 120,
+      "h": 72,
+      "durationMs": 60,
+      "contentBounds": [
+        24,
+        21,
+        100,
+        54
+      ]
+    },
+    {
+      "name": "pvfx-spin-slash/005",
+      "index": 5,
+      "x": 600,
+      "y": 0,
+      "w": 120,
+      "h": 72,
+      "durationMs": 60,
+      "contentBounds": [
+        22,
+        22,
+        101,
+        57
+      ]
+    },
+    {
+      "name": "pvfx-spin-slash/006",
+      "index": 6,
+      "x": 720,
+      "y": 0,
+      "w": 120,
+      "h": 72,
+      "durationMs": 60,
+      "contentBounds": [
+        43,
+        23,
+        101,
+        59
+      ]
+    },
+    {
+      "name": "pvfx-spin-slash/007",
+      "index": 7,
+      "x": 840,
+      "y": 0,
+      "w": 120,
+      "h": 72,
+      "durationMs": 60,
+      "contentBounds": [
+        62,
+        24,
+        101,
+        60
+      ]
+    },
+    {
+      "name": "pvfx-spin-slash/008",
+      "index": 8,
+      "x": 0,
+      "y": 72,
+      "w": 120,
+      "h": 72,
+      "durationMs": 60,
+      "contentBounds": [
+        87,
+        53,
+        102,
+        56
+      ]
+    },
+    {
+      "name": "pvfx-spin-slash/009",
+      "index": 9,
+      "x": 120,
+      "y": 72,
+      "w": 120,
+      "h": 72,
+      "durationMs": 60,
+      "contentBounds": [
+        101,
+        56,
+        102,
+        57
+      ]
+    },
+    {
+      "name": "pvfx-spin-slash/010",
+      "index": 10,
+      "x": 240,
+      "y": 72,
+      "w": 120,
+      "h": 72,
+      "durationMs": 60,
+      "contentBounds": null
+    },
+    {
+      "name": "pvfx-spin-slash/011",
+      "index": 11,
+      "x": 360,
+      "y": 72,
+      "w": 120,
+      "h": 72,
+      "durationMs": 60,
+      "contentBounds": null
+    },
+    {
+      "name": "pvfx-spin-slash/012",
+      "index": 12,
+      "x": 480,
+      "y": 72,
+      "w": 120,
+      "h": 72,
+      "durationMs": 60,
+      "contentBounds": null
+    },
+    {
+      "name": "pvfx-spin-slash/013",
+      "index": 13,
+      "x": 600,
+      "y": 72,
+      "w": 120,
+      "h": 72,
+      "durationMs": 60,
+      "contentBounds": null
+    }
+  ],
+  "durationMs": 840,
+  "meta": {
+    "sourcePack": "pvfx-foundry",
+    "sourceId": "melee/spin-slash",
+    "source": "PVFX Foundry 1.2.0 lit/grid melee/spin-slash",
+    "licence": "CC0-1.0",
+    "tier": "lit",
+    "nativeFrameMs": 60,
+    "pivot": [
+      60,
+      34
+    ]
+  }
+}

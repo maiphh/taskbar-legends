@@ -1,0 +1,333 @@
+{
+  "key": "pvfx-doom-mark",
+  "image": "sprites.png",
+  "imageSize": [
+    352,
+    201
+  ],
+  "cellSize": [
+    44,
+    67
+  ],
+  "anchor": {
+    "x": 22,
+    "y": 24
+  },
+  "loop": true,
+  "blend": "source-over",
+  "frames": [
+    {
+      "name": "pvfx-doom-mark/000",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        9,
+        9,
+        34,
+        44
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/001",
+      "index": 1,
+      "x": 44,
+      "y": 0,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        10,
+        34,
+        48
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/002",
+      "index": 2,
+      "x": 88,
+      "y": 0,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        10,
+        34,
+        52
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/003",
+      "index": 3,
+      "x": 132,
+      "y": 0,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        11,
+        34,
+        55
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/004",
+      "index": 4,
+      "x": 176,
+      "y": 0,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        9,
+        11,
+        34,
+        57
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/005",
+      "index": 5,
+      "x": 220,
+      "y": 0,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        10,
+        9,
+        34,
+        59
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/006",
+      "index": 6,
+      "x": 264,
+      "y": 0,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        9,
+        8,
+        34,
+        42
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/007",
+      "index": 7,
+      "x": 308,
+      "y": 0,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        6,
+        7,
+        35,
+        44
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/008",
+      "index": 8,
+      "x": 0,
+      "y": 67,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        10,
+        10,
+        35,
+        45
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/009",
+      "index": 9,
+      "x": 44,
+      "y": 67,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        10,
+        10,
+        35,
+        47
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/010",
+      "index": 10,
+      "x": 88,
+      "y": 67,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        10,
+        9,
+        34,
+        49
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/011",
+      "index": 11,
+      "x": 132,
+      "y": 67,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        9,
+        7,
+        35,
+        53
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/012",
+      "index": 12,
+      "x": 176,
+      "y": 67,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        6,
+        7,
+        37,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/013",
+      "index": 13,
+      "x": 220,
+      "y": 67,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        3,
+        3,
+        40,
+        61
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/014",
+      "index": 14,
+      "x": 264,
+      "y": 67,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        0,
+        0,
+        43,
+        63
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/015",
+      "index": 15,
+      "x": 308,
+      "y": 67,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        10,
+        7,
+        36,
+        65
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/016",
+      "index": 16,
+      "x": 0,
+      "y": 134,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        10,
+        7,
+        35,
+        51
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/017",
+      "index": 17,
+      "x": 44,
+      "y": 134,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        11,
+        7,
+        34,
+        54
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/018",
+      "index": 18,
+      "x": 88,
+      "y": 134,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        11,
+        8,
+        35,
+        56
+      ]
+    },
+    {
+      "name": "pvfx-doom-mark/019",
+      "index": 19,
+      "x": 132,
+      "y": 134,
+      "w": 44,
+      "h": 67,
+      "durationMs": 80,
+      "contentBounds": [
+        11,
+        8,
+        38,
+        58
+      ]
+    }
+  ],
+  "durationMs": 1600,
+  "meta": {
+    "sourcePack": "pvfx-foundry",
+    "sourceId": "shadow/doom-mark",
+    "source": "PVFX Foundry 1.2.0 lit/grid shadow/doom-mark",
+    "licence": "CC0-1.0",
+    "tier": "lit",
+    "nativeFrameMs": 80,
+    "pivot": [
+      22,
+      24
+    ]
+  }
+}

@@ -1,0 +1,273 @@
+{
+  "key": "pvfx-shield-bubble",
+  "image": "sprites.png",
+  "imageSize": [
+    576,
+    176
+  ],
+  "cellSize": [
+    72,
+    88
+  ],
+  "anchor": {
+    "x": 36,
+    "y": 84
+  },
+  "loop": true,
+  "blend": "lighter",
+  "frames": [
+    {
+      "name": "pvfx-shield-bubble/000",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 72,
+      "h": 88,
+      "durationMs": 75,
+      "contentBounds": [
+        3,
+        4,
+        71,
+        84
+      ]
+    },
+    {
+      "name": "pvfx-shield-bubble/001",
+      "index": 1,
+      "x": 72,
+      "y": 0,
+      "w": 72,
+      "h": 88,
+      "durationMs": 75,
+      "contentBounds": [
+        3,
+        4,
+        70,
+        84
+      ]
+    },
+    {
+      "name": "pvfx-shield-bubble/002",
+      "index": 2,
+      "x": 144,
+      "y": 0,
+      "w": 72,
+      "h": 88,
+      "durationMs": 75,
+      "contentBounds": [
+        3,
+        2,
+        69,
+        84
+      ]
+    },
+    {
+      "name": "pvfx-shield-bubble/003",
+      "index": 3,
+      "x": 216,
+      "y": 0,
+      "w": 72,
+      "h": 88,
+      "durationMs": 75,
+      "contentBounds": [
+        3,
+        4,
+        69,
+        85
+      ]
+    },
+    {
+      "name": "pvfx-shield-bubble/004",
+      "index": 4,
+      "x": 288,
+      "y": 0,
+      "w": 72,
+      "h": 88,
+      "durationMs": 75,
+      "contentBounds": [
+        3,
+        4,
+        70,
+        84
+      ]
+    },
+    {
+      "name": "pvfx-shield-bubble/005",
+      "index": 5,
+      "x": 360,
+      "y": 0,
+      "w": 72,
+      "h": 88,
+      "durationMs": 75,
+      "contentBounds": [
+        3,
+        4,
+        70,
+        84
+      ]
+    },
+    {
+      "name": "pvfx-shield-bubble/006",
+      "index": 6,
+      "x": 432,
+      "y": 0,
+      "w": 72,
+      "h": 88,
+      "durationMs": 75,
+      "contentBounds": [
+        3,
+        4,
+        70,
+        84
+      ]
+    },
+    {
+      "name": "pvfx-shield-bubble/007",
+      "index": 7,
+      "x": 504,
+      "y": 0,
+      "w": 72,
+      "h": 88,
+      "durationMs": 75,
+      "contentBounds": [
+        2,
+        4,
+        69,
+        84
+      ]
+    },
+    {
+      "name": "pvfx-shield-bubble/008",
+      "index": 8,
+      "x": 0,
+      "y": 88,
+      "w": 72,
+      "h": 88,
+      "durationMs": 75,
+      "contentBounds": [
+        1,
+        4,
+        69,
+        84
+      ]
+    },
+    {
+      "name": "pvfx-shield-bubble/009",
+      "index": 9,
+      "x": 72,
+      "y": 88,
+      "w": 72,
+      "h": 88,
+      "durationMs": 75,
+      "contentBounds": [
+        3,
+        4,
+        69,
+        84
+      ]
+    },
+    {
+      "name": "pvfx-shield-bubble/010",
+      "index": 10,
+      "x": 144,
+      "y": 88,
+      "w": 72,
+      "h": 88,
+      "durationMs": 75,
+      "contentBounds": [
+        3,
+        2,
+        69,
+        84
+      ]
+    },
+    {
+      "name": "pvfx-shield-bubble/011",
+      "index": 11,
+      "x": 216,
+      "y": 88,
+      "w": 72,
+      "h": 88,
+      "durationMs": 75,
+      "contentBounds": [
+        3,
+        4,
+        69,
+        84
+      ]
+    },
+    {
+      "name": "pvfx-shield-bubble/012",
+      "index": 12,
+      "x": 288,
+      "y": 88,
+      "w": 72,
+      "h": 88,
+      "durationMs": 75,
+      "contentBounds": [
+        2,
+        4,
+        69,
+        84
+      ]
+    },
+    {
+      "name": "pvfx-shield-bubble/013",
+      "index": 13,
+      "x": 360,
+      "y": 88,
+      "w": 72,
+      "h": 88,
+      "durationMs": 75,
+      "contentBounds": [
+        3,
+        4,
+        69,
+        84
+      ]
+    },
+    {
+      "name": "pvfx-shield-bubble/014",
+      "index": 14,
+      "x": 432,
+      "y": 88,
+      "w": 72,
+      "h": 88,
+      "durationMs": 75,
+      "contentBounds": [
+        2,
+        4,
+        69,
+        84
+      ]
+    },
+    {
+      "name": "pvfx-shield-bubble/015",
+      "index": 15,
+      "x": 504,
+      "y": 88,
+      "w": 72,
+      "h": 88,
+      "durationMs": 75,
+      "contentBounds": [
+        2,
+        4,
+        69,
+        84
+      ]
+    }
+  ],
+  "durationMs": 1200,
+  "meta": {
+    "sourcePack": "pvfx-foundry",
+    "sourceId": "holy/shield-bubble",
+    "source": "PVFX Foundry 1.2.0 lit/grid holy/shield-bubble",
+    "licence": "CC0-1.0",
+    "tier": "lit",
+    "nativeFrameMs": 75,
+    "pivot": [
+      36,
+      84
+    ]
+  }
+}

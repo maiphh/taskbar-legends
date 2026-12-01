@@ -1,0 +1,243 @@
+{
+  "key": "pvfx-power-up-aura",
+  "image": "sprites.png",
+  "imageSize": [
+    448,
+    112
+  ],
+  "cellSize": [
+    56,
+    56
+  ],
+  "anchor": {
+    "x": 28,
+    "y": 50
+  },
+  "loop": true,
+  "blend": "lighter",
+  "frames": [
+    {
+      "name": "pvfx-power-up-aura/000",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 56,
+      "h": 56,
+      "durationMs": 70,
+      "contentBounds": [
+        8,
+        12,
+        48,
+        56
+      ]
+    },
+    {
+      "name": "pvfx-power-up-aura/001",
+      "index": 1,
+      "x": 56,
+      "y": 0,
+      "w": 56,
+      "h": 56,
+      "durationMs": 70,
+      "contentBounds": [
+        8,
+        10,
+        48,
+        56
+      ]
+    },
+    {
+      "name": "pvfx-power-up-aura/002",
+      "index": 2,
+      "x": 112,
+      "y": 0,
+      "w": 56,
+      "h": 56,
+      "durationMs": 70,
+      "contentBounds": [
+        8,
+        5,
+        48,
+        56
+      ]
+    },
+    {
+      "name": "pvfx-power-up-aura/003",
+      "index": 3,
+      "x": 168,
+      "y": 0,
+      "w": 56,
+      "h": 56,
+      "durationMs": 70,
+      "contentBounds": [
+        8,
+        2,
+        48,
+        56
+      ]
+    },
+    {
+      "name": "pvfx-power-up-aura/004",
+      "index": 4,
+      "x": 224,
+      "y": 0,
+      "w": 56,
+      "h": 56,
+      "durationMs": 70,
+      "contentBounds": [
+        4,
+        0,
+        52,
+        56
+      ]
+    },
+    {
+      "name": "pvfx-power-up-aura/005",
+      "index": 5,
+      "x": 280,
+      "y": 0,
+      "w": 56,
+      "h": 56,
+      "durationMs": 70,
+      "contentBounds": [
+        3,
+        8,
+        54,
+        56
+      ]
+    },
+    {
+      "name": "pvfx-power-up-aura/006",
+      "index": 6,
+      "x": 336,
+      "y": 0,
+      "w": 56,
+      "h": 56,
+      "durationMs": 70,
+      "contentBounds": [
+        4,
+        5,
+        53,
+        56
+      ]
+    },
+    {
+      "name": "pvfx-power-up-aura/007",
+      "index": 7,
+      "x": 392,
+      "y": 0,
+      "w": 56,
+      "h": 56,
+      "durationMs": 70,
+      "contentBounds": [
+        7,
+        5,
+        50,
+        56
+      ]
+    },
+    {
+      "name": "pvfx-power-up-aura/008",
+      "index": 8,
+      "x": 0,
+      "y": 56,
+      "w": 56,
+      "h": 56,
+      "durationMs": 70,
+      "contentBounds": [
+        6,
+        3,
+        48,
+        56
+      ]
+    },
+    {
+      "name": "pvfx-power-up-aura/009",
+      "index": 9,
+      "x": 56,
+      "y": 56,
+      "w": 56,
+      "h": 56,
+      "durationMs": 70,
+      "contentBounds": [
+        7,
+        3,
+        48,
+        56
+      ]
+    },
+    {
+      "name": "pvfx-power-up-aura/010",
+      "index": 10,
+      "x": 112,
+      "y": 56,
+      "w": 56,
+      "h": 56,
+      "durationMs": 70,
+      "contentBounds": [
+        8,
+        4,
+        48,
+        56
+      ]
+    },
+    {
+      "name": "pvfx-power-up-aura/011",
+      "index": 11,
+      "x": 168,
+      "y": 56,
+      "w": 56,
+      "h": 56,
+      "durationMs": 70,
+      "contentBounds": [
+        8,
+        3,
+        48,
+        56
+      ]
+    },
+    {
+      "name": "pvfx-power-up-aura/012",
+      "index": 12,
+      "x": 224,
+      "y": 56,
+      "w": 56,
+      "h": 56,
+      "durationMs": 70,
+      "contentBounds": [
+        8,
+        1,
+        48,
+        56
+      ]
+    },
+    {
+      "name": "pvfx-power-up-aura/013",
+      "index": 13,
+      "x": 280,
+      "y": 56,
+      "w": 56,
+      "h": 56,
+      "durationMs": 70,
+      "contentBounds": [
+        8,
+        1,
+        48,
+        56
+      ]
+    }
+  ],
+  "durationMs": 980,
+  "meta": {
+    "sourcePack": "pvfx-foundry",
+    "sourceId": "status/power-up-aura",
+    "source": "PVFX Foundry 1.2.0 lit/grid status/power-up-aura",
+    "licence": "CC0-1.0",
+    "tier": "lit",
+    "nativeFrameMs": 70,
+    "pivot": [
+      28,
+      50
+    ]
+  }
+}

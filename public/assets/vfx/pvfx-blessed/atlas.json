@@ -1,0 +1,273 @@
+{
+  "key": "pvfx-blessed",
+  "image": "sprites.png",
+  "imageSize": [
+    384,
+    128
+  ],
+  "cellSize": [
+    48,
+    64
+  ],
+  "anchor": {
+    "x": 24,
+    "y": 58
+  },
+  "loop": true,
+  "blend": "lighter",
+  "frames": [
+    {
+      "name": "pvfx-blessed/000",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        3,
+        39,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-blessed/001",
+      "index": 1,
+      "x": 48,
+      "y": 0,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        7,
+        3,
+        39,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-blessed/002",
+      "index": 2,
+      "x": 96,
+      "y": 0,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        7,
+        4,
+        39,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-blessed/003",
+      "index": 3,
+      "x": 144,
+      "y": 0,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        7,
+        4,
+        39,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-blessed/004",
+      "index": 4,
+      "x": 192,
+      "y": 0,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        7,
+        4,
+        38,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-blessed/005",
+      "index": 5,
+      "x": 240,
+      "y": 0,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        7,
+        4,
+        38,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-blessed/006",
+      "index": 6,
+      "x": 288,
+      "y": 0,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        9,
+        4,
+        39,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-blessed/007",
+      "index": 7,
+      "x": 336,
+      "y": 0,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        8,
+        3,
+        39,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-blessed/008",
+      "index": 8,
+      "x": 0,
+      "y": 64,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        9,
+        3,
+        40,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-blessed/009",
+      "index": 9,
+      "x": 48,
+      "y": 64,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        9,
+        3,
+        40,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-blessed/010",
+      "index": 10,
+      "x": 96,
+      "y": 64,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        9,
+        3,
+        41,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-blessed/011",
+      "index": 11,
+      "x": 144,
+      "y": 64,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        9,
+        3,
+        41,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-blessed/012",
+      "index": 12,
+      "x": 192,
+      "y": 64,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        9,
+        3,
+        39,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-blessed/013",
+      "index": 13,
+      "x": 240,
+      "y": 64,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        10,
+        3,
+        39,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-blessed/014",
+      "index": 14,
+      "x": 288,
+      "y": 64,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        9,
+        3,
+        40,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-blessed/015",
+      "index": 15,
+      "x": 336,
+      "y": 64,
+      "w": 48,
+      "h": 64,
+      "durationMs": 80,
+      "contentBounds": [
+        9,
+        3,
+        39,
+        58
+      ]
+    }
+  ],
+  "durationMs": 1280,
+  "meta": {
+    "sourcePack": "pvfx-foundry",
+    "sourceId": "status/blessed",
+    "source": "PVFX Foundry 1.2.0 lit/grid status/blessed",
+    "licence": "CC0-1.0",
+    "tier": "lit",
+    "nativeFrameMs": 80,
+    "pivot": [
+      24,
+      58
+    ]
+  }
+}

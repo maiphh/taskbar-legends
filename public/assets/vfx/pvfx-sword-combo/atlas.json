@@ -1,0 +1,238 @@
+{
+  "key": "pvfx-sword-combo",
+  "image": "sprites.png",
+  "imageSize": [
+    832,
+    128
+  ],
+  "cellSize": [
+    104,
+    64
+  ],
+  "anchor": {
+    "x": 52,
+    "y": 30
+  },
+  "loop": false,
+  "blend": "lighter",
+  "frames": [
+    {
+      "name": "pvfx-sword-combo/000",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 104,
+      "h": 64,
+      "durationMs": 70,
+      "contentBounds": [
+        18,
+        13,
+        30,
+        24
+      ]
+    },
+    {
+      "name": "pvfx-sword-combo/001",
+      "index": 1,
+      "x": 104,
+      "y": 0,
+      "w": 104,
+      "h": 64,
+      "durationMs": 70,
+      "contentBounds": [
+        19,
+        9,
+        60,
+        39
+      ]
+    },
+    {
+      "name": "pvfx-sword-combo/002",
+      "index": 2,
+      "x": 208,
+      "y": 0,
+      "w": 104,
+      "h": 64,
+      "durationMs": 70,
+      "contentBounds": [
+        17,
+        8,
+        55,
+        37
+      ]
+    },
+    {
+      "name": "pvfx-sword-combo/003",
+      "index": 3,
+      "x": 312,
+      "y": 0,
+      "w": 104,
+      "h": 64,
+      "durationMs": 70,
+      "contentBounds": [
+        42,
+        14,
+        96,
+        38
+      ]
+    },
+    {
+      "name": "pvfx-sword-combo/004",
+      "index": 4,
+      "x": 416,
+      "y": 0,
+      "w": 104,
+      "h": 64,
+      "durationMs": 70,
+      "contentBounds": [
+        14,
+        10,
+        96,
+        47
+      ]
+    },
+    {
+      "name": "pvfx-sword-combo/005",
+      "index": 5,
+      "x": 520,
+      "y": 0,
+      "w": 104,
+      "h": 64,
+      "durationMs": 70,
+      "contentBounds": [
+        19,
+        14,
+        98,
+        49
+      ]
+    },
+    {
+      "name": "pvfx-sword-combo/006",
+      "index": 6,
+      "x": 624,
+      "y": 0,
+      "w": 104,
+      "h": 64,
+      "durationMs": 70,
+      "contentBounds": [
+        24,
+        25,
+        56,
+        40
+      ]
+    },
+    {
+      "name": "pvfx-sword-combo/007",
+      "index": 7,
+      "x": 728,
+      "y": 0,
+      "w": 104,
+      "h": 64,
+      "durationMs": 70,
+      "contentBounds": [
+        41,
+        2,
+        68,
+        11
+      ]
+    },
+    {
+      "name": "pvfx-sword-combo/008",
+      "index": 8,
+      "x": 0,
+      "y": 64,
+      "w": 104,
+      "h": 64,
+      "durationMs": 70,
+      "contentBounds": [
+        43,
+        1,
+        88,
+        63
+      ]
+    },
+    {
+      "name": "pvfx-sword-combo/009",
+      "index": 9,
+      "x": 104,
+      "y": 64,
+      "w": 104,
+      "h": 64,
+      "durationMs": 70,
+      "contentBounds": [
+        43,
+        2,
+        86,
+        59
+      ]
+    },
+    {
+      "name": "pvfx-sword-combo/010",
+      "index": 10,
+      "x": 208,
+      "y": 64,
+      "w": 104,
+      "h": 64,
+      "durationMs": 70,
+      "contentBounds": [
+        42,
+        22,
+        82,
+        57
+      ]
+    },
+    {
+      "name": "pvfx-sword-combo/011",
+      "index": 11,
+      "x": 312,
+      "y": 64,
+      "w": 104,
+      "h": 64,
+      "durationMs": 70,
+      "contentBounds": [
+        42,
+        22,
+        68,
+        57
+      ]
+    },
+    {
+      "name": "pvfx-sword-combo/012",
+      "index": 12,
+      "x": 416,
+      "y": 64,
+      "w": 104,
+      "h": 64,
+      "durationMs": 70,
+      "contentBounds": [
+        59,
+        28,
+        65,
+        33
+      ]
+    },
+    {
+      "name": "pvfx-sword-combo/013",
+      "index": 13,
+      "x": 520,
+      "y": 64,
+      "w": 104,
+      "h": 64,
+      "durationMs": 70,
+      "contentBounds": null
+    }
+  ],
+  "durationMs": 980,
+  "meta": {
+    "sourcePack": "pvfx-foundry",
+    "sourceId": "melee/sword-combo",
+    "source": "PVFX Foundry 1.2.0 lit/grid melee/sword-combo",
+    "licence": "CC0-1.0",
+    "tier": "lit",
+    "nativeFrameMs": 70,
+    "pivot": [
+      52,
+      30
+    ]
+  }
+}

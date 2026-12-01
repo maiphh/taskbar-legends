@@ -1,0 +1,403 @@
+{
+  "key": "pvfx-holy-nova",
+  "image": "sprites.png",
+  "imageSize": [
+    1024,
+    432
+  ],
+  "cellSize": [
+    128,
+    108
+  ],
+  "anchor": {
+    "x": 64,
+    "y": 48
+  },
+  "loop": false,
+  "blend": "lighter",
+  "frames": [
+    {
+      "name": "pvfx-holy-nova/000",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        54,
+        38,
+        74,
+        58
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/001",
+      "index": 1,
+      "x": 128,
+      "y": 0,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        51,
+        35,
+        77,
+        61
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/002",
+      "index": 2,
+      "x": 256,
+      "y": 0,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        30,
+        8,
+        98,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/003",
+      "index": 3,
+      "x": 384,
+      "y": 0,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        33,
+        19,
+        92,
+        74
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/004",
+      "index": 4,
+      "x": 512,
+      "y": 0,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        26,
+        12,
+        98,
+        80
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/005",
+      "index": 5,
+      "x": 640,
+      "y": 0,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        22,
+        9,
+        102,
+        84
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/006",
+      "index": 6,
+      "x": 768,
+      "y": 0,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        20,
+        12,
+        107,
+        76
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/007",
+      "index": 7,
+      "x": 896,
+      "y": 0,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        16,
+        14,
+        112,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/008",
+      "index": 8,
+      "x": 0,
+      "y": 108,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        13,
+        15,
+        114,
+        80
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/009",
+      "index": 9,
+      "x": 128,
+      "y": 108,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        14,
+        20,
+        115,
+        78
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/010",
+      "index": 10,
+      "x": 256,
+      "y": 108,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        14,
+        20,
+        116,
+        78
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/011",
+      "index": 11,
+      "x": 384,
+      "y": 108,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        15,
+        23,
+        117,
+        78
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/012",
+      "index": 12,
+      "x": 512,
+      "y": 108,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        20,
+        27,
+        117,
+        79
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/013",
+      "index": 13,
+      "x": 640,
+      "y": 108,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        30,
+        29,
+        102,
+        83
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/014",
+      "index": 14,
+      "x": 768,
+      "y": 108,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        25,
+        31,
+        101,
+        85
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/015",
+      "index": 15,
+      "x": 896,
+      "y": 108,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        23,
+        32,
+        97,
+        88
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/016",
+      "index": 16,
+      "x": 0,
+      "y": 216,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        20,
+        33,
+        98,
+        94
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/017",
+      "index": 17,
+      "x": 128,
+      "y": 216,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        22,
+        35,
+        100,
+        96
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/018",
+      "index": 18,
+      "x": 256,
+      "y": 216,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        25,
+        36,
+        103,
+        99
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/019",
+      "index": 19,
+      "x": 384,
+      "y": 216,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        31,
+        37,
+        97,
+        100
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/020",
+      "index": 20,
+      "x": 512,
+      "y": 216,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        31,
+        45,
+        90,
+        103
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/021",
+      "index": 21,
+      "x": 640,
+      "y": 216,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        27,
+        49,
+        87,
+        105
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/022",
+      "index": 22,
+      "x": 768,
+      "y": 216,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        35,
+        61,
+        88,
+        105
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/023",
+      "index": 23,
+      "x": 896,
+      "y": 216,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": [
+        94,
+        73,
+        95,
+        74
+      ]
+    },
+    {
+      "name": "pvfx-holy-nova/024",
+      "index": 24,
+      "x": 0,
+      "y": 324,
+      "w": 128,
+      "h": 108,
+      "durationMs": 70,
+      "contentBounds": null
+    }
+  ],
+  "durationMs": 1750,
+  "meta": {
+    "sourcePack": "pvfx-foundry",
+    "sourceId": "holy/holy-nova",
+    "source": "PVFX Foundry 1.2.0 lit/grid holy/holy-nova",
+    "licence": "CC0-1.0",
+    "tier": "lit",
+    "nativeFrameMs": 70,
+    "pivot": [
+      64,
+      48
+    ]
+  }
+}
