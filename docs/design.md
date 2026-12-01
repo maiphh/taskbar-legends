@@ -36,7 +36,7 @@ Offline production uses the average settled wall time on the highest compatible 
 
 ### Hero stars and Anoint · balance 1.7.0
 
-Open **Heroes → hero details → Star-up / Anoint**. Every same-hero copy reserves the next star, up to 6★ including banked steps. Recruit charges the ticket immediately. Confirm a banked star here when you can pay its half-price fee. Each copy covers one step without food. When all remaining stars are reserved or the hero is already 6★, another copy grants one Skill Tome.
+Open **Heroes → hero details → Star-up / Anoint**. Every same-hero copy reserves the next star, up to 6★ including banked steps. Recruit charges the ticket immediately. Confirm a banked star here when you can pay its half-price fee. Each copy covers one step without food. When all remaining stars are reserved or the hero is already 6★, another copy grants one Skill Tome until Anoint III. Fully Anointed copies pay rarity shards.
 
 Without a banked copy, a hero can gain a star by consuming matching-star food. **Merge Acolytes** combines two matching ingredients into one Acolyte of the next star. Both screens start with Acolytes selected. Picking a spare explicitly replaces one Acolyte. Review shows the exact gold, materials and hero names before the purchase.
 
@@ -72,9 +72,44 @@ Open **Heroes → hero details → Skills**. Choose the hero, review the before-
 
 Potency scales the signature’s existing hit, splash, heal, shield, or ATK/DEF modifier. Blood Strike at rank 2 deals 144% ATK and restores 9.6% max HP on hit. Rank 3 raises those values to 156% and 10.4%. Basics, passives, targeting, charge costs and on-hit status chances use their existing rules.
 
-Hexes floors 5–10 drop one Tome on 10–12.5% of online clears and credit the corresponding expected number offline. Once a hero owns or has banked every star through 6★, every further copy automatically grants one Tome. Recruit displays that reward on each result card, including multi-pulls. The future Shard Altar can use `releaseTomeYield` for deliberate releases, with one Tome for Epic and two for Legendary.
+Hexes floors 5–10 drop one Tome on 10–12.5% of online clears and credit the corresponding expected number offline. Once a hero owns or has banked every star through 6★, each further copy grants one Tome until Anoint III. Recruit displays that reward on each result card, including multi-pulls. Deliberate Epic and Legendary bench releases also supply Tomes at the Shard Altar.
 
 Three heroes at rank 4 cost 12 Tomes and 594,000 gold in total.
+
+### Shard Altar · balance 1.9.0
+
+Open **Recruit → Shard Altar**. Filter the bench by rarity, select a hero and review the payout before confirming permanent release. Equipped, preset-locked, in-formation and currently deployed heroes are protected. A release removes all progress and banked copies on that hero. Recruiting the hero again starts a fresh entry.
+
+| Rarity | Shards per release or max-Anoint copy | Bonus Tomes per bench release |
+|---|---:|---:|
+| Common | 10 | 0 |
+| Rare | 25 | 0 |
+| Epic | 50 | 1 |
+| Legendary | 80 | 2 |
+
+At 6★ and Anoint III, a further copy automatically awards the listed shards and leaves the owned hero intact. The currency strip shows the saved shard balance. Older accounts start with zero shards and a fresh shelf.
+
+**Daily shop** displays three distinct offers with one unit each. The account seed and UTC day determine the selection independently of combat and recruit rolls. The shelf restocks at midnight UTC. A manual refresh costs **5,000 gold**, brings in a different offer and restocks all three slots. Purchases and refreshes require confirmation. Stock and refresh progress survive a reload.
+
+| Offer (one unit) | Shards | Gold |
+|---|---:|---:|
+| 3★ Acolyte | 30 | 2,000 |
+| 4★ Acolyte | 80 | 8,000 |
+| Skill Tome | 80 | 15,000 |
+| Summon ticket | 120 | 20,000 |
+
+Tickets pay exclusively for Recruit pulls.
+
+#### Combined endgame economy
+
+| Seed 1, seven days | Gold earned | Gold spent | Gold left | Share spent |
+|---|---:|---:|---:|---:|
+| Historical fresh account (`sim-ref-7d.json`) | 9,256,100 | 114,294 | 9,141,806 | 1.2% |
+| Item 3 fresh account | 15,075,724 | 12,154,451 | 2,921,273 | 80.6% |
+| Full batch, fresh account | 15,075,724 | 12,163,451 | 2,912,273 | 80.7% |
+| Full batch, post-campaign start | 17,889,495 | 11,262,651 | 6,626,844 | 63.0% |
+
+The full-batch runs use six open hours a day and six capped eight-hour offline returns. The fresh account spent 7,050,000 on Anoint, 3,687,800 on merges and 594,000 on skill ranks. The altar accounted for 4,000 in purchases and one 5,000-gold refresh. The controlled start spent 58,000 on purchases and 5,000 on a refresh. For policy details and reproduction commands, see the [item 4 economy report](../.grok-run/endgame/item-4/econ.md).
 
 ## 2. Simulation basics
 - Fixed step of 20 ticks per second. Campaign drops, gear rolls and gacha share a seeded mulberry32 stream. Hall materials and hall tickets use a second saved mulberry32 stream derived from the account seed. Combat is deterministic.
@@ -144,7 +179,7 @@ Campaign states include PUSHING, FARMING, BOSS_READY, BOSS_FIGHT and COMPLETE. A
 ## 8. Gacha
 - 1 ticket per pull; tickets are earned only. Published odds: Common 50%, Rare 33%, Epic 13%, Legendary 4%, uniform within a rarity.
 - Pity: if 29 pulls in a row miss Epic+, the 30th is Epic (76.5%) or Legendary (23.5%), preferring a hero the player doesn't own. Any Epic+ resets the counter.
-- A duplicate reserves one half-price star-up through 6★. Once all steps are owned or reserved, a duplicate automatically grants one Skill Tome.
+- A duplicate reserves one half-price star-up through 6★. Once all steps are owned or reserved, a duplicate grants one Skill Tome through Anoint II and rarity shards at Anoint III.
 - **Test:** over 1,000,000 seeded pulls, each rarity lands within ±0.3 points of its rate (including the effect of pity), and no window of 30 pulls lacks an Epic+.
 
 ## 9. Idle and offline

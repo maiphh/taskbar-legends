@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CONFIG, V14_DESIGN, heroConfig, raritySchema, slotSchema, stageConfig } from '../config';
+import { CONFIG, V14_DESIGN, altarOfferSchema, heroConfig, raritySchema, slotSchema, stageConfig } from '../config';
 import { isPartyEnemyId } from './party-enemies';
 
 const natural = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
@@ -106,6 +106,9 @@ const rankSkillSchema = z.object({ type: z.literal('rankSkill'), heroId: z.strin
 export type RankSkill = z.infer<typeof rankSkillSchema>;
 export const actionSchema = z.discriminatedUnion('type', [
   heroRiteSchema, rankSkillSchema,
+  z.object({ type: z.literal('releaseHero'), heroId: z.string() }).strict(),
+  z.object({ type: z.literal('buyAltar'), day: natural, refresh: natural, offer: altarOfferSchema }).strict(),
+  z.object({ type: z.literal('refreshAltar'), day: natural, refresh: natural }).strict(),
   z.object({ type: z.literal('pinHall'), hall: hallIdSchema, floor: floorNumber }).strict(),
   z.object({ type: z.literal('unpinHall') }).strict(),
   z.object({ type: z.literal('retry') }).strict(),
@@ -152,7 +155,7 @@ const eventDataSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('pinHall'), hall: hallIdSchema, floor: floorNumber }).strict(),
   z.object({ type: z.literal('unpinHall') }).strict(),
   z.object({ type: z.literal('retry'), stage: stageNumber, manual: z.boolean() }),
-  z.object({ type: z.literal('pull'), heroId: z.string(), rarity: raritySchema, duplicate: z.boolean(), reward: z.enum(['copy', 'gold', 'tome']).optional(), pity: z.union([z.boolean(), z.enum(['legend', 'epic', 'newHero']), z.null()]) }),
+  z.object({ type: z.literal('pull'), heroId: z.string(), rarity: raritySchema, duplicate: z.boolean(), reward: z.enum(['copy', 'gold', 'tome', 'shards']).optional(), pity: z.union([z.boolean(), z.enum(['legend', 'epic', 'newHero']), z.null()]) }),
   z.object({ type: z.literal('gear'), gearId: itemIdSchema, slot: slotSchema, rarity: raritySchema }),
   // §19: only emitted when protectEquipped or protectLocked is on, so a flags-off golden stays unchanged.
   z.object({ type: z.literal('salvage'), gearId: itemIdSchema, rarity: raritySchema, slot: slotSchema, gold: natural, reason: z.enum(['overflow', 'incoming']) }),
@@ -170,10 +173,12 @@ const eventSchema = z.object({ seq: positive, tick: natural, combatTick: natural
 export type GameEvent = z.infer<typeof eventSchema>;
 export const stateSchema = z.object({
   // Saves from earlier balance passes load under the current config (same rule as balance-v1.2).
-  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0')]).transform(() => CONFIG.version), tick: natural,
+  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0'), z.literal('1.8.0')]).transform(() => CONFIG.version), tick: natural,
   combatRules: z.literal('party-v2'),
   partyPreset: z.enum(['balanced', 'fastFarm', 'bossSustain']).optional(),
   rng: natural.max(0xffffffff), seed: natural.max(0xffffffff),
+  shards: natural.default(0),
+  altar: z.object({ day: natural, refresh: natural, sold: z.partialRecord(altarOfferSchema, natural.max(CONFIG.shardAltar.stock)) }).strict().optional(),
   gold: natural, tickets: natural, pity: natural.max(CONFIG.gacha.pity.guaranteeEpicPlusEvery - 1),
   halls: hallsSchema.default(() => ({ best: { embers: [], hexes: [] } })),
   materials: materialsSchema.default(emptyMaterials),

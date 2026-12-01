@@ -14,8 +14,8 @@ import { offlineFarmContext } from './farm-proof';
 /** What a SaveStore persists: the game state plus the wall-clock bookkeeping for offline catch-up. */
 export interface SaveData { savedAtMs: number; remainderMs: number; state: GameState }
 const timing = { savedAtMs: z.number().finite().nonnegative(), remainderMs: z.number().nonnegative().lt(TICK_MS) };
-const walletSchema = z.object({ gold: z.number().int().nonnegative(), tickets: z.number().int().nonnegative() }).strict();
-const LEDGER_KEYS = ['gold', 'tickets', 'inventory'] as const;
+const walletSchema = z.object({ shards: z.number().int().nonnegative().default(0), gold: z.number().int().nonnegative(), tickets: z.number().int().nonnegative() }).strict();
+const LEDGER_KEYS = ['gold', 'tickets', 'shards', 'inventory'] as const;
 /**
  * v2 keeps currencies (wallet) and item instances (inventory) outside the rest of the state so each can later move
  * to a server ledger. The remaining state is re-validated as a whole after the parts are joined.
@@ -31,9 +31,9 @@ const saveV1Schema = z.object({ format: z.literal('taskbar-legends-save-v1'), ..
 export type SaveV2 = z.infer<typeof saveV2Schema>;
 
 export function encodeSave(data: SaveData): SaveV2 {
-  const { gold, tickets, inventory, ...rest } = stateSchema.parse(data.state);
+  const { gold, tickets, shards, inventory, ...rest } = stateSchema.parse(data.state);
   return saveV2Schema.parse({ format: 'taskbar-legends-save-v2', savedAtMs: data.savedAtMs, remainderMs: data.remainderMs,
-    wallet: { gold, tickets }, inventory, state: rest });
+    wallet: { gold, tickets, shards }, inventory, state: rest });
 }
 /** v1 -> v2: deterministic ids from the save's seed and old numeric id; progress, stats and events are kept. */
 export function migrateV1(value: unknown): SaveData {

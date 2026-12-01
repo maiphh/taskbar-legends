@@ -1,3 +1,4 @@
+import { applyAltarAction } from './shard-altar';
 import { applySkillRank } from './skill-tomes';
 import { applyHeroRite } from './hero-progression';
 import { CONFIG, stageConfig, stageTimeoutSec, ticksForSeconds } from '../config';
@@ -20,7 +21,7 @@ export function createState(seed = 1, options: { starterGear?: boolean } = {}): 
   const roster = starters.map(hero => ({ id: hero.id, level: 1, xp: 0, stars: 1, equipment: blankEquipment() }));
   for (const id of ['mw1', 'priest']) if (!roster.some(hero => hero.id === id)) roster.push({ id, level: 1, xp: 0, stars: 1, equipment: blankEquipment() });
   const state: GameState = {
-    version: 2, balance: CONFIG.version, tick: 0, rng: normalized, seed: normalized, gold: 0,
+    version: 2, balance: CONFIG.version, tick: 0, rng: normalized, seed: normalized, shards: 0, gold: 0,
     tickets: CONFIG.rewards.startingTickets, pity: 0, highestCleared: 0, progress: { kind: 'PUSHING', stage: 1 },
     phase: { kind: 'battle' }, wave: 1, encounter: 0, stageStartedTick: 0, attemptPower: 0,
     combatRules: 'party-v2', partyPreset: 'balanced', roster, partyIds: ['mw2', 'mw1', 'priest'],
@@ -190,6 +191,7 @@ function powerRetry(state: GameState): void {
 }
 export function input(state: GameState, action: Action): void {
   switch (action.type) {
+    case 'releaseHero': case 'buyAltar': case 'refreshAltar': applyAltarAction(state, action); return;
     case 'rankSkill': applySkillRank(state, action); return;
     case 'heroRite': if (applyHeroRite(state, action)) powerRetry(state); return;
     case 'pinHall':

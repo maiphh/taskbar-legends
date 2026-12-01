@@ -1,5 +1,15 @@
 {
-  "version": "1.8.0",
+  "version": "1.9.0",
+  "shardAltar": {
+    "releaseShards": { "common": 10, "rare": 25, "epic": 50, "legendary": 80 },
+    "refreshGold": 5000, "offerCount": 3, "stock": 1,
+    "prices": {
+      "acolyte3": { "shards": 30, "gold": 2000 },
+      "acolyte4": { "shards": 80, "gold": 8000 },
+      "tome": { "shards": 80, "gold": 15000 },
+      "ticket": { "shards": 120, "gold": 20000 }
+    }
+  },
   "skillTomes": {
     "ranks": [
       { "gold": 8000, "potency": 1.10 }, { "gold": 20000, "potency": 1.20 },
@@ -1198,7 +1208,7 @@
       "pityRoll": "epic 0.765 / legendary 0.235 (rates renormalized)",
       "pityPrefersUnowned": true
     },
-    "duplicate": "bank one discounted star step up to starMax; beyond reserved steps awards skillTomes.overflowTomes"
+    "duplicate": "bank one discounted star step up to starMax; beyond reserved steps awards skillTomes.overflowTomes, or rarity shards at maximum Anoint"
   },
   "idle": {
     "offlineCapHours": 8,
