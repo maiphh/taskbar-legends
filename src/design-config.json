@@ -1,5 +1,5 @@
 {
-  "version": "1.6.0",
+  "version": "1.7.0",
   "halls": {
     "timeoutSec": 34,
     "gold": [300, 425, 550, 675, 800, 920, 1040, 1160, 1280, 1400],
@@ -50,12 +50,22 @@
       "legendary": 1.6
     }
   },
+  "heroProgression": {
+    "promoteGold": [1000, 4000, 12000, 40000, 120000],
+    "promoteFood": [1, 2, 3, 4, 5],
+    "copyCostFraction": 0.5,
+    "mergeGold": [200, 800, 3000, 10000, 30000],
+    "mergeFood": 2,
+    "anointGold": [250000, 600000, 1500000],
+    "anointFood": [5, 8, 12],
+    "perAnoint": 0.08
+  },
   "growth": {
     "levelCap": 50,
     "perLevel": 0.1,
     "starMax": 6,
     "perStar": 0.12,
-    "formula": "stat = roleBase * rarityMult * heroMod * (1 + perLevel*(L-1)) * (1 + perStar*(stars-1)) + gearFlat, then * (1 + gearPct)",
+    "formula": "stat = roleBase * rarityMult * heroMod * (1 + perLevel*(L-1)) * (1 + perStar*(stars-1) + perAnoint*rank) + gearFlat, then * (1 + gearPct)",
     "xpToNext": {
       "a": 4000,
       "p": 1.3,
@@ -1180,7 +1190,7 @@
       "pityRoll": "epic 0.765 / legendary 0.235 (rates renormalized)",
       "pityPrefersUnowned": true
     },
-    "duplicate": "+1 star up to starMax; beyond starMax converts to 100 * rarityStatMult gold"
+    "duplicate": "bank one discounted star step up to starMax; beyond reserved steps converts to 100 * rarityStatMult gold"
   },
   "idle": {
     "offlineCapHours": 8,

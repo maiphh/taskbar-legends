@@ -1079,3 +1079,33 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 .px-menu[data-preset="960"] .hall-grid { grid-template-rows:repeat(2,48px); }
 .px-menu[data-preset="960"] .hall-card section, .px-menu[data-preset="960"] .hall-detail > div { padding:8px 12px; }
 .px-menu[data-preset="960"] .hall-panel p { margin:4px 0 8px; }
+
+.star-bar, .star-tiers { display:flex; align-items:center; gap:8px; }
+.star-bar { margin-bottom:12px; }
+.star-bar > :first-child { margin-right:auto; }
+.star-grid { display:grid; grid-template-columns:minmax(180px,.8fr) minmax(280px,1.25fr) minmax(250px,1fr); gap:12px; }
+.star-grid .gear-panel { gap:8px; padding:14px; }
+.star-owner { text-align:center; align-items:stretch; }
+.star-portrait { display:grid; place-items:end center; height:168px; padding:8px; background:#28242e url('/ui/dungeon/summoning-hall.png') center / cover; border-bottom:3px solid #ae925b; }
+.star-owner h2, .star-receipt h3, .star-confirm h3 { font:700 24px/32px var(--game-font); color:#f4d59e; }
+.star-line, .star-price { color:#ffda85; }
+.star-grid h4, .star-confirm h4 { margin:8px 0 0; color:#ebcea4; }
+.star-grid p, .star-overlay p { line-height:1.5; margin:0; }
+.star-receipt > small, .star-confirm > small, .star-spare small { color:#c3babe; }
+.star-spares { display:flex; flex-direction:column; gap:4px; max-height:190px; }
+.star-spare { display:flex; align-items:center; gap:8px; min-height:38px; padding:3px 8px; color:#f1e6cc; background:#292a35; border:2px solid #605863; text-align:left; font:inherit; cursor:pointer; }
+.star-spare img { width:30px; height:30px; object-fit:contain; }
+.star-spare span { flex:1; }
+.star-spare small { display:block; }
+.star-spare b { color:#e3c58e; font-weight:normal; }
+.star-spare[aria-pressed="true"] { border-color:#e9bd68; background:#41382e; }
+.star-spare:disabled { opacity:.65; cursor:default; }
+.star-price { margin:8px 0; padding:12px 0; border-block:1px solid #62565a; font:700 18px/24px var(--game-font); }
+.star-price img { vertical-align:middle; }
+.star-reason { color:#ffb49c; }
+.star-overlay { position:absolute; inset:0; display:grid; place-items:center; background:#17161bdc; z-index:22; }
+.star-confirm { width:370px; padding:20px; }
+.star-confirm button + button { margin-left:8px; }
+[data-preset="960"] .star-grid .gear-panel { padding:8px; gap:5px; }
+[data-preset="960"] .star-portrait { height:132px; }
+[data-preset="960"] .star-spares { max-height:124px; }

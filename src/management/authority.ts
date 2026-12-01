@@ -1,3 +1,4 @@
+import { riteReason } from '../core/hero-progression';
 import { unlockedFloors } from '../core/halls';
 import { z } from 'zod';
 import { activeSalvageRules, CONFIG } from '../config';
@@ -25,7 +26,7 @@ export interface ManagementSnapshot {
   highestCleared: number; roster: GameState['roster']; partyIds: string[]; deployedPartyIds: string[]; partyPreset?: GameState['partyPreset']; inventory: GameState['inventory']; pendingChoice?: GameState['pendingChoice'];
   heroStats: Record<string, ReturnType<typeof heroStats>>; stats: GameState['stats']; balance: string; pityLegendary?: number; pityNewHero?: number; gearFortune?: number;
   recruit: { cost: number; rates: Record<string, number>; epicPlusRemaining: number; legendaryRemaining: number | null; newHeroRemaining: number | null };
-  recentPulls: { seq: number; heroId: string; rarity: string; duplicate: boolean; pity: string | boolean | null }[];
+  recentPulls: { seq: number; heroId: string; rarity: string; duplicate: boolean; reward?: 'copy' | 'gold'; pity: string | boolean | null }[];
 }
 export interface HeroGearComparison { before: ReturnType<typeof heroStats>; after: ReturnType<typeof heroStats>; delta: { maxHp: number; atk: number; def: number; attackTicks: number; basicDps: number }; partyUtilityGain: number }
 export interface ManagementReply { accepted: boolean; requestId: string; revision: number; snapshot: ManagementSnapshot; reason?: string }
@@ -49,7 +50,7 @@ export class ManagementAuthority {
       legendaryRemaining: CONFIG.v14.recruit.legendaryPityEvery ? CONFIG.v14.recruit.legendaryPityEvery - (pityLegendary ?? 0) : null,
       newHeroRemaining: CONFIG.v14.recruit.newHeroGuaranteeEvery && roster.length < CONFIG.heroes.length ? CONFIG.v14.recruit.newHeroGuaranteeEvery - (pityNewHero ?? 0) : null };
     const recentPulls = this.state.events.filter(event => event.data.type === 'pull').slice(-10).map(event => event.data.type === 'pull' ? ({ seq: event.seq, heroId: event.data.heroId,
-      rarity: event.data.rarity, duplicate: event.data.duplicate, pity: event.data.pity }) : null).filter((value): value is NonNullable<typeof value> => value !== null);
+      rarity: event.data.rarity, duplicate: event.data.duplicate, reward: event.data.reward, pity: event.data.pity }) : null).filter((value): value is NonNullable<typeof value> => value !== null);
     return structuredClone({ revision: this.revision, paused: this.paused, tick, gold, tickets, pity, lockMax: activeSalvageRules().lockMax, combatRules, halls: this.state.halls, materials: this.state.materials, offline: offlineProjection(this.state), ...(partyPreset ? { partyPreset } : {}), progress, phase, highestCleared, roster, partyIds, deployedPartyIds: this.state.party.map(hero => hero.sourceId), inventory,
       heroStats: derivedStats, recruit, recentPulls, ...(pendingChoice ? { pendingChoice } : {}), stats, balance, ...(pityLegendary === undefined ? {} : { pityLegendary }), ...(pityNewHero === undefined ? {} : { pityNewHero }), ...(gearSinceLegendary === undefined ? {} : { gearFortune: gearSinceLegendary }) });
   }
@@ -126,6 +127,7 @@ export class ManagementAuthority {
   private validate(action: ManagementAction): string | undefined {
     const state = this.state;
     switch (action.type) {
+      case 'heroRite': return riteReason(state, state.party.map(unit => unit.sourceId), action);
       case 'pull': return state.tickets < CONFIG.gacha.costTickets ? `Recruiting requires ${CONFIG.gacha.costTickets} ticket.` : undefined;
       case 'upgrade': {
         const item = state.inventory.find(value => value.id === action.gearId);

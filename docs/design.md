@@ -34,6 +34,30 @@ Gold pays once on clear. Enemies and clears award XP at the floor's equivalent c
 
 Offline production uses the average settled wall time on the highest compatible cleared floor at or below the active target in the pinned hall. Until the formation has earned one, campaign offline rules apply. Credit caps at eight hours and carries fractions for every material across absences. Offline tickets use the existing half-rate and expedition chests follow the existing time-based schedule. Only online clears unlock floors.
 
+### Hero stars and Anoint · balance 1.7.0
+
+Open **Heroes → hero details → Star-up / Anoint**. Every same-hero copy reserves the next star, up to 6★ including banked steps. Recruit charges the ticket immediately. Confirm a banked star here when you can pay its half-price fee. Each copy covers one step without food. When all remaining stars are reserved or the hero is already 6★, another copy pays the existing rarity-scaled gold reward.
+
+Without a banked copy, a hero can gain a star by consuming matching-star food. **Merge Acolytes** combines two matching ingredients into one Acolyte of the next star. Both screens start with Acolytes selected. Picking a spare explicitly replaces one Acolyte. Review shows the exact gold, materials and hero names before the purchase.
+
+| Current → next | Food for a hero | Food-path gold | Banked-copy gold | Gold to merge two food |
+|---|---:|---:|---:|---:|
+| 1★ → 2★ | 1 | 1,000 | 500 | 200 |
+| 2★ → 3★ | 2 | 4,000 | 2,000 | 800 |
+| 3★ → 4★ | 3 | 12,000 | 6,000 | 3,000 |
+| 4★ → 5★ | 4 | 40,000 | 20,000 | 10,000 |
+| 5★ → 6★ | 5 | 120,000 | 60,000 | 30,000 |
+
+Only unequipped Common and Rare bench heroes can serve as food. Formation members, heroes still fighting the current encounter, and preset-locked heroes are protected. Confirming a release removes that roster entry, its levels, and its banked copies. Recruiting that hero again starts a fresh entry.
+
+| Anoint rank | 6★ Acolytes | Gold | Base HP, ATK and DEF multiplier at 6★ |
+|---|---:|---:|---:|
+| I | 5 | 250,000 | 1.68× |
+| II | 8 | 600,000 | 1.76× |
+| III | 12 | 1,500,000 | 1.84× |
+
+Anoint opens at 6★ and takes Acolytes only. Each rank adds eight percentage points to the 1.60× star multiplier before equipment. The hero card and details show the earned rank. Three heroes through rank III consume 75 high-star Acolytes and 7,050,000 gold in Anoint fees, plus the cost of preparing their food. Earlier saves retain their stars and begin with zero banked steps and zero Anoint ranks.
+
 ## 2. Simulation basics
 - Fixed step of 20 ticks per second. Campaign drops, gear rolls and gacha share a seeded mulberry32 stream. Hall materials and hall tickets use a second saved mulberry32 stream derived from the account seed. Combat is deterministic.
 - The lane is 1200 logical px wide. Hero slots sit at x = 140 (front), 95, 50. Enemies spawn at x = 400 and 50 px apart, then walk left.
@@ -102,7 +126,7 @@ Campaign states include PUSHING, FARMING, BOSS_READY, BOSS_FIGHT and COMPLETE. A
 ## 8. Gacha
 - 1 ticket per pull; tickets are earned only. Published odds: Common 50%, Rare 33%, Epic 13%, Legendary 4%, uniform within a rarity.
 - Pity: if 29 pulls in a row miss Epic+, the 30th is Epic (76.5%) or Legendary (23.5%), preferring a hero the player doesn't own. Any Epic+ resets the counter.
-- A duplicate adds +1 star (max 6). Past 6 stars, a duplicate turns into gold (100 x rarity stat multiplier).
+- A duplicate reserves one half-price star-up through 6★. Once all steps are owned or reserved, a duplicate pays 100 × the rarity stat multiplier in gold.
 - **Test:** over 1,000,000 seeded pulls, each rarity lands within ±0.3 points of its rate (including the effect of pity), and no window of 30 pulls lacks an Epic+.
 
 ## 9. Idle and offline

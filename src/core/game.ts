@@ -1,3 +1,4 @@
+import { applyHeroRite } from './hero-progression';
 import { CONFIG, stageConfig, stageTimeoutSec, ticksForSeconds } from '../config';
 import { beginEncounter, combatTick, spawnWave } from './combat';
 import { cancelPartyEncounterEffects, expireFriendlyDeadTargetProjectiles, hasPendingActionPresentation, hasPendingHostileImpact } from './party-combat';
@@ -188,6 +189,7 @@ function powerRetry(state: GameState): void {
 }
 export function input(state: GameState, action: Action): void {
   switch (action.type) {
+    case 'heroRite': if (applyHeroRite(state, action)) powerRetry(state); return;
     case 'pinHall':
       if (!Number.isInteger(action.floor) || action.floor < 1 || action.floor > unlockedFloors(state, action.hall)) return;
       if (state.progress.kind === 'HALL' && state.progress.hall === action.hall && state.progress.activeFloor === action.floor && state.progress.floor === action.floor) return;
