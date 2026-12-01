@@ -21,6 +21,10 @@ import { formationDrop } from './formation';
 import { ManagementTooltip } from './tooltip';
 import { autoEquipBest, equipList, type EquipSlot } from './equip-model';
 import { shouldRunManagementAnimation } from './animation';
+import { adjacentTab, heroTabs, selectedEntry, sortedHeroes, type HeroTab } from './hero-model';
+import { rosterScroll, syncRosterRail } from './roster-scroll';
+import { heroFrameStyle } from './rarity-frame';
+import { displayPower, heroGearStats, powerParts } from '../core/power';
 import { roleIconName } from './role-icons';
 
 export interface ManagementClient {
@@ -86,6 +90,7 @@ const TAB_LABEL: Record<Tab, string> = { home: 'Home', heroes: 'Heroes', formati
 const GEAR_SLOTS = ['weapon', 'armor', 'charm'] as const;
 type GearItem = ManagementSnapshot['inventory'][number];
 type LoadoutHero = ManagementSnapshot['roster'][number];
+type HeroEntry = { hero: LoadoutHero; id: string; level: number; name: string; rarity: ReturnType<typeof heroConfig>['rarity']; power: number };
 const title = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
 const itemTitle = (item: GearItem) => `${title(item.rarity)} ${item.slot}`;
 const SLOT_ICON: Record<string, string> = { weapon: 'sword', armor: 'armor', charm: 'potion' };
@@ -172,9 +177,7 @@ export class ManagementView {
   private selectedGear = '';
   private selectedPartySlot: 0 | 1 | 2 = 0;
   private partyWorkspace: 'heroes' | 'formation' = 'heroes';
-  private heroDetailTab: 'ability' | 'stats' | 'items' = 'ability';
-  private detailsOpen = false;
-  private skillPanel = false;
+  private heroDetailTab: HeroTab = 'items';
   private skillReview: { action: RankSkill; revision: number } | null = null;
   private starPanel = false;
   private mergeStar: number | null = null;
@@ -192,7 +195,10 @@ export class ManagementView {
   private ownerFilter = 'all';
   private heroRoleFilter = 'all';
   private heroRarityFilter = 'all';
-  private heroSort = 'rarity';
+  private upgradeReview: { item: GearItem; revision: number } | null = null;
+  private showAbilities = false;
+  private readonly rosterPanning: () => boolean;
+  private powerDelta: { id: string; value: number; timer: number } | null = null;
   private openDropdown: string | null = null;
   private message = '';
   private closed = true;
@@ -242,6 +248,7 @@ export class ManagementView {
     this.variant = options.variant ?? 'browser'; this.atlas = options.atlas ?? null;
     this.root.classList.add('px-menu'); this.root.dataset.variant = this.variant;
     this.root.dataset.layout = 'v2';
+    this.rosterPanning = rosterScroll(this.root, this.abort.signal, () => this.renderContent());
     this.tooltip = new ManagementTooltip(this.root);
     for (const [key, value] of Object.entries(CONFIG.ui.palette)) this.root.style.setProperty(`--px-${key}`, value);
     for (const tier of raritySchema.options) this.root.style.setProperty(`--px-rarity-${tier}`, CONFIG.ui.rarity[tier].label);
@@ -259,7 +266,7 @@ export class ManagementView {
       if (this.closed) return; const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-tab]') : null; if (!target?.dataset.tab) return;
       // Any tab click (including Recruit itself) leaves the reveal and shows that tab's body.
       this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal(); if (this.tab !== target.dataset.tab) this.client.cue?.('ui_click');
-      this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts'; this.skillPanel = false; this.skillReview = null; this.starPanel = false; this.starReview = null; this.detailsOpen = false; this.equipOpen = false; this.tab = target.dataset.tab as Tab; this.lockedHeroId = ''; this.openDropdown = null; this.contentKey = ''; this.renderContent(); this.renderNav();
+      this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts'; this.skillReview = null; this.starPanel = false; this.starReview = null; this.equipOpen = false; this.tab = target.dataset.tab as Tab; if (this.tab === 'heroes') this.enterHeroes(); this.lockedHeroId = ''; this.openDropdown = null; this.contentKey = ''; this.renderContent(); this.renderNav();
     }, { signal: this.abort.signal });
     this.header.querySelector('[data-close]')?.addEventListener('click', () => this.close(), { signal: this.abort.signal });
     this.root.addEventListener('click', event => this.onClick(event), { signal: this.abort.signal });
@@ -279,13 +286,15 @@ export class ManagementView {
   async open(tab: Tab = this.tab): Promise<void> {
     this.cancelFormationGesture();
     this.stopReveal(); this.openDropdown = null; this.tooltip.hide();
-    this.skillPanel = false; this.skillReview = null; this.starPanel = false; this.starReview = null;
-    this.gearPage = 'loadouts'; this.equipOpen = false; this.detailsOpen = false; this.loadoutItemOpen = false; this.lockedHeroId = '';
+    this.skillReview = null; this.starPanel = false; this.starReview = null;
+    this.gearPage = 'loadouts'; this.equipOpen = false; this.loadoutItemOpen = false; this.lockedHeroId = '';
     this.altarPage = null; this.altarReview = null;
     this.bulkRevision = null;
     this.tab = tab;
+    if (tab === 'heroes') this.enterHeroes();
     this.lockedHeroId = '';
     if (!this.closed) { this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
+    this.snapshotValue = null;
     this.closed = false; const generation = ++this.generation; this.clientId = crypto.randomUUID(); this.sequence = 0; this.root.hidden = false;
     this.startAnimationClock();
     this.client.cue?.('ui_open');
@@ -307,6 +316,8 @@ export class ManagementView {
     this.renderContent();
   }
   close(): void {
+    if (this.powerDelta) window.clearTimeout(this.powerDelta.timer);
+    this.powerDelta = null;
     this.generation += 1; window.clearInterval(this.timer); this.timer = 0;
     if (this.closed) return;
     this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal(); this.openDropdown = null;
@@ -327,6 +338,7 @@ export class ManagementView {
   private animationElapsed(): number { return this.animationFrozen ? this.frozenAnimationElapsed : Math.max(0, this.animationNow() - this.animationClockOrigin); }
   private stopAnimationClock(): void { window.clearInterval(this.animationTimer); this.animationTimer = 0; }
   private syncAnimationClock(): void {
+    this.root.dataset.reducedMotion = String(this.reducedMotionValue);
     if (!shouldRunManagementAnimation(this.closed, document.hidden, this.reducedMotionValue || matchMedia('(prefers-reduced-motion: reduce)').matches, this.animationFrozen)) this.stopAnimationClock();
     else if (!this.animationTimer) { this.animationTimer = window.setInterval(() => this.updateAnimatedPortraits(), 125); }
   }
@@ -362,17 +374,31 @@ export class ManagementView {
     if (!this.isLive(generation)) return;
     try {
       const fresh = await this.client.snapshot(); if (!this.isLive(generation) || !this.isNewer(fresh, this.snapshotValue)) return;
-      const prior = this.snapshotValue; this.snapshotValue = fresh; this.renderHeader(); this.renderNav();
+      const prior = this.snapshotValue; this.acceptSnapshot(fresh); this.renderHeader(); this.renderNav();
       if (!prior || this.contentSignature(prior) !== this.contentSignature(fresh)) { if (!this.dragging) this.renderContent(); }
     } catch (error) { if (this.isLive(generation)) { this.message = `Management could not refresh: ${String(error)}`; this.renderStatus(); } }
   }
+  private acceptSnapshot(next: ManagementSnapshot): void {
+    const previous = this.snapshotValue;
+    this.snapshotValue = next;
+    const hero = next.roster.find(h => h.id === this.selectedHero);
+    const old = previous?.roster.find(h => h.id === this.selectedHero);
+    if (!previous || !hero || !old) return;
+    const delta = powerParts(hero, next.heroStats[hero.id]!).total - powerParts(old, previous.heroStats[old.id]!).total;
+    if (!delta) return;
+    if (this.powerDelta) window.clearTimeout(this.powerDelta.timer);
+    this.powerDelta = { id: hero.id, value: delta, timer: window.setTimeout(() => {
+      this.powerDelta = null; this.contentKey = ''; this.renderContent();
+    }, CONFIG.view.stageCueSeconds * 1000) };
+  }
+
   private contentSignature(value: ManagementSnapshot): string {
     const content = Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'revision' && key !== 'tick')); return JSON.stringify(content);
   }
   private renderHeader(): void {
     const state = this.snapshotValue; if (!state) return;
     const wallet = this.root.querySelector<HTMLElement>('[data-wallet]'), run = this.header.querySelector<HTMLElement>('[data-run]');
-    if (wallet) wallet.innerHTML = `<span class="camp-wallet" aria-label="${state.gold} gold">${icon('gold')}${shortGold(state.gold)}</span><span class="camp-wallet" aria-label="${state.tickets} Normal tickets"><i class="ticket-icon"></i>${state.tickets} Normal</span><span class="camp-wallet" aria-label="${state.eliteTickets} Elite tickets"><i class="ticket-icon elite-ticket"></i>${state.eliteTickets} Elite</span><span class="camp-wallet altar-wallet" aria-label="${state.shards} shards"><i aria-hidden="true">◆</i>${fmt(state.shards)} shards</span>`;
+    if (wallet) wallet.innerHTML = `<span class="camp-wallet" aria-label="${state.gold} gold">${icon('gold')}${shortGold(state.gold)}</span><span class="camp-wallet" aria-label="${state.tickets} Normal tickets"><i class="ticket-icon"></i>${state.tickets} Normal</span><span class="camp-wallet" aria-label="${state.eliteTickets} Elite tickets"><i class="ticket-icon elite-ticket"></i>${state.eliteTickets} Elite</span><span class="camp-wallet altar-wallet" aria-label="${state.shards} shards">${icon('shard')}${fmt(state.shards)} shards</span>`;
     if (run) { run.textContent = state.paused ? 'BATTLE PAUSED' : 'BATTLE CONTINUES'; run.dataset.paused = String(state.paused); }
     const campaign = campaignPresentation(state.progress, state.paused), label = this.root.querySelector<HTMLElement>('[data-campaign]'), actionHost = this.root.querySelector<HTMLElement>('[data-campaign-action]');
     if (label) { label.textContent = campaign.management; label.dataset.tone = campaign.tone; label.title = campaign.management; }
@@ -396,7 +422,7 @@ export class ManagementView {
       ...(Math.max(state.tickets, state.eliteTickets) >= state.recruit.cost ? { recruit: 'gold' as const } : {}),
       ...(state.inventory.some(item => state.roster.some(hero => Object.values(hero.equipment).includes(item.id)) && item.level < CONFIG.gear.upgrade.maxLevel && upgradeCost(item) <= state.gold) ? { gear: 'gold' as const } : {}),
     };
-    const html = TABS.map((tab, index) => `<button type="button" class="px-btn px-nav${tab === this.tab ? ' is-selected' : ''}" data-tab="${tab}" aria-current="${tab === this.tab ? 'page' : 'false'}"><span class="nav-icon" aria-hidden="true" style="--icon-x:${-(tab === 'quests' ? 7 : tab === 'settings' ? 6 : index) * 32}px"></span><span>${TAB_LABEL[tab]}</span>${pips[tab] ? `<i class="px-pip" data-pip="${pips[tab]}"></i>` : ''}</button>`).join('');
+    const html = TABS.map((tab, index) => `<button type="button" class="px-btn px-nav${tab === this.tab ? ' is-selected' : ''}" data-tab="${tab}" aria-current="${tab === this.tab ? 'page' : 'false'}"><span class="nav-icon" aria-hidden="true" style="--icon-x:${-(tab === 'quests' ? 8 : tab === 'settings' ? 6 : index) * 32}px"></span><span>${TAB_LABEL[tab]}</span>${pips[tab] ? `<i class="px-pip" data-pip="${pips[tab]}"></i>` : ''}</button>`).join('');
     if (this.nav.dataset.html === html) return;
     const focused = document.activeElement instanceof HTMLElement && this.nav.contains(document.activeElement) ? document.activeElement.dataset.tab : undefined;
     this.nav.innerHTML = html; this.nav.dataset.html = html; this.renderGuide();
@@ -413,7 +439,7 @@ export class ManagementView {
     try {
       const reply = await this.client.execute(action, expectedRevision ?? current.revision, `${this.clientId}:${++this.sequence}`);
       if (!this.isLive(generation)) return null;
-      if (this.isNewer(reply.snapshot, this.snapshotValue)) this.snapshotValue = reply.snapshot;
+      if (this.isNewer(reply.snapshot, this.snapshotValue)) this.acceptSnapshot(reply.snapshot);
       else await this.refresh(generation);
       if (!this.isLive(generation)) return null;
       this.message = reply.accepted ? 'Updated.' : reply.reason ?? 'Action rejected. State refreshed.';
@@ -512,13 +538,17 @@ export class ManagementView {
     if (event.key === 'Escape' && this.bulkRevision !== null) { event.preventDefault(); this.bulkRevision = null; this.contentKey = ''; this.renderContent(); return; }
     if (event.key === 'Escape') {
       event.preventDefault(); event.stopPropagation();
+      if (this.lockedHeroId) {
+        this.restoreFocusControl = 'locked-' + this.lockedHeroId;
+        this.lockedHeroId = ''; this.contentKey = ''; this.renderContent(); return;
+      }
       if (this.formationGesture) { this.cancelFormationGesture(); return; }
       if (this.tooltip.dismissEscape()) return;
       if (this.openDropdown) { const name = this.openDropdown; this.openDropdown = null; this.contentKey = ''; this.renderContent(); this.root.querySelector<HTMLElement>(`[data-dd-toggle="${CSS.escape(name)}"]`)?.focus(); return; }
       if (!this.revealHost.hidden) return; // PixelUI handles keys during a reveal; Esc after it is the sheet close below.
       if (this.altarPage) { this.handleAltarClick(this.altarReview ? 'cancel' : 'back'); return; }
-      if (this.skillPanel) {
-        this.handleSkillClick(this.skillReview ? 'cancel' : 'back');
+      if (this.skillReview) {
+        this.handleSkillClick('cancel');
         return;
       }
       if (this.starPanel) {
@@ -526,7 +556,9 @@ export class ManagementView {
         return;
       }
       if (this.equipOpen) {
-        if (this.salvageReview) { this.salvageReview = ''; this.restoreFocusControl = 'equip-salvage'; this.contentKey = ''; this.renderContent(); }
+        if (this.upgradeReview) {
+          this.upgradeReview = null; this.restoreFocusControl = 'equip-upgrade'; this.contentKey = ''; this.renderContent();
+        } else if (this.salvageReview) { this.salvageReview = ''; this.restoreFocusControl = 'equip-salvage'; this.contentKey = ''; this.renderContent(); }
         else this.leaveEquip();
         return;
       }
@@ -540,9 +572,16 @@ export class ManagementView {
       options[index < 0 && event.key === 'ArrowUp' ? options.length - 1 : next]?.focus(); return;
     }
     if (target?.dataset.ddToggle !== undefined && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) { event.preventDefault(); this.toggleDropdown(target.dataset.ddToggle, true); return; }
+    if (target?.matches('.hero-card') && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault();
+      const cards = [...this.main.querySelectorAll<HTMLButtonElement>('.hero-card')];
+      const index = cards.indexOf(target as HTMLButtonElement);
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? cards.length - 1 : index + (event.key === 'ArrowRight' ? 1 : -1);
+      cards[Math.max(0, Math.min(next, cards.length - 1))]?.focus();
+      return;
+    }
     if (target?.dataset.heroDetail !== undefined && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
-      event.preventDefault(); const tabs = ['ability', 'stats', 'items'] as const, index = tabs.indexOf(target.dataset.heroDetail as typeof tabs[number]);
-      this.heroDetailTab = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs[2] : tabs[Math.max(0, Math.min(2, index + (event.key === 'ArrowRight' ? 1 : -1)))]!;
+      event.preventDefault(); this.heroDetailTab = adjacentTab(this.heroDetailTab, event.key);
       this.contentKey = ''; this.renderContent(); this.root.querySelector<HTMLElement>(`[data-hero-detail="${this.heroDetailTab}"]`)?.focus(); return;
     }
     const sliderNode = target?.closest<HTMLElement>('[data-slider]');
@@ -682,6 +721,20 @@ export class ManagementView {
     if (this.openDropdown && !target.closest('.px-dd')) { this.openDropdown = null; this.contentKey = ''; this.renderContent(); }
     if (!button || !state || button.disabled) return;
     const action = button.dataset.action;
+    if (action === 'abilities') {
+      this.showAbilities = !this.showAbilities; this.contentKey = ''; this.renderContent(); return;
+    }
+    if (action === 'confirm-upgrade' || action === 'cancel-upgrade') {
+      const review = this.upgradeReview;
+      this.upgradeReview = null; this.restoreFocusControl = 'equip-upgrade';
+      this.contentKey = ''; this.renderContent();
+      if (review && action === 'confirm-upgrade') void this.command({ type:'upgrade', gearId:review.item.id }, review.revision);
+      return;
+    }
+    if (action === 'hero-release') {
+      this.altarHero = this.selectedHero; this.altarFilter = 'all'; this.tab = 'recruit';
+      this.handleAltarClick('release'); this.renderNav(); return;
+    }
     if (button.dataset.skip) {
       void this.command({ type: 'skipGuide', step: state.quests.step, all: button.dataset.skip === 'all' }); return;
     }
@@ -704,7 +757,7 @@ export class ManagementView {
     if (button.dataset.altarControl) { this.handleAltarClick(button.dataset.altarControl, button.dataset.value); return; }
     if (button.dataset.skillControl) { this.handleSkillClick(button.dataset.skillControl); return; }
     if (button.dataset.starControl) { this.handleStarClick(button.dataset.starControl, button.dataset.value); return; }
-    if (button.dataset.openHero) { this.detailsReturnFocusControl = button.dataset.control ?? ''; this.restoreFocusControl = this.detailsReturnFocusControl; this.detailsOpener = this.tab === 'formation' ? 'formation' : 'heroes'; this.selectedHero = button.dataset.openHero; this.tab = 'heroes'; this.detailsOpen = true; this.contentKey = ''; this.renderNav(); this.renderContent(); return; }
+    if (button.dataset.openHero) { this.enterHeroes(); this.detailsReturnFocusControl = button.dataset.control ?? ''; this.restoreFocusControl = 'open-' + this.heroDetailTab; this.detailsOpener = this.tab === 'formation' ? 'formation' : 'heroes'; this.selectedHero = button.dataset.openHero; this.tab = 'heroes'; this.contentKey = ''; this.renderNav(); this.renderContent(); return; }
     if (button.dataset.equipBack !== undefined) { this.leaveEquip(); return; }
     if (button.dataset.equipSlot) {
       this.equipReturnFocusControl = this.equipOpen ? this.equipReturnFocusControl : button.dataset.control ?? '';
@@ -731,7 +784,7 @@ export class ManagementView {
     if (button.dataset.tab && TABS.includes(button.dataset.tab as Tab)) {
       this.bulkRevision = null;
       if (button.dataset.tab === 'quests' && guideSteps[state.quests.step] === 'journal') void this.command({ type: 'openQuests' });
-      this.skillPanel = false; this.skillReview = null; this.starPanel = false; this.starReview = null; this.equipOpen = false; this.detailsOpen = false; this.loadoutItemOpen = false; this.tab = button.dataset.tab as Tab; this.lockedHeroId = ''; this.stopReveal(); this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
+      this.skillReview = null; this.starPanel = false; this.starReview = null; this.equipOpen = false; this.loadoutItemOpen = false; this.tab = button.dataset.tab as Tab; if (this.tab === 'heroes') this.enterHeroes(); this.lockedHeroId = ''; this.stopReveal(); this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
     if (button.dataset.lockedHero) { this.lockedHeroId = button.dataset.lockedHero; this.tab = 'heroes'; this.restoreFocusControl = 'howto-recruit'; this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
     if (button.dataset.pushBack) { this.lockedHeroId = ''; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.goRecruit) { this.ticket = button.dataset.goRecruit as TicketType; this.altarPage = null; this.lockedHeroId = ''; this.tab = 'recruit'; this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
@@ -755,8 +808,8 @@ export class ManagementView {
     if (button.dataset.chapter) { this.stageChapter = Number(button.dataset.chapter) === 2 ? 2 : 1; this.stageSelection = (this.stageChapter - 1) * 10 + 1; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.stageNode) { this.stageSelection = Number(button.dataset.stageNode); this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.helpToggle !== undefined) { this.tooltip.toggle(button); return; }
-    if (button.dataset.detailsOpen !== undefined) { this.detailsReturnFocusControl = button.dataset.control ?? ''; this.restoreFocusControl = this.detailsReturnFocusControl; this.detailsOpener = 'heroes'; if (button.dataset.hero) this.selectedHero = button.dataset.hero; this.detailsOpen = true; this.contentKey = ''; this.renderContent(); return; }
-    if (button.dataset.detailsClose !== undefined) { this.detailsOpen = false; this.tab = this.detailsOpener; this.restoreFocusControl = this.detailsReturnFocusControl; this.renderNav(); this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.detailsOpen !== undefined) { this.detailsReturnFocusControl = button.dataset.control ?? ''; this.restoreFocusControl = this.detailsReturnFocusControl; this.detailsOpener = 'heroes'; if (button.dataset.hero) this.selectedHero = button.dataset.hero; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.detailsClose !== undefined) { this.tab = this.detailsOpener; this.restoreFocusControl = this.detailsReturnFocusControl; this.renderNav(); this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.loadoutClose !== undefined) { this.loadoutItemOpen = false; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.loadoutSlot) {
       const slot = button.dataset.loadoutSlot as EquipSlot;
@@ -777,8 +830,8 @@ export class ManagementView {
       return;
     }
     if (button.dataset.hero) { this.selectedHero = button.dataset.hero; this.loadoutItemOpen = false; this.contentKey = ''; this.renderContent(); return; }
-    if (button.dataset.partyWorkspace === 'heroes' || button.dataset.partyWorkspace === 'formation') { this.cancelFormationGesture(); this.partyWorkspace = button.dataset.partyWorkspace; this.tab = button.dataset.partyWorkspace; this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
-    if (button.dataset.heroDetail === 'ability' || button.dataset.heroDetail === 'stats' || button.dataset.heroDetail === 'items') { this.heroDetailTab = button.dataset.heroDetail; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.partyWorkspace === 'heroes' || button.dataset.partyWorkspace === 'formation') { this.cancelFormationGesture(); this.partyWorkspace = button.dataset.partyWorkspace; this.tab = button.dataset.partyWorkspace; if (this.tab === 'heroes') this.enterHeroes(); this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
+    if (button.dataset.heroDetail === 'skills' || button.dataset.heroDetail === 'stats' || button.dataset.heroDetail === 'items') { this.heroDetailTab = button.dataset.heroDetail; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.partySlot !== undefined) { const index = Number(button.dataset.partySlot); this.selectedPartySlot = index === 1 || index === 2 ? index : 0; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.assign) { if (this.formationPending) return; const ids = formationDrop(state.partyIds, state.roster.map(hero => hero.id), button.dataset.assign, this.selectedPartySlot); if (ids) void this.submitFormation(ids, state.revision); else { this.message = 'Choose a different owned hero for that slot.'; this.renderStatus(); } return; }
     if (button.dataset.lockHero) { void this.command({ type: 'lockHero', heroId: button.dataset.lockHero, locked: button.dataset.locked !== 'true' }); return; }
@@ -803,7 +856,15 @@ export class ManagementView {
     else if (action === 'retry' && !this.campaignPending) { this.campaignPending = true; this.renderHeader(); void this.command({ type: 'retry' }); }
     else if (action === 'upgrade' && this.selectedGear) void this.command({ type: 'upgrade', gearId: this.selectedGear as GameState['inventory'][number]['id'] });
     else if (action === 'equip-selected' && this.equipItem && this.selectedHero) void this.command({ type:'equip', heroId:this.selectedHero, gearId:this.equipItem as GameState['inventory'][number]['id'] });
-    else if (action === 'equip-upgrade' && this.equipItem) void this.command({ type:'upgrade', gearId:this.equipItem as GameState['inventory'][number]['id'] });
+    else if (action === 'equip-upgrade' && this.equipItem) {
+      const item = state.inventory.find(i => i.id === this.equipItem);
+      if (!item) return;
+      if (this.equipOpener !== 'heroes') void this.command({ type:'upgrade', gearId:item.id });
+      else {
+        this.upgradeReview = { item, revision: state.revision };
+        this.restoreFocusControl = 'cancel-upgrade'; this.contentKey = ''; this.renderContent();
+      }
+    }
     else if (action === 'pause') { const generation = this.generation; void this.settingRequest(this.client.pause(!state.paused).then(() => this.refresh(generation))); }
     else if (action === 'mute') { this.audioValue = { ...this.audioValue, muted: !this.audioValue.muted }; void this.settingRequest(this.client.setAudio(this.audioValue)); this.contentKey = ''; this.renderContent(); }
     else if (action === 'reduced-motion') { this.reducedMotionValue = !this.reducedMotionValue; this.syncAnimationClock(); void this.settingRequest(this.client.setReducedMotion(this.reducedMotionValue)); this.contentKey = ''; this.renderContent(); }
@@ -826,7 +887,6 @@ export class ManagementView {
     else if (name === 'altar-rarity') this.altarFilter = value;
     else if (name === 'hero-role') this.heroRoleFilter = value;
     else if (name === 'hero-rarity') this.heroRarityFilter = value;
-    else if (name === 'hero-sort') this.heroSort = value;
     else if (name === 'party-preset') { if (value === 'balanced' || value === 'fastFarm' || value === 'bossSustain') void this.command({ type: 'autoParty', preset: value }); this.contentKey = ''; this.renderContent(); return; }
     else if (name === 'placement' && this.compactPrefs) {
       this.compactPrefs = { ...this.compactPrefs, placement: value === 'snapped' ? 'snapped' : 'free', ...(value === 'snapped' ? { snapEdge: 'bottom' as const } : {}) };
@@ -845,26 +905,32 @@ export class ManagementView {
   }
   private renderContent(): void {
     const state = this.snapshotValue; if (!state || this.closed) return;
-    const signature = `${this.root.dataset.preset}:${this.tab}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${this.detailsOpen}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.heroSort}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}`;
-    if (signature === this.contentKey) return;
+    const signature = `${this.root.dataset.preset}:${this.tab}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}`;
+    if (signature === this.contentKey || this.rosterPanning()) return;
     if (this.formationGesture) { this.deferredFormationRender = true; return; }
     this.tooltip.hide();
     const active = document.activeElement, hadContentFocus = active instanceof HTMLElement && (this.main.contains(active) || this.footer.contains(active)), focusId = this.restoreFocusControl || (hadContentFocus ? active.dataset.control ?? '' : ''); this.restoreFocusControl = '';
     const scroll = [...this.main.querySelectorAll<HTMLElement>('[data-scroll]')].map(node => [node.dataset.scroll, node.scrollTop, node.scrollLeft] as const);
+    if (this.skillReview && !state.roster.some(h => h.id === this.skillReview?.action.heroId)) this.skillReview = null;
     this.contentKey = signature; this.main.dataset.view = this.tab; this.root.dataset.view = this.tab;
-    const riteHero = (this.starPanel || this.skillPanel) && this.detailsOpen && this.tab === 'heroes' && state.roster.find(hero => hero.id === this.selectedHero);
-    if ((this.starPanel || this.skillPanel) && !riteHero) {
-      this.skillPanel = false;
+    const riteHero = this.starPanel && this.tab === 'heroes' && state.roster.find(hero => hero.id === this.selectedHero);
+    if (this.starPanel && !riteHero) {
       this.skillReview = null;
       this.starPanel = false;
       this.starReview = null;
-      this.detailsOpen = false;
       this.selectedHero = '';
     }
-    const [body, foot] = riteHero ? [this.skillPanel ? this.skillScreen(state, riteHero) : this.starScreen(state, riteHero), ''] : this.equipOpen ? this.equipScreen(state) : this.lockedHeroId ? this.lockedHero(state) : this.tab === 'home' ? this.home(state) : this.tab === 'heroes' || this.tab === 'formation' ? (this.partyWorkspace = this.tab === 'formation' ? 'formation' : 'heroes', this.party(state)) : this.tab === 'gear' ? (this.gearPage === 'upgrades' ? this.upgrades(state) : this.gearPage === 'stash' ? this.stash(state) : this.gearHome(state)) : this.tab === 'recruit' ? (this.altarPage ? this.altarScreen(state) : this.recruit(state)) : this.tab === 'stages' ? this.stages(state) : this.tab === 'quests' ? this.quests(state) : this.settings(state);
+    const [body, foot] = riteHero ? [this.starScreen(state, riteHero), ''] : this.equipOpen ? this.equipScreen(state) : this.lockedHeroId ? this.lockedHero(state) : this.tab === 'home' ? this.home(state) : this.tab === 'heroes' || this.tab === 'formation' ? (this.partyWorkspace = this.tab === 'formation' ? 'formation' : 'heroes', this.party(state)) : this.tab === 'gear' ? (this.gearPage === 'upgrades' ? this.upgrades(state) : this.gearPage === 'stash' ? this.stash(state) : this.gearHome(state)) : this.tab === 'recruit' ? (this.altarPage ? this.altarScreen(state) : this.recruit(state)) : this.tab === 'stages' ? this.stages(state) : this.tab === 'quests' ? this.quests(state) : this.settings(state);
     this.main.dataset.view = this.equipOpen ? 'equip' : this.altarPage && this.tab === 'recruit' ? 'altar' : this.tab;
     this.main.innerHTML = body; this.footer.innerHTML = foot;
     for (const [key, top, left] of scroll) { const node = this.main.querySelector<HTMLElement>(`[data-scroll="${key}"]`); if (node) { node.scrollTop = top; node.scrollLeft = left; } }
+    const strip = this.main.querySelector<HTMLElement>('.hero-strip');
+    if (strip) {
+      if (!scroll.some(([key]) => key === 'hero-strip')) {
+        strip.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+      syncRosterRail(strip);
+    }
     this.renderGuide();
     this.renderStatus();
     const focusTarget = focusId ? this.root.querySelector<HTMLElement>(`[data-control="${CSS.escape(focusId)}"]`) : null;
@@ -911,7 +977,7 @@ export class ManagementView {
     const pool = definition.rarity === 'legendary' ? 'elite' : this.ticket;
     const odds = (ticketRates[pool][definition.rarity] * 100 / Math.max(1, inRarity)).toFixed(2);
     const backdrop = this.party(state)[0];
-    return [`<div class="px-locked-backdrop" inert aria-hidden="true">${backdrop}</div><div class="px-howto-overlay"><section class="px-howto-card" role="dialog" aria-modal="true" data-rarity="${definition.rarity}" aria-label="How to recruit ${esc(shortName(definition.id))}"><div class="px-howto-portrait">${this.portrait(definition.id, this.portraitScale(definition.id, 96, 112))}</div><h3>${esc(shortName(definition.id))}</h3><p class="px-muted">${roleBadge(getPartyHeroDefinition(definition.id).role)} · ${definition.rarity}</p><p>${esc(activeSkillName(definition.id))} · Signature</p><div class="px-howto-odds"><small>Base odds per ${title(pool)} pull</small><strong>${odds}%</strong><small>Pity raises this</small></div>${button('howto-recruit', 'Go to Recruit', `data-go-recruit="${pool}"`, { primary: true, className: 'px-large-action' })}</section></div>`, ''];
+    return [`<div class="px-locked-backdrop" inert aria-hidden="true">${backdrop}</div><div class="px-howto-overlay"><section class="px-howto-card" role="dialog" aria-modal="true" data-rarity="${definition.rarity}" aria-label="How to recruit ${esc(shortName(definition.id))}"><div class="px-howto-portrait" ${heroFrameStyle(definition.rarity)}>${this.portrait(definition.id, this.portraitScale(definition.id, 96, 112))}</div><h3>${esc(shortName(definition.id))}</h3><p class="px-muted">${roleBadge(getPartyHeroDefinition(definition.id).role)} · ${definition.rarity}</p><p>${esc(activeSkillName(definition.id))} · Signature</p><div class="px-howto-odds"><small>Base odds per ${title(pool)} pull</small><strong>${odds}%</strong><small>Pity raises this</small></div>${button('howto-recruit', 'Go to Recruit', `data-go-recruit="${pool}"`, { primary: true, className: 'px-large-action' })}</section></div>`, ''];
   }
   private stages(state: ManagementSnapshot): [string, string] {
     if (this.stagePage !== 'campaign') return this.halls(state, this.stagePage);
@@ -1000,11 +1066,11 @@ export class ManagementView {
     this.selectEquipItem(itemId ?? hero.equipment[slot] ?? '');
   }
   private selectEquipItem(itemId: string): void {
-    this.equipItem = itemId; this.salvageReview = '';
+    this.equipItem = itemId; this.upgradeReview = null; this.salvageReview = '';
     this.comparison = null; this.compareKey = ''; this.contentKey = ''; this.renderContent();
   }
   private leaveEquip(): void {
-    this.equipOpen = false; this.detailsOpen = this.equipOpener === 'heroes';
+    this.equipOpen = false;
     this.tab = this.equipOpener; this.restoreFocusControl = this.equipReturnFocusControl;
     this.openDropdown = null; this.contentKey = ''; this.renderNav(); this.renderContent();
   }
@@ -1082,19 +1148,28 @@ export class ManagementView {
     const filter = this.dropdown('equip-filter', 'Filter items', [{ value: 'all', label: 'All items' }, { value: 'free', label: 'Unequipped' },
       ...CONFIG.rarity.order.map(value => ({ value, label: title(value), rarity: value }))], this.equipFilter, 148);
     const origin = this.equipOpener === 'heroes' ? 'Hero details' : this.equipOpener === 'formation' ? 'Formation' : this.gearPage === 'stash' ? 'Stash' : 'Gear';
-    return [`<section class="gear-workspace px-equip-screen"><header class="gear-toolbar">
-      ${button('equip-back', `‹ ${origin}`, 'data-equip-back')}<h2>Equipment</h2></header>
+    const panel = `<section class="gear-workspace px-equip-screen"><header class="gear-toolbar">
+      ${button('equip-back', `‹ ${origin}`, 'data-equip-back')}<h2>Equipment</h2>${this.powerChange(hero.id)}</header>
       <div class="gear-columns">${this.paperDoll(state, hero, false)}
         <section class="gear-panel gear-inventory"><h3>${title(this.equipSlot)} inventory <small>${entries.length}</small></h3>${filter}
           <div class="gear-list-area"><div class="gear-scroller" data-scroll="equip-list-${hero.id}-${this.equipSlot}-${this.equipFilter}">${rows || '<p class="gear-empty">No matching items.</p>'}</div></div></section>
         <section class="gear-panel gear-inspection"><h3>Item details</h3>${choice ? this.compareItem(state, hero, choice.gear, choice.wornBy, current) : '<p class="gear-empty">Choose another slot or filter.</p>'}</section>
-      </div></section>`, ''];
+      </div></section>`;
+    if (!this.upgradeReview) return [panel, ''];
+    const { item, revision } = this.upgradeReview;
+    const owner = this.ownerOf(state, item.id), cost = upgradeCost(item);
+    const inventory = state.inventory.map(i => i.id === item.id ? { ...i, level: item.level + 1 } : i);
+    const gain = owner ? displayPower({ inventory }, owner) - displayPower(state, owner) : 0;
+    const change = owner ? `${esc(shortName(owner.id))} · Power +${gain}` : 'In stash · equip to gain Power';
+    return [`<div inert class="hero-backdrop">${panel}</div><div class="star-overlay"><section class="gear-panel star-confirm" role="dialog" aria-modal="true" aria-label="Confirm equipment upgrade">
+      <h3>Upgrade ${esc(itemTitle(item))}?</h3><p>+${item.level} → +${item.level + 1} · ${change}</p><div class="star-price">${fmt(cost)} gold</div>
+      <div>${button('cancel-upgrade','Cancel','data-action="cancel-upgrade"')}${button('confirm-upgrade','Confirm spend','data-action="confirm-upgrade"', { disabled: state.gold < cost || state.revision !== revision })}</div></section></div>`, ''];
   }
 
   private compareItem(state: ManagementSnapshot, hero: LoadoutHero, item: GearItem, owner: LoadoutHero | undefined, current: GearItem | undefined): string {
     const worn = current?.id === item.id, cost = upgradeCost(item);
     const result = this.comparison;
-    const rows = result ? ([['HP', result.before.maxHp, result.after.maxHp], ['ATK', result.before.atk, result.after.atk],
+    const rows = result ? ([['Power', powerParts(hero, result.before).total, powerParts(hero, result.after).total], ['HP', result.before.maxHp, result.after.maxHp], ['ATK', result.before.atk, result.after.atk],
       ['DEF', result.before.def, result.after.def], ['ATK interval', result.before.attackTicks, result.after.attackTicks]] as const).map(([label, before, after]) => {
       const interval = label === 'ATK interval', delta = after - before, gain = interval ? -delta : delta;
       const format = (n: number) => interval ? `${Number((n / CONFIG.sim.ticksPerSecond).toFixed(2))}s` : fmt(n);
@@ -1119,38 +1194,25 @@ export class ManagementView {
   private itemStatLine(item: ManagementSnapshot['inventory'][number]): string { const mult=1+CONFIG.gear.upgrade.mainPerLevel*item.level; const values=[item.stats.hp?`HP +${fmt(item.stats.hp*mult)}`:'',item.stats.atk?`ATK +${fmt(item.stats.atk*mult)}`:'',item.stats.def?`DEF +${fmt(item.stats.def*mult)}`:'',item.stats.hpPct?`HP +${fmt(item.stats.hpPct*mult*100)}%`:'',item.stats.atkPct?`ATK +${fmt(item.stats.atkPct*mult*100)}%`:'',item.stats.speedPct?`SPD +${fmt(item.stats.speedPct*mult*100)}%`:''].filter(Boolean); return values.join(' · '); }
   /** Party (§7.1): preset row, coverage, three 96×88 formation slots, 88×80 roster cards (scroll), inspector with Assign/Lock pinned. */
   private party(state: ManagementSnapshot): [string, string] {
+    if (this.partyWorkspace === 'heroes') return this.heroLoadout(state);
     const selected = state.roster.find(hero => hero.id === this.selectedHero) ?? state.roster.find(hero => hero.id === state.partyIds[0]);
     if (!this.selectedHero && selected) this.selectedHero = selected.id;
-    const stats = selected ? state.heroStats[selected.id] : undefined;
     const definitions = state.partyIds.map(id => getPartyHeroDefinition(id));
     const preset = state.partyPreset ?? 'balanced';
     const missing = preset === 'fastFarm' ? [!definitions.some(value => value.tags.includes('aoe') && value.role === 'dps') && 'AoE damage', !definitions.some(value => value.role === 'dps' && !value.tags.includes('aoe')) && 'single target damage', !definitions.some(value => value.role === 'tank') && 'tank']
       : preset === 'bossSustain' ? [!definitions.some(value => value.role === 'tank') && 'tank', !definitions.some(value => value.role === 'dps' && !value.tags.includes('aoe')) && 'single target damage', !definitions.some(value => value.tags.includes('healer')) && 'healer']
       : [!definitions.some(value => value.role === 'tank') && 'tank', !definitions.some(value => value.role === 'dps') && 'damage', !definitions.some(value => value.role === 'support') && 'support'];
     const coverage = missing.filter((value): value is string => !!value);
-    const selectedDef = selected ? getPartyHeroDefinition(selected.id) : undefined;
-    if (this.partyWorkspace === 'formation') {
-      const owned = state.roster.map(hero => { const role = getPartyHeroDefinition(hero.id).role; return `<button type="button" class="px-card px-dnd-source${hero.id === selected?.id ? ' px-sel' : ''}" ${control(`hero-${hero.id}`)} data-hero="${esc(hero.id)}" data-drag-hero="${esc(hero.id)}" aria-label="${esc(`${heroName(hero.id)}, ${role}, level ${hero.level}${state.partyIds.includes(hero.id) ? `, deployed ${['Front', 'Middle', 'Rear'][state.partyIds.indexOf(hero.id)]}` : ', on bench'}. Select or drag to a slot.`)}" aria-pressed="${hero.id === selected?.id}" data-help="${esc(`${heroName(hero.id)} · ${role} · level ${hero.level} · ${state.partyIds.includes(hero.id) ? `deployed ${['Front', 'Middle', 'Rear'][state.partyIds.indexOf(hero.id)]}` : 'bench'} · drag to a slot or select and Assign.`)}">${this.portrait(hero.id)}<span class="px-name">${esc(shortName(hero.id))}</span>${roleBadge(role)}<span class="px-card-lv">Lv${hero.level}</span><span class="px-drag-grip" data-drag-grip="${esc(hero.id)}" aria-hidden="true"></span></button>`; }).join('');
-      const formationSlots = state.partyIds.map((id, index) => { const hero = state.roster.find(value => value.id === id), role = getPartyHeroDefinition(id).role; return `<article class="px-formation px-wide-formation px-dnd-target${this.selectedPartySlot === index ? ' px-sel' : ''}" data-drag-hero="${esc(id)}"><button type="button" class="px-slot-select" ${control(`party-slot-${index}`)} data-party-slot="${index}" aria-label="Select ${['Front', 'Middle', 'Rear'][index]} slot" aria-pressed="${this.selectedPartySlot === index}" data-help="${esc(`${['Front', 'Middle', 'Rear'][index]} · changes apply at the next encounter.`)}"><span class="px-index">${['FRONT', 'MIDDLE', 'REAR'][index]}</span>${this.portrait(id, this.portraitScale(id, this.root.dataset.preset === '960' ? 96 : 112, this.root.dataset.preset === '960' ? 96 : 112))}<span class="px-slot-name">${esc(shortName(id))}</span><span class="px-stars">${'★'.repeat(hero?.stars ?? 1)}${'☆'.repeat(CONFIG.growth.starMax - (hero?.stars ?? 1))}</span>${roleBadge(role)}</button><div class="px-slot-actions"><button type="button" class="px-v2-slot-equip" ${control(`formation-equip-${id}`)} data-equip-slot="weapon" aria-label="Equip gear for ${esc(shortName(id))}">Equip</button><button type="button" class="px-btn px-v2-slot-detail" data-open-hero="${esc(id)}" ${control(`formation-detail-${id}`)} aria-label="Open ${esc(shortName(id))} details">Details</button></div><span class="px-drag-grip" data-drag-grip="${esc(id)}" aria-hidden="true"></span>${hero?.partyLocked ? '<i class="px-lock" aria-label="Preset locked"></i>' : ''}</article>`; }).join('');
-      const changed = state.partyIds.some((id, i) => state.deployedPartyIds?.[i] !== id);
-      return [`<h2 >Formation</h2><section class="px-formation-view" aria-label="Party formation"><div class="px-formation-toolbar"><div class="px-formation-tools">${this.dropdown('party-preset', 'Preset', PRESETS, preset, 142, 'data-setting="party-preset"')}${button('auto-party', 'Apply preset', 'data-action="auto-party"', { primary: true })}${button('auto-equip', 'Auto-equip', 'data-action="auto-equip"')}</div><div class="px-formation-tools">${button('workspace-heroes', 'Heroes', 'data-party-workspace="heroes"', { selected: false })}${button('workspace-formation', 'Formation', 'data-party-workspace="formation"', { selected: true })}${button('formation-help', '?', 'data-help-toggle data-help="Front is nearest the enemy. Drag heroes between slots to swap or from the roster to replace. Manual assignments override preset locks and apply at the next encounter."', { aria: 'Formation help' })}</div></div><div class="px-formation-help-row"><span class="px-coverage ${coverage.length ? 'px-warn' : ''}" ${coverage.length ? `data-help="${esc(`Coverage missing: ${coverage.join(', ')}. Choose a different preset or assign heroes manually.`)}"` : 'data-help="Role coverage is complete for this preset."'}>${coverage.length ? `Missing: ${coverage.join(', ')}` : 'Coverage complete'}</span><span>${changed ? 'Formation applies at the next encounter.' : 'Drag a hero to a slot, or select and Assign.'}</span></div><div class="px-formations px-formations-large">${formationSlots}</div><div class="px-formation-roster" data-scroll="formation-roster" aria-label="Owned heroes">${owned}</div><div class="px-formation-assign">${button(`assign-${selected?.id ?? ''}`, `Assign to ${['Front', 'Middle', 'Rear'][this.selectedPartySlot]}`, `data-assign="${esc(selected?.id ?? '')}"`, { primary: true, disabled: !selected || this.formationPending, aria: `Assign ${selected ? heroName(selected.id) : 'selected hero'} to ${['Front', 'Middle', 'Rear'][this.selectedPartySlot]}` })}${selected ? button(`formation-lock-${selected.id}`, selected.partyLocked ? 'Unlock preset slot' : 'Lock preset slot', `data-lock-hero="${esc(selected.id)}" data-locked="${selected.partyLocked === true}"`, { selected: selected.partyLocked === true, disabled: this.formationPending }) : ''}<span class="px-muted">${selected ? esc(shortName(selected.id)) : 'Select a hero'}</span></div></section>`, '<span></span>'];
-    }
-    return this.heroLoadout(state, selected, selectedDef, stats);
+    const owned = state.roster.map(hero => { const role = getPartyHeroDefinition(hero.id).role; return `<button type="button" class="px-card px-dnd-source${hero.id === selected?.id ? ' px-sel' : ''}" ${control(`hero-${hero.id}`)} data-hero="${esc(hero.id)}" data-drag-hero="${esc(hero.id)}" aria-label="${esc(`${heroName(hero.id)}, ${role}, level ${hero.level}${state.partyIds.includes(hero.id) ? `, deployed ${['Front', 'Middle', 'Rear'][state.partyIds.indexOf(hero.id)]}` : ', on bench'}. Select or drag to a slot.`)}" aria-pressed="${hero.id === selected?.id}" data-help="${esc(`${heroName(hero.id)} · ${role} · level ${hero.level} · ${state.partyIds.includes(hero.id) ? `deployed ${['Front', 'Middle', 'Rear'][state.partyIds.indexOf(hero.id)]}` : 'bench'} · drag to a slot or select and Assign.`)}">${this.portrait(hero.id)}<span class="px-name">${esc(shortName(hero.id))}</span>${roleBadge(role)}<span class="px-card-lv">Lv${hero.level}</span><span class="px-drag-grip" data-drag-grip="${esc(hero.id)}" aria-hidden="true"></span></button>`; }).join('');
+    const formationSlots = state.partyIds.map((id, index) => { const hero = state.roster.find(value => value.id === id), role = getPartyHeroDefinition(id).role; return `<article class="px-formation px-wide-formation px-dnd-target${this.selectedPartySlot === index ? ' px-sel' : ''}" data-drag-hero="${esc(id)}"><button type="button" class="px-slot-select" ${heroFrameStyle(heroConfig(id).rarity)} ${control(`party-slot-${index}`)} data-party-slot="${index}" aria-label="Select ${['Front', 'Middle', 'Rear'][index]} slot" aria-pressed="${this.selectedPartySlot === index}" data-help="${esc(`${['Front', 'Middle', 'Rear'][index]} · changes apply at the next encounter.`)}"><span class="px-index">${['FRONT', 'MIDDLE', 'REAR'][index]}</span>${this.portrait(id, this.portraitScale(id, this.root.dataset.preset === '960' ? 96 : 112, this.root.dataset.preset === '960' ? 96 : 112))}<span class="px-slot-name">${esc(shortName(id))} · ${title(heroConfig(id).rarity)}</span><span class="px-stars">${'★'.repeat(hero?.stars ?? 1)}${'☆'.repeat(CONFIG.growth.starMax - (hero?.stars ?? 1))}</span>${roleBadge(role)}</button><div class="px-slot-actions"><button type="button" class="px-v2-slot-equip" ${control(`formation-equip-${id}`)} data-equip-slot="weapon" aria-label="Equip gear for ${esc(shortName(id))}">Equip</button><button type="button" class="px-btn px-v2-slot-detail" data-open-hero="${esc(id)}" ${control(`formation-detail-${id}`)} aria-label="Open ${esc(shortName(id))} details">Details</button></div><span class="px-drag-grip" data-drag-grip="${esc(id)}" aria-hidden="true"></span>${hero?.partyLocked ? '<i class="px-lock" aria-label="Preset locked"></i>' : ''}</article>`; }).join('');
+    const changed = state.partyIds.some((id, i) => state.deployedPartyIds?.[i] !== id);
+    return [`<h2 >Formation</h2><section class="px-formation-view" aria-label="Party formation"><div class="px-formation-toolbar"><div class="px-formation-tools">${this.dropdown('party-preset', 'Preset', PRESETS, preset, 142, 'data-setting="party-preset"')}${button('auto-party', 'Apply preset', 'data-action="auto-party"', { primary: true })}${button('auto-equip', 'Auto-equip', 'data-action="auto-equip"')}</div><div class="px-formation-tools">${button('workspace-heroes', 'Heroes', 'data-party-workspace="heroes"', { selected: false })}${button('workspace-formation', 'Formation', 'data-party-workspace="formation"', { selected: true })}${button('formation-help', '?', 'data-help-toggle data-help="Front is nearest the enemy. Drag heroes between slots to swap or from the roster to replace. Manual assignments override preset locks and apply at the next encounter."', { aria: 'Formation help' })}</div></div><div class="px-formation-help-row"><span class="px-coverage ${coverage.length ? 'px-warn' : ''}" ${coverage.length ? `data-help="${esc(`Coverage missing: ${coverage.join(', ')}. Choose a different preset or assign heroes manually.`)}"` : 'data-help="Role coverage is complete for this preset."'}>${coverage.length ? `Missing: ${coverage.join(', ')}` : 'Coverage complete'}</span><span>${changed ? 'Formation applies at the next encounter.' : 'Drag a hero to a slot, or select and Assign.'}</span></div><div class="px-formations px-formations-large">${formationSlots}</div><div class="px-formation-roster" data-scroll="formation-roster" aria-label="Owned heroes">${owned}</div><div class="px-formation-assign">${button(`assign-${selected?.id ?? ''}`, `Assign to ${['Front', 'Middle', 'Rear'][this.selectedPartySlot]}`, `data-assign="${esc(selected?.id ?? '')}"`, { primary: true, disabled: !selected || this.formationPending, aria: `Assign ${selected ? heroName(selected.id) : 'selected hero'} to ${['Front', 'Middle', 'Rear'][this.selectedPartySlot]}` })}${selected ? button(`formation-lock-${selected.id}`, selected.partyLocked ? 'Unlock preset slot' : 'Lock preset slot', `data-lock-hero="${esc(selected.id)}" data-locked="${selected.partyLocked === true}"`, { selected: selected.partyLocked === true, disabled: this.formationPending }) : ''}<span class="px-muted">${selected ? esc(shortName(selected.id)) : 'Select a hero'}</span></div></section>`, '<span></span>'];
   }
 
   private handleSkillClick(control: string): void {
     const state = this.snapshotValue, hero = state?.roster.find(h => h.id === this.selectedHero);
     if (!state || !hero) return;
     switch (control) {
-      case 'open':
-        this.skillPanel = true;
-        this.restoreFocusControl = 'skill-back';
-        break;
-      case 'back':
-       this.skillPanel = false;
-        this.skillReview = null;
-        this.restoreFocusControl = 'open-skills';
-        break;
       case 'review': {
         const action: RankSkill = { type: 'rankSkill', heroId: hero.id, rank: (hero.skillRank ?? 0) + 1 };
         if (skillRankReason(state, action)) return;
@@ -1166,7 +1228,7 @@ export class ManagementView {
         if (!this.skillReview) return;
         const { action, revision } = this.skillReview;
         this.skillReview = null;
-        this.restoreFocusControl = 'skill-back';
+        this.restoreFocusControl = 'open-skills';
         void this.command(action, revision);
         break;
       }
@@ -1176,7 +1238,7 @@ export class ManagementView {
     this.renderContent();
   }
 
-  private skillScreen(state: ManagementSnapshot, hero: LoadoutHero): string {
+  private skillScreen(state: ManagementSnapshot, hero: LoadoutHero, confirm = false): string {
     const rank = hero.skillRank ?? 0, rules = CONFIG.skillTomes, cost = rules.ranks[rank];
     const name = esc(shortName(hero.id)), skill = esc(activeSkillName(hero.id));
     const next = rank + 1, action: RankSkill = { type: 'rankSkill', heroId: hero.id, rank: next };
@@ -1184,23 +1246,17 @@ export class ManagementView {
     const pips = rules.ranks.map((_, i) => `<i class="${i < rank ? 'filled' : ''}"></i>`).join('');
     const effects = (fromRank: number) => skillEffects(hero.id, fromRank).map(row =>
       `<div><dt>${row.label}</dt><dd>${row.before}${row.after ? ` <span>→</span> <b>${row.after}</b>` : ''}</dd></div>`).join('');
-    const portrait = this.portrait(hero.id, this.portraitScale(hero.id, 170, this.layoutPreset === '960' ? 112 : 150));
     const price = cost ? `${rules.tomesPerRank} Tome + ${fmt(cost.gold)} gold` : '';
-    const panel = `<header class="gear-toolbar"><h2>Skills</h2>${button('skill-back', 'Hero details', 'data-skill-control="back"')}</header>
-      <section class="star-grid skill-grid"><article class="gear-panel star-owner" data-rarity="${heroConfig(hero.id).rarity}">
-        <div class="star-portrait">${portrait}</div><h2>${name}</h2><p>${roleBadge(getPartyHeroDefinition(hero.id).role)} Lv ${hero.level} · ${hero.stars}★</p></article>
-        <article class="gear-panel skill-preview"><small>Signature skill</small><h3>${skill}</h3>
-        <p>Rank ${rank} / ${rules.ranks.length}</p><div class="skill-pips" aria-hidden="true">${pips}</div>
-        <h4>${cost ? `Rank ${rank} → ${next}` : 'Final effect'}</h4><dl class="skill-effects">${effects(rank)}</dl></article>
-        <article class="gear-panel star-receipt"><h3>${cost ? 'Train skill' : 'Fully trained'}</h3>
-        ${cost ? `<p>Applies from the next encounter.</p><div class="star-price">${price}</div>
-          ${button('skill-review', 'Review rank ' + next, 'data-skill-control="review"', { primary: true, disabled: !!reason })}
-          ${reason ? `<p class="star-reason">${esc(reason)}</p>` : ''}` : '<p>Maximum skill rank reached.</p>'}
-        <h4>Tome sources</h4><p>Hall of Hexes, the Shard Altar and extra copies before max Anoint.</p></article></section>
-      ${this.materialInventory(state)}`;
-    if (!this.skillReview) return panel;
+    if (!confirm || !this.skillReview) return `<div class="hero-skills"><article><span class="hero-caption">Signature · Rank ${rank} / ${rules.ranks.length}</span>
+      <h3>${skill}</h3><p>${esc(activeDescription(hero.id, rank))}.</p>
+      <dl class="skill-effects">${effects(rank)}</dl></article>
+      <article class="hero-training"><span class="hero-caption">Skill Tomes</span><h3>${cost ? 'Train rank ' + next : 'Fully trained'}</h3>
+      <div class="skill-pips" aria-label="Rank ${rank}">${pips}</div>
+      <p>${price}</p>${cost ? button('skill-review', 'Review training', 'data-skill-control="review"', { disabled: !!reason }) : ''}
+      <small>${reason ? esc(reason) + ' ' : ''}${fmt(state.materials.tomes)} Tomes owned</small></article></div>
+      ${this.abilityNotes(hero)}`;
     const reviewed = this.skillReview.action.rank, fee = rules.ranks[reviewed - 1]!.gold;
-    return `<div inert>${panel}</div><div class="star-overlay"><section class="gear-panel star-confirm" role="dialog" aria-modal="true" aria-label="Confirm skill rank">
+    return `<div class="star-overlay"><section class="gear-panel star-confirm" role="dialog" aria-modal="true" aria-label="Confirm skill rank">
       <small>${name} · ${skill}</small><h3>Train rank ${reviewed}?</h3>
       <dl class="skill-effects">${effects(reviewed - 1)}</dl>
       <div class="star-price">${rules.tomesPerRank} Tome + ${fmt(fee)} gold</div>
@@ -1265,14 +1321,14 @@ export class ManagementView {
     const tabs = button('star-back', 'Hero details', 'data-star-control="back"')
       + button('star-promote', 'Star-up / Anoint', 'data-star-control="open"', { selected: !merging })
       + button('star-merge', 'Merge Acolytes', 'data-star-control="merge"', { selected: merging });
-    const overview = `<header class="star-bar">${tabs}</header>`;
+    const overview = `<header class="star-bar">${tabs}${this.powerChange(hero.id)}</header>`;
     const name = esc(shortName(hero.id));
     const subject = merging ? 'Acolyte' : name;
     const result = merging ? `${step + 1}★ Acolyte` : rite === 'anoint' ? `Anoint ${rankName(cost ? step : hero.anointRank)}` : `${step}★ → ${step + 1}★`;
     const inventory = stars.map(star => `<span>${star}★ <b>${fmt(state.materials.acolytes[star])}</b></span>`).join('');
-    const summary = `<article class="gear-panel star-owner"><div class="star-portrait">${portrait}</div>
+    const summary = `<article class="gear-panel star-owner"><div class="star-portrait" ${merging ? '' : heroFrameStyle(heroConfig(hero.id).rarity)}>${portrait}</div>
       <h2>${subject}</h2><span class="star-line">${'★'.repeat(merging ? step : hero.stars)}</span>
-      <p>${merging ? 'Hall of Embers' : `Lv ${hero.level} · Anoint ${rank}`}</p></article>`;
+      <p>${merging ? 'Hall of Embers' : `${title(heroConfig(hero.id).rarity)} · Lv ${hero.level} · Anoint ${rank}`}</p></article>`;
     const stash = `<section class="hall-inventory"><b>Acolytes owned</b>${inventory}</section>`;
     if (!cost) return overview + `<div class="star-grid">${summary}<article class="gear-panel"><h3>Anoint ${rank} complete</h3><p>Maximum rank reached.</p></article></div>` + stash;
     const reason = riteReason(state, state.deployedPartyIds, action);
@@ -1286,7 +1342,7 @@ export class ManagementView {
       const picked = heroFood.includes(h.id), blocked = spareReason(h, cost.star, protectedIds);
       const label = blocked ?? (picked ? 'Selected' : acolytes === 0 ? 'Food full' : 'Select');
       return `<button class="star-spare" data-star-control="spare" data-value="${esc(h.id)}" ${control('spare-' + h.id)} aria-pressed="${picked}" ${blocked || (!picked && acolytes === 0) ? 'disabled' : ''}>
-        ${this.portrait(h.id)}<span>${esc(shortName(h.id))}<small>${heroConfig(h.id).rarity} · Lv ${h.level}${h.skillRank ? ` · Skill ${h.skillRank}` : ''}${h.pendingStars ? ` · ${h.pendingStars} banked` : ''}</small></span><b>${esc(label)}</b></button>`;
+        <span class="spare-face" ${heroFrameStyle(heroConfig(h.id).rarity)}>${this.portrait(h.id)}</span><span>${esc(shortName(h.id))}<small>${heroConfig(h.id).rarity} · Lv ${h.level}${h.skillRank ? ` · Skill ${h.skillRank}` : ''}${h.pendingStars ? ` · ${h.pendingStars} banked` : ''}</small></span><b>${esc(label)}</b></button>`;
     }).join('');
     const spares = rite === 'food' || merging ? `<h4>Spare heroes</h4><p>Pick a same-star Common or Rare to replace an Acolyte.</p>
       <div class="star-spares gear-scroller" data-scroll="star-spares">${choices || '<p>No matching spares.</p>'}</div>` : '';
@@ -1308,32 +1364,7 @@ export class ManagementView {
       ${reason ? `<p class="star-reason">${esc(reason)}</p>` : ''}</section></div>`;
   }
 
-  private heroLoadout(state: ManagementSnapshot, selected: ManagementSnapshot['roster'][number] | undefined,
-    selectedDef: ReturnType<typeof getPartyHeroDefinition> | undefined, stats: ManagementSnapshot['heroStats'][string] | undefined): [string, string] {
-    const rarityOrder = CONFIG.rarity.order as readonly string[];
-    const definitions = CONFIG.heroes.filter(definition => (this.heroRarityFilter === 'all' || definition.rarity === this.heroRarityFilter)
-      && (this.heroRoleFilter === 'all' || getPartyHeroDefinition(definition.id).role === this.heroRoleFilter)).sort((a, b) => {
-      const ownedDelta = Number(state.roster.some(hero => b.id === hero.id)) - Number(state.roster.some(hero => a.id === hero.id));
-      if (ownedDelta) return ownedDelta;
-      if (this.heroSort === 'name') return shortName(a.id).localeCompare(shortName(b.id));
-      if (this.heroSort === 'level') return (state.roster.find(hero => hero.id === b.id)?.level ?? -1) - (state.roster.find(hero => hero.id === a.id)?.level ?? -1);
-      return rarityOrder.indexOf(b.rarity) - rarityOrder.indexOf(a.rarity) || shortName(a.id).localeCompare(shortName(b.id));
-    });
-    const rosterCards = definitions.map(definition => {
-      const hero = state.roster.find(value => value.id === definition.id), role = getPartyHeroDefinition(definition.id).role;
-      const rarity = definition.rarity;
-      return `<button type="button" class="px-v2-hero-card${hero ? '' : ' is-locked'}" data-rarity="${rarity}" ${control(hero ? `hero-${hero.id}` : `locked-${definition.id}`)} ${hero ? `data-hero="${esc(hero.id)}" data-details-open` : `data-locked-hero="${esc(definition.id)}"`} title="${esc(definition.name)}">`
-        + `<span class="px-v2-art">${this.portrait(definition.id, 2)}${hero ? `<span class="skill-card-rank">Skill ${hero.skillRank ?? 0}</span>` : ''}<span class="px-v2-stars">${hero ? '★'.repeat(hero.stars) : ''}${'☆'.repeat(Math.max(0, CONFIG.growth.starMax - (hero?.stars ?? 0)))}</span></span>`
-        + `<b>${esc(shortName(definition.id))}</b><span>${roleBadge(role)} ${hero ? `Lv ${hero.level}${hero.anointRank ? ` · Anoint ${rankName(hero.anointRank)}` : ''}` : 'LOCKED'}</span></button>`;
-    }).join('');
-    if (!this.detailsOpen) return [`<div class="px-v2-roster-head"><h2>Heroes</h2><span>${state.roster.length} / ${CONFIG.heroes.length} owned · ${definitions.length} shown</span>${this.dropdown('hero-role','Role',[{value:'all',label:'Role: All'}, ...['tank','dps','support'].map(value=>({value,label:`Role: ${value}`}))],this.heroRoleFilter,128,'data-filter="hero-role"')}${this.dropdown('hero-rarity','Rarity',[{value:'all',label:'Rarity: All'}, ...CONFIG.rarity.order.map(value=>({value,label:`Rarity: ${value}`,rarity:value}))],this.heroRarityFilter,136,'data-filter="hero-rarity"')}${this.dropdown('hero-sort','Sort',[{value:'rarity',label:'Sort: Rarity'},{value:'name',label:'Sort: Name'},{value:'level',label:'Sort: Level'}],this.heroSort,128,'data-filter="hero-sort"')}</div><section class="px-v2-roster" aria-label="Hero roster">${rosterCards}</section>`, ''];
-    if (!selected || !selectedDef || !stats) { this.detailsOpen = false; return this.heroLoadout(state, state.roster[0], state.roster[0] ? getPartyHeroDefinition(state.roster[0].id) : undefined, state.roster[0] ? state.heroStats[state.roster[0].id] : undefined); }
-    const combatRole = selectedDef.role;
-    const baseSpeed = combatRole === 'support' ? 115 : combatRole === 'tank' ? 90 : selectedDef?.basic.style === 'melee' ? 100 : 105;
-    const charm = state.inventory.find(item => item.id === selected.equipment.charm);
-    const speedBonus = charm ? charm.stats.speedPct * (1 + CONFIG.gear.upgrade.mainPerLevel * charm.level) : 0;
-    const statsRows = [['HP', fmt(stats?.maxHp ?? 0)], ['ATK', fmt(stats?.atk ?? 0)], ['DEF', fmt(stats?.def ?? 0)], ['Turn SPD', `${baseSpeed}${speedBonus ? ` +${Math.round(speedBonus * 100)}%` : ''}`]];
-    const detailScale = this.portraitScale(selected.id, this.root.dataset.preset === '960' ? 112 : 220, this.root.dataset.preset === '960' ? 112 : 208);
+  private abilityNotes(selected: LoadoutHero): string {
     const definition = getPartyHeroDefinition(selected.id);
     const mana = definition.active.manaCost ?? 60;
     const basicNames: Record<string,string> = { 'guardian-strike':'Guardian Strike', 'bruiser-strike':'Brute Strike', 'melee-cleave-strike':'Cleave', 'ranger-shot':'Ranger Shot', 'priest-heal-or-bolt':'Prayer', 'hex-bolt':'Hex Bolt', 'banner-bolt':'Banner Bolt', 'arcane-bolt':'Arcane Bolt', 'wide-cleave-strike':'Wide Cleave', 'duelist-strike':'Duelist Strike', 'long-range-shot':'Long Shot' };
@@ -1353,9 +1384,94 @@ export class ManagementView {
       ['S', activeSkillName(selected.id), `Signature · Rank ${selected.skillRank ?? 0} · Mana ${mana}`, `${activeDescription(selected.id, selected.skillRank)}. Automatically casts when mana is ready.`],
       ['P', passiveNames[passive.kind] ?? 'Passive', 'Passive', passiveDescription],
     ].map(([mark, name, kind, description]) => `<article class="px-v2-skill"><i>${mark}</i><div><b>${esc(name!)}</b><small>${esc(kind!)}</small><p>${esc(description!)}</p></div></article>`).join('');
-    const gearSlots = GEAR_SLOTS.map(slot => this.gearSlot(state, selected, slot, true)).join('');
-    const xpNeeded = Math.round(CONFIG.growth.xpToNext.a * selected.level ** CONFIG.growth.xpToNext.p);
-    return [`<div class="px-v2-detail-head">${button('details-close', this.detailsOpener === 'formation' ? 'Back to Formation' : 'Back to Heroes', 'data-details-close')}<h2>${esc(shortName(selected.id))}</h2><small>${esc(heroName(selected.id))}</small>${button('open-skills', 'Skills', 'data-skill-control="open"')}${button('open-stars', 'Star-up / Anoint', 'data-star-control="open"', {primary:true})}</div><section class="px-v2-detail"><article class="px-v2-hero-summary" data-rarity="${heroConfig(selected.id).rarity}"><div class="px-v2-detail-art">${this.portrait(selected.id, detailScale)}</div><h3>${esc(shortName(selected.id))}</h3><small>${esc(heroName(selected.id))}</small><p>${roleBadge(combatRole)} ${heroConfig(selected.id).rarity.toUpperCase()}</p><p>${esc(heroConfig(selected.id).role)} · ${esc(selectedDef?.family ?? '')}</p><b>Lv ${selected.level} / 50 · ${selected.stars}★</b><small>Anoint ${rankName(selected.anointRank)}</small><small>XP ${fmt(selected.xp)} / ${fmt(xpNeeded)} to next level</small></article><section class="px-v2-detail-center"><article class="px-v2-stats">${statsRows.map(([k,v])=>`<p><span>${k}</span><b>${v}</b></p>`).join('')}</article>${skills}</section><section class="px-v2-gear"><h3>Equipment</h3>${gearSlots}</section></section>`, ''];
+    return `<div class="ability-notes">${button('abilities', this.showAbilities ? 'Hide ability details' : 'Ability details', `data-action="abilities" aria-expanded="${this.showAbilities}"`)}${this.showAbilities ? skills + '<p>Tome sources · Hall of Hexes, Shard Altar and extra copies before max Anoint.</p>' : ''}</div>`;
+  }
+
+  private enterHeroes(): void {
+    this.selectedHero = '';
+    this.detailsOpener = 'heroes';
+    this.heroDetailTab = 'items';
+    this.showAbilities = false;
+    this.heroRoleFilter = this.heroRarityFilter = 'all';
+  }
+
+  private powerChange(id: string): string {
+    const delta = this.powerDelta?.id === id ? this.powerDelta.value : 0;
+    return delta ? `<strong class="hero-power-change" role="status">${delta > 0 ? '+' : ''}${fmt(delta)} Power</strong>` : '';
+  }
+
+  private heroStatsTab(state: ManagementSnapshot, hero: LoadoutHero): string {
+    const parts = powerParts(hero, state.heroStats[hero.id]!), split = heroGearStats(state, hero);
+    const speed = (ticks: number) => CONFIG.sim.ticksPerSecond / ticks;
+    const two = (n: number) => Number(n.toFixed(2)).toLocaleString();
+    const plus = (value: string, gear: number) => gear ? `${value} <span class="stat-gear">${gear < 0 ? '- ' : '+ '}${two(Math.abs(gear))}</span>` : value;
+    const heroSpeed = speed(split.hero.ticks), gearSpeed = speed(split.total.ticks) - heroSpeed;
+    const rows: [string, string][] = [
+      ['HP', plus(fmt(split.hero.hp), split.gear.hp)],
+      ['ATK', plus(fmt(split.hero.atk), split.gear.atk)],
+      ['DEF', plus(fmt(split.hero.def), split.gear.def)],
+      ['Attacks / s', plus(two(heroSpeed), Number(gearSpeed.toFixed(2)))],
+      ['Skill potency', pct(parts.potency)],
+    ];
+    return `<div class="stat-heading"><h3>Stats</h3><span>Hero <span class="stat-gear">+ gear</span></span></div>
+      <dl class="hero-stats">${rows.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>
+      <p class="stat-note">Hero stats include base, rarity, level, stars and Anoint. Tome ranks raise skill potency. <span class="stat-gear">+ N</span> is from equipped items.</p>`;
+  }
+
+  private rosterCard({ hero, rarity, power, name }: HeroEntry, party: string[]): string {
+    const narrow = this.root.dataset.preset === '960';
+    const slot = party.indexOf(hero.id);
+    return `<button class="hero-card" type="button" ${heroFrameStyle(rarity)} ${control('hero-'+hero.id)} data-hero="${hero.id}" data-details-open aria-pressed="${hero.id === this.selectedHero}">
+      <span class="card-scene"><small>${title(rarity)}</small>${this.portrait(hero.id, this.portraitScale(hero.id, 76, narrow ? 52 : 64))}
+      ${slot >= 0 ? `<i title="Formation slot ${slot+1}" aria-label="Formation slot ${slot+1}">F${slot+1}</i>` : ''}</span>
+      <span class="card-name">${roleBadge(getPartyHeroDefinition(hero.id).role)}${esc(name)}</span>
+      <span class="card-meta"><span>Lv ${hero.level}</span><span>${'★'.repeat(hero.stars)}</span></span>
+      <span class="card-power">Power <b>${fmt(power)}</b></span></button>`;
+  }
+
+  private heroDossier(state: ManagementSnapshot, entry: HeroEntry): string {
+    const narrow = this.root.dataset.preset === '960';
+    const { hero, rarity, power } = entry;
+    const tabs = heroTabs.map(tab => `<button type="button" role="tab" id="hero-tab-${tab}" aria-controls="hero-tab-content" aria-selected="${this.heroDetailTab === tab}" tabindex="${this.heroDetailTab === tab ? 0 : -1}" ${control('open-'+tab)} data-hero-detail="${tab}">${title(tab)}</button>`).join('');
+    const equipped = GEAR_SLOTS.filter(slot => hero.equipment[slot]).length;
+    const pane = this.heroDetailTab === 'stats' ? this.heroStatsTab(state, hero) : this.heroDetailTab === 'skills'
+      ? this.skillScreen(state, hero) : `<div class="stat-heading"><h3>Equipment</h3><span>${equipped} / ${GEAR_SLOTS.length} equipped</span></div>
+        <div class="hero-items">${GEAR_SLOTS.map(slot => this.gearSlot(state, hero, slot, true)).join('')}</div>`;
+    const xpNeeded = Math.round(CONFIG.growth.xpToNext.a * hero.level ** CONFIG.growth.xpToNext.p);
+    return `<section class="hero-detail"><article class="hero-profile" ${heroFrameStyle(rarity)}>
+      <div class="hero-stage"><span class="hero-tier">${title(rarity)}</span>
+        ${this.portrait(hero.id, this.portraitScale(hero.id, narrow ? 122 : 176, narrow ? 94 : 138))}
+        <span class="profile-stars">${'★'.repeat(hero.stars)}${hero.pendingStars ? ` · +${hero.pendingStars} banked` : ''}</span></div>
+      <div class="profile-data"><h2>${esc(entry.name)}</h2><div>${roleBadge(getPartyHeroDefinition(hero.id).role)} ${title(heroConfig(hero.id).role)} · Lv ${hero.level}${hero.anointRank ? ' · Anoint '+rankName(hero.anointRank) : ''}</div>
+      <small>${hero.level < CONFIG.growth.levelCap ? fmt(hero.xp)+' / '+fmt(xpNeeded)+' XP' : 'Max level'}</small>
+      <div class="profile-power">Power <b>${fmt(power)}</b>${this.powerChange(hero.id)}</div></div></article>
+      <div class="hero-dossier gear-panel"><header class="dossier-toolbar"><div class="hero-tabs" role="tablist" aria-label="Hero details">${tabs}</div>
+      <div class="hero-actions">${button('open-stars','Star-up / Anoint','data-star-control="open"')}${!state.partyIds.includes(hero.id) && !state.deployedPartyIds.includes(hero.id) ? button('hero-release','Release…','data-action="hero-release"') : ''}</div></header><section class="hero-pane" data-control="hero-pane" role="tabpanel" id="hero-tab-content" aria-labelledby="hero-tab-${this.heroDetailTab}" tabindex="0" data-scroll="pane-${hero.id}-${this.heroDetailTab}">${pane}</section></div></section>`;
+  }
+
+  private heroLoadout(state: ManagementSnapshot): [string, string] {
+    const matches = (id: string) => (this.heroRoleFilter === 'all' || getPartyHeroDefinition(id).role === this.heroRoleFilter)
+      && (this.heroRarityFilter === 'all' || heroConfig(id).rarity === this.heroRarityFilter);
+    const entries = state.roster.map(hero => ({ id: hero.id, hero, level: hero.level, name: shortName(hero.id),
+      rarity: heroConfig(hero.id).rarity, power: powerParts(hero, state.heroStats[hero.id]!).total }));
+    const sorted = sortedHeroes(entries.filter(entry => matches(entry.id)), state.partyIds);
+    const total = entries.reduce((sum, e) => sum + (state.partyIds.includes(e.id) ? e.power : 0), 0);
+    const entry = selectedEntry(sorted, this.selectedHero);
+    this.selectedHero = entry?.id ?? '';
+    const cards = sorted.map(entry => this.rosterCard(entry, state.partyIds)).join('');
+    const locked = CONFIG.heroes.filter(h => matches(h.id) && !state.roster.some(owned => owned.id === h.id)).map(h =>
+      `<button type="button" class="hero-card locked-card" ${heroFrameStyle(h.rarity)} data-locked-hero="${h.id}" ${control('locked-'+h.id)}>
+       <span class="card-scene"><small>${title(h.rarity)}</small>${this.portrait(h.id,this.portraitScale(h.id,76,52))}</span><span class="card-name">${esc(shortName(h.id))}</span><span>How to recruit</span></button>`).join('');
+    const filters = this.dropdown('hero-role','Role',[{value:'all',label:'All roles'}, ...['tank','dps','support'].map(value => ({value,label:title(value)}))],this.heroRoleFilter,110)
+      + this.dropdown('hero-rarity','Rarity',[{value:'all',label:'All rarities'}, ...raritySchema.options.map(value => ({value,label:title(value)}))],this.heroRarityFilter,120);
+    const help = "Power is a quick estimate from final stats: attack × speed, HP and defence, boosted by skill rank. Higher is generally stronger; it doesn't change combat.";
+    const detail = entry ? this.heroDossier(state, entry) : '<p>No owned heroes match these filters.</p>';
+    const book = `<section class="hero-book"><header class="book-heading"><h2>Heroes</h2>${this.detailsOpener === 'formation' ? button('details-close','Back to Formation','data-details-close') : ''}
+      <span>Formation Power <b>${fmt(total)}</b></span>${button('hero-power-help','?',`data-help-toggle data-help="${esc(help)}"`,{aria:'About Power'})}</header>
+      ${detail}<div class="roster-toolbar"><h3>Roster</h3><small>${state.roster.length} / ${CONFIG.heroes.length} owned</small>${filters}<span class="roster-order" title="Formation heroes first, then highest Power">Order: Formation → Power</span></div>
+      <div class="hero-shelf"><section class="hero-strip" data-scroll="hero-strip" aria-label="Hero roster" data-control="roster-strip" tabindex="0">${cards}${locked}</section><input class="roster-rail" aria-label="Scroll hero roster" data-control="roster-rail" type="range" min="0" max="100" value="0"></div></section>`;
+    if (this.skillReview && entry) return [`<div inert class="hero-backdrop">${book}</div>${this.skillScreen(state, entry.hero, true)}`, ''];
+    return [book, ''];
   }
 
   private gearInspector(state: ManagementSnapshot, item: ManagementSnapshot['inventory'][number] | undefined, withCompare: boolean): string {
@@ -1484,14 +1600,14 @@ export class ManagementView {
     const rows = visible.map(hero => {
       const rarity = heroConfig(hero.id).rarity;
       return `<button type="button" class="altar-row" data-altar-control="select" data-value="${hero.id}" ${control('altar-hero-' + hero.id)} aria-pressed="${selected?.id === hero.id}">
-        <span class="altar-face">${this.portrait(hero.id, this.portraitScale(hero.id, 48, 46))}</span>
+        <span class="altar-face" ${heroFrameStyle(rarity)}>${this.portrait(hero.id, this.portraitScale(hero.id, 48, 46))}</span>
         <span><b>${esc(shortName(hero.id))}</b><small>${rarityText(rarity, title(rarity))} · ${hero.stars}★</small></span>
         <span class="altar-yield">${altarYield(hero.id)}</span></button>`;
     }).join('');
     let preview = '<p>Select a bench hero to preview their release.</p>';
     if (selected) {
       const reason = altarReason(state, state.deployedPartyIds, state.altar, { type: 'releaseHero', heroId: selected.id });
-      preview = `<div class="altar-scene">${this.portrait(selected.id, this.portraitScale(selected.id, 190, this.layoutPreset === '960' ? 88 : 132))}</div>
+      preview = `<div class="altar-scene" ${heroFrameStyle(heroConfig(selected.id).rarity)}>${this.portrait(selected.id, this.portraitScale(selected.id, 190, this.layoutPreset === '960' ? 88 : 132))}</div>
         <h3>${esc(shortName(selected.id))}</h3><p>${rarityText(heroConfig(selected.id).rarity, title(heroConfig(selected.id).rarity))} · Lv ${selected.level} · ${selected.stars}★</p>
         <div class="star-price">${altarYield(selected.id)}</div>
         ${reason ? `<p class="star-reason">${esc(reason)}</p>` : ''}
@@ -1570,6 +1686,8 @@ export class ManagementView {
     const target = actionTarget || this.nav.querySelector<HTMLElement>(`[data-tab="${tab}"]`);
     if (!target) { box.hidden = true; return; }
     target.classList.add('guide-target');
+    // On Heroes the arrow leads to another tab. Keep the dossier and its confirmation controls usable.
+    if (this.tab === 'heroes') { box.hidden = true; return; }
     box.hidden = false;
     const content = `<b>Walkthrough · ${state.quests.step + 1} / ${guideSteps.length}</b><p>${hint}</p><div>
       ${button('skip-step', 'Skip step', 'data-skip="step"')}${button('skip-guide', 'Skip tutorial', 'data-skip="all"')}</div>`;
@@ -1610,7 +1728,7 @@ export class ManagementView {
     const details = `Epic+ guaranteed within ${epicWindow} pulls in each pool. Normal stops at Epic. Copies bank one discounted star up to ${CONFIG.growth.starMax}★. Extra copies give Tomes, or shards at maximum Anoint.`;
     const actions = this.bulkRevision !== null ? `<strong>Spend ${cost * 10} ${title(selected)} tickets?</strong>${button('bulk-cancel', 'Cancel', 'data-action="bulk-cancel"')}${button('bulk-confirm', 'Confirm x10', 'data-action="bulk-confirm"', { primary: true, disabled: balance < cost * 10 })}`
       : `${button('pull-one', `Recruit x1 · ${cost} ${title(selected)}`, 'data-action="pull-one"', { disabled: balance < cost, primary: true })}${button('pull-ten', `Recruit x10 · ${cost * 10} ${title(selected)}`, 'data-action="pull-ten"', { disabled: balance < cost * 10, primary: true })}`;
-    return [`<h2>Recruit</h2><div class="summon-desk"><section class="px-banner"><h3>Summoning Hall</h3><span class="px-pview">${this.portrait(featured, this.portraitScale(featured, 160, 112))}</span>
+    return [`<h2>Recruit</h2><div class="summon-desk"><section class="px-banner"><h3>Summoning Hall</h3><span class="px-pview" ${heroFrameStyle(heroConfig(featured).rarity)}>${this.portrait(featured, this.portraitScale(featured, 160, 112))}</span>
       <p class="summon-cost"><b>${shortName(featured)}</b>${rarityText(heroConfig(featured).rarity, title(heroConfig(featured).rarity))}</p></section>
       <section class="gear-panel pool-options"><header><h3>Choose a ticket</h3>${button('recruit-help', 'Odds & copies', `data-help-toggle data-help="${esc(details)}"`)}</header><div class="ticket-labels"><span>Base odds</span>${raritySchema.options.map(r => rarityText(r, title(r))).join('')}</div>${options}
       <p>${state.recruit.beginnerRemaining ? `First Legendary within ${state.recruit.beginnerRemaining} more Elite pulls.` : 'First Elite Legendary received.'}</p></section></div>

@@ -133,6 +133,7 @@
     "expandedY": 402,
     "clickThrough": true
   },
+  "heroFrames": { "common": "#8a8f98", "rare": "#4a86e8", "epic": "#a259ff", "legendary": "#e8b44a" },
   "rarity": {
     "order": [
       "common",

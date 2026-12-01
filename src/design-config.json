@@ -1,5 +1,9 @@
 {
-  "version": "1.10.0",
+  "version": "1.11.0",
+  "power": {
+    "refIntervalTicks": 12, "atkWeight": 10, "hpWeight": 1, "defWeight": 4, "skillWeight": 0.5,
+    "roleWeight": { "tank": 1, "warrior": 1, "ranger": 1, "mage": 1, "support": 1.65 }
+  },
   "eliteRecruit": {
     "rates": { "common": 0.30, "rare": 0.30, "epic": 0.24, "legendary": 0.16 },
     "firstLegendaryBy": 10

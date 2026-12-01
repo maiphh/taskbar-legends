@@ -14,7 +14,7 @@ export function getOwned(state: GameState, id: string): OwnedHero {
   return hero;
 }
 export function blankEquipment(): OwnedHero['equipment'] { return { weapon: null, armor: null, charm: null }; }
-export function heroStats(state: GameState, hero: OwnedHero) {
+export function heroStats(state: Pick<GameState, 'inventory'>, hero: OwnedHero) {
   const definition = heroConfig(hero.id);
   const partyDefinition = getPartyHeroDefinition(hero.id);
   const profile = partyDefinition.familyStats;

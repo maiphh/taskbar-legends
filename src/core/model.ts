@@ -179,7 +179,7 @@ const eventSchema = z.object({ seq: positive, tick: natural, combatTick: natural
 export type GameEvent = z.infer<typeof eventSchema>;
 export const stateSchema = z.object({
   // Saves from earlier balance passes load under the current config (same rule as balance-v1.2).
-  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0'), z.literal('1.8.0'), z.literal('1.9.0')]).transform(() => CONFIG.version), tick: natural,
+  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0'), z.literal('1.8.0'), z.literal('1.9.0'), z.literal('1.10.0')]).transform(() => CONFIG.version), tick: natural,
   combatRules: z.literal('party-v2'),
   partyPreset: z.enum(['balanced', 'fastFarm', 'bossSustain']).optional(),
   rng: natural.max(0xffffffff), seed: natural.max(0xffffffff),
@@ -316,8 +316,16 @@ export function upgradeEventLog(state: unknown): unknown {
   });
   return { ...state, events };
 }
+/** Fields that shipped in a save and were later retired; dropped before the strict schema sees them. */
+const RETIRED_STATE_KEYS = ['heroSort'] as const;
+export function dropRetiredStateKeys(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null || !RETIRED_STATE_KEYS.some(key => key in value)) return value;
+  const copy: Record<string, unknown> = { ...value };
+  for (const key of RETIRED_STATE_KEYS) delete copy[key];
+  return copy;
+}
 export function parseState(value: unknown): GameState {
-  const state = stateSchema.parse(upgradeEventLog(value));
+  const state = stateSchema.parse(upgradeEventLog(dropRetiredStateKeys(value)));
   if (value && typeof value === 'object' && !('quests' in value)) {
     state.quests.bestStars = Math.max(...state.roster.map(hero => hero.stars));
     state.quests.bestAnoint = Math.max(...state.roster.map(hero => hero.anointRank ?? 0));

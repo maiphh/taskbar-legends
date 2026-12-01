@@ -23,7 +23,7 @@ function hold(unit: Unit): void {
 
 describe('statusEffects config', () => {
   it('enables the own-turn status system in the current balance', () => {
-    expect(CONFIG.version).toBe('1.10.0');
+    expect(CONFIG.version).toBe('1.11.0');
     expect(statusEffectsEnabled()).toBe(true);
     expect(CONFIG.statusEffects?.effects.dot).toMatchObject({ maxStacks: 3, bossScale: 0.5, magnitude: 0.04 });
     expect(CONFIG.statusEffects?.apply.enemies.boss_ch1?.[0]).toMatchObject({

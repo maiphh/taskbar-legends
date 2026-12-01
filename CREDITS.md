@@ -35,6 +35,7 @@ Sprites by LuizMelo, with icons by Merchant-Shade (Kurt Gabriel Sotelo). The sup
 | consumables | https://merchant-shade.itch.io/16x16-mixed-rpg-icons | CC0-1.0 |
 | armours | https://merchant-shade.itch.io/16x16-mixed-rpg-icons | CC0-1.0 |
 | weapons | https://merchant-shade.itch.io/16x16-mixed-rpg-icons | CC0-1.0 |
+| UI icons: nav (home, heroes, gear, recruit, quests), gold, Normal/Elite ticket, shard, Tome, role icons — crops of books, armours, weapons, potions and the pixelquest16 camping/tavern/cave sheets via scripts/merchant-shade-icons.py | https://merchant-shade.itch.io/16x16-mixed-rpg-icons | CC0-1.0 |
 | books | https://merchant-shade.itch.io/16x16-mixed-rpg-icons | CC0-1.0 |
 | chests | https://merchant-shade.itch.io/16x16-mixed-rpg-icons | CC0-1.0 |
 | iron-weapons | https://merchant-shade.itch.io/free-16x16-weapon-rpg-icons | CC0-1.0 |
@@ -86,3 +87,5 @@ Keep illustration, corridor, flagstones, torches, interface frames and navigatio
 The gear paper doll uses the project’s CC0 equipment plate and dungeon masonry, LuizMelo hero sprites, and Merchant-Shade’s sword, armor, and potion icons for the three slots.
 
 Recruit’s Summoning Hall scenery was drawn for Taskbar Legends. The generated artwork is CC0. [Drawing source](scripts/summoning-hall.py) · [Asset licence](docs/asset-licenses.md#summoning-hall)
+
+The four hero rarity frames in `public/ui/dungeon/hero-*.png` are CC0 1.0 artwork derived from the Taskbar Legends dungeon panel. Regenerate them with `python3 scripts/hero-frames.py`.
