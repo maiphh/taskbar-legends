@@ -9,7 +9,7 @@ import { getPartyHeroDefinition } from './party-definitions';
 import { getPartyEnemyDefinition } from './party-enemies';
 import { encounterKillReward } from './rewards';
 import {
-  applyHeroSupportStatuses, applyOnHitStatuses, beginStatusTurn, cleanseUnit, clearUnitStatuses,
+  applyHeroSupportStatuses, applyOnHitStatuses, beginStatusTurn, breakStatusesOnHit, cleanseUnit, clearUnitStatuses,
   completeStatusTurn, finishStatusTurn, markStatusTurn, statusSystemOn, unitHasStatus,
 } from './status-effects';
 import { spendTurn, type GaugeUnit } from './turn/action-bar';
@@ -671,6 +671,7 @@ function resolveDueImpacts(state: GameState, startUnits: Unit[], now: number, sp
     for (const result of results) {
       if (result.total <= 0 || result.intent.target.hp <= 0) continue;
       const { source, target, abilityId, primary } = result.intent;
+      breakStatusesOnHit(state, target, now);
       const delivery = source.action && 'delivery' in source.action ? source.action.delivery : undefined;
       applyOnHitStatuses(state, source, target, abilityId, primary, now, { delivery });
     }

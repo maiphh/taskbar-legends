@@ -511,7 +511,9 @@ export class Renderer {
       const maxAge = data.kind === 'skip' ? ticksForSeconds(0.6) : ticksForSeconds(0.5);
       if (ageTicks > maxAge) continue;
       const unit = units.find(unit => unit.id === data.targetId); if (!unit || unit.hp <= 0) continue;
-      const text = data.kind === 'skip' ? 'STUN' : 'RESIST';
+      const text = data.kind === 'skip'
+        ? (data.statusId === 'sleep' ? 'SLEEP' : data.statusId === 'petrification' ? 'PETRIFIED' : 'STUN')
+        : 'RESIST';
       const color = data.kind === 'skip' ? STATUS_GOLD : STATUS_MUTED;
       const x = this.position(unit, state);
       const y = Math.max(8, baselineY - 56);

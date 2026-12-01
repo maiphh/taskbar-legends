@@ -23,12 +23,17 @@ export const STATUS_GLYPH_IDS = [
   'dmgReduction',
   'hot',
   'shield',
+  'spdUp',
+  'immunity',
   'atkDown',
   'defDown',
   'crushed',
   'spdDown',
   'dot',
+  'buffBlock',
   'stun',
+  'sleep',
+  'petrification',
   'steadfast',
 ] as const;
 
@@ -157,6 +162,51 @@ export const STATUS_GLYPHS: Readonly<Record<StatusGlyphId, readonly string[]>> =
     '..m.m..',
     '.m...m.',
   ],
+  spdUp: [
+    '...b...',
+    '..bbb..',
+    '.b.b.b.',
+    '...b...',
+    '..bbb..',
+    '.b...b.',
+    '..bbb..',
+  ],
+  immunity: [
+    '..###..',
+    '.#bbb#.',
+    '#b#b#b#',
+    '#bb#bb#',
+    '.#bbb#.',
+    '..#b#..',
+    '...#...',
+  ],
+  buffBlock: [
+    '.r...r.',
+    '..r.r..',
+    '...r...',
+    '..r.r..',
+    '.r...r.',
+    '.rrrrr.',
+    '.......',
+  ],
+  sleep: [
+    '.yyyyy.',
+    '....y..',
+    '...y...',
+    '..y....',
+    '.yyyyy.',
+    '.......',
+    '.......',
+  ],
+  petrification: [
+    '..mmm..',
+    '.mm#mm.',
+    'mm#m#mm',
+    'mmmmmmm',
+    '.mmmmm.',
+    '.m...m.',
+    '.mm.mm.',
+  ],
 };
 
 /** 3×5 digit bitmaps (and `+`). */
@@ -177,14 +227,15 @@ export const DIGITS_3X5: Readonly<Record<string, readonly string[]>> = {
 export type StatusFrameColors = { frame: string; fill: string };
 
 export function statusFrameFor(id: string): StatusFrameColors {
-  if (id === 'stun') return STATUS_FRAME.control;
+  if (id === 'stun' || id === 'sleep' || id === 'petrification') return STATUS_FRAME.control;
   if (id === 'crushed') return STATUS_FRAME.boss;
   if (id === 'overflow') return STATUS_FRAME.overflow;
   if (
     id === 'atkDown' ||
     id === 'defDown' ||
     id === 'spdDown' ||
-    id === 'dot'
+    id === 'dot' ||
+    id === 'buffBlock'
   ) {
     return STATUS_FRAME.debuff;
   }
@@ -283,9 +334,9 @@ export type StatusDisplaySortable = {
 /** Display sort: stun → bleed → other debuffs → shield → other buffs; then lowest turnsLeft, then oldest appliedAtTick. */
 export function compareStatusDisplay(a: StatusDisplaySortable, b: StatusDisplaySortable): number {
   const rank = (id: string): number => {
-    if (id === 'stun') return 0;
+    if (id === 'stun' || id === 'sleep' || id === 'petrification') return 0;
     if (id === 'dot') return 1;
-    if (id === 'defDown' || id === 'spdDown' || id === 'atkDown' || id === 'crushed') return 2;
+    if (id === 'defDown' || id === 'spdDown' || id === 'atkDown' || id === 'crushed' || id === 'buffBlock') return 2;
     if (id === 'shield') return 3;
     return 4;
   };

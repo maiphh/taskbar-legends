@@ -10,7 +10,7 @@ import {
 import {
   STATUS_CATALOG, applyStatus, cleanseOne, turnEndStatuses, turnStartPhases, type RunningStatus,
 } from '../src/core/turn/statuses';
-import { compareStatusDisplay } from '../src/core/status-icons';
+import { compareStatusDisplay, STATUS_FRAME, STATUS_GLYPH_IDS, statusFrameFor } from '../src/core/status-icons';
 import type { Unit } from '../src/core/model';
 
 function hold(unit: Unit): void {
@@ -316,5 +316,115 @@ describe('combat status wiring', () => {
     expect(resisted).toBe(false);
     expect(state.events.some(e => e.data.type === 'status' && e.data.kind === 'resist')).toBe(true);
     endStatusTurn(state, boss, state.tick);
+  });
+
+  it('breaks sleep on direct hit in live combat without breaking on DoT, and emits control skip/expire for sleep and petrification', () => {
+    const state = createState(15109);
+    spawnParty(state);
+    const melee = state.party.find(u => u.sourceId === 'mw1')!;
+    const enemy = state.enemies[0]!;
+    state.party.forEach(hold); state.enemies.forEach(hold);
+    melee.statuses = [];
+    enemy.statuses = [];
+    enemy.hp = enemy.maxHp = 10_000;
+    enemy.def = 0;
+
+    // Sleep is not broken by DoT ticks, emits sleep skip/expire, and breaks on direct hit.
+    addUnitStatus(state, melee, enemy, 'sleep', 2, 0, state.tick);
+    addUnitStatus(state, melee, enemy, 'dot', 2, 0.04, state.tick);
+    expect(beginStatusTurn(state, enemy, state.tick)).toBe(false);
+    expect(state.events.some(e => e.data.type === 'status' && e.data.kind === 'skip' && e.data.statusId === 'sleep')).toBe(true);
+    expect(unitHasStatus(enemy, 'sleep')).toBe(true);
+
+    melee.x = enemy.x;
+    melee.action = {
+      state: 'windup', kind: 'attack', targetId: enemy.id,
+      startTick: state.tick, impactTick: state.tick + 1, abilityId: 'melee-cleave-strike', delivery: 'leap',
+    };
+    step(state);
+    expect(unitHasStatus(enemy, 'sleep')).toBe(false);
+    expect(state.events.some(e => e.data.type === 'status' && e.data.kind === 'expire' && e.data.statusId === 'sleep')).toBe(true);
+
+    // Petrification locks gauge in live partyCombatTick and emits petrification skip/expire when it ends.
+    addUnitStatus(state, melee, enemy, 'petrification', 1, 0, state.tick);
+    enemy.gauge = 500;
+    step(state);
+    expect(enemy.gauge).toBe(500);
+    expect(beginStatusTurn(state, enemy, state.tick)).toBe(false);
+    expect(state.events.some(e => e.data.type === 'status' && e.data.kind === 'skip' && e.data.statusId === 'petrification')).toBe(true);
+    expect(state.events.some(e => e.data.type === 'status' && e.data.kind === 'expire' && e.data.statusId === 'petrification')).toBe(true);
+    expect(unitHasStatus(enemy, 'steadfast')).toBe(false);
+  });
+
+  it('preserves shieldProviderId on DoT shield break, honors immunity/buffBlock, and keeps bruiser HoT selfApplied for 2 full turns', () => {
+    const state = createState(15110);
+    state.roster.push({ id: 'hk1', level: 1, xp: 0, stars: 1, equipment: { weapon: null, armor: null, charm: null } });
+    state.partyIds = ['mw2', 'hk1', 'priest'];
+    spawnParty(state);
+    const guardian = state.party.find(u => u.sourceId === 'mw2')!;
+    const bruiser = state.party.find(u => u.sourceId === 'hk1')!;
+    state.party.forEach(hold); state.enemies.forEach(hold);
+    guardian.statuses = [];
+    bruiser.statuses = [];
+    bruiser.maxHp = 1000;
+    bruiser.hp = 400;
+
+    // DoT breaks shield completely -> providerId must still be recorded in shieldAbsorb.
+    applyPartyShield(state, guardian, bruiser, 40, 100, state.tick);
+    bruiser.statuses = [{ id: 'dot', sourceId: 'e0', targetId: bruiser.id, stacks: 1, magnitude: 0.05, turnsLeft: 2 }];
+    beginStatusTurn(state, bruiser, state.tick);
+    const absorb = state.events.find(e => e.data.type === 'shieldAbsorb' && e.data.targetId === bruiser.id);
+    expect(absorb?.data.type === 'shieldAbsorb' ? absorb.data.providerId : undefined).toBe(guardian.id);
+    expect(bruiser.shield).toBe(0);
+    expect(bruiser.shieldProviderId).toBeUndefined();
+
+    // Immunity blocks new debuffs without stripping existing debuffs; buffBlock blocks new buffs without stripping existing buffs.
+    guardian.statuses = [];
+    addUnitStatus(state, bruiser, guardian, 'atkDown', 2, 0.2, state.tick);
+    addUnitStatus(state, guardian, guardian, 'immunity', 2, 1, state.tick);
+    expect(addUnitStatus(state, bruiser, guardian, 'defDown', 2, 0.25, state.tick)).toBe(false);
+    expect(unitHasStatus(guardian, 'atkDown')).toBe(true);
+    expect(unitHasStatus(guardian, 'defDown')).toBe(false);
+
+    guardian.statuses = [];
+    addUnitStatus(state, guardian, guardian, 'atkUp', 2, 0.15, state.tick);
+    addUnitStatus(state, bruiser, guardian, 'buffBlock', 2, 1, state.tick);
+    expect(addUnitStatus(state, guardian, guardian, 'spdUp', 2, 0.2, state.tick)).toBe(false);
+    expect(unitHasStatus(guardian, 'atkUp')).toBe(true);
+    expect(unitHasStatus(guardian, 'spdUp')).toBe(false);
+
+    // Bruiser self-heal HoT skips turn-end tick on apply turn (stays at 2 turns).
+    bruiser.statuses = [];
+    bruiser.mana = 60;
+    bruiser.hp = 400;
+    bruiser.action = {
+      state: 'windup', kind: 'heal', targetId: bruiser.id,
+      startTick: state.tick, impactTick: state.tick + 1, abilityId: 'bruiser-heal', delivery: 'cast',
+    };
+    step(state);
+    expect(bruiser.statuses.find(s => s.id === 'hot')).toMatchObject({ turnsLeft: 2, selfApplied: false });
+
+    // Cleanse skips non-cleansable steadfast.
+    guardian.statuses = [
+      { id: 'steadfast', sourceId: guardian.id, targetId: guardian.id, stacks: 1, magnitude: 0, turnsLeft: 2 },
+    ];
+    expect(cleanseUnit(state, guardian, guardian, 'priest-burst-heal', state.tick)).toBeNull();
+    expect(unitHasStatus(guardian, 'steadfast')).toBe(true);
+  });
+
+  it('provides status glyphs and frames for all 15 catalog statuses', () => {
+    const allStatuses = ['atkUp', 'atkDown', 'defDown', 'spdUp', 'spdDown', 'dmgReduction', 'shield', 'hot', 'dot', 'stun', 'sleep', 'immunity', 'steadfast', 'petrification', 'buffBlock'];
+    for (const id of allStatuses) expect(STATUS_GLYPH_IDS).toContain(id);
+    expect(statusFrameFor('sleep')).toBe(STATUS_FRAME.control);
+    expect(statusFrameFor('petrification')).toBe(STATUS_FRAME.control);
+    expect(statusFrameFor('buffBlock')).toBe(STATUS_FRAME.debuff);
+    expect(statusFrameFor('spdUp')).toBe(STATUS_FRAME.buff);
+    expect(statusFrameFor('immunity')).toBe(STATUS_FRAME.buff);
+    const sorted = [
+      { id: 'spdUp', turnsLeft: 2, appliedAtTick: 5 },
+      { id: 'sleep', turnsLeft: 1, appliedAtTick: 1 },
+      { id: 'buffBlock', turnsLeft: 2, appliedAtTick: 3 },
+    ].sort(compareStatusDisplay);
+    expect(sorted.map(s => s.id)).toEqual(['sleep', 'buffBlock', 'spdUp']);
   });
 });
