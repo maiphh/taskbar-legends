@@ -124,7 +124,7 @@ async function skillShots(page, width) {
     });
     assert.ok(await root.locator('main').evaluate(main => {
       const bounds = main.getBoundingClientRect();
-      return [...main.querySelectorAll('.gear-panel, .skill-effects dd, .hall-inventory, button')].every(el => {
+      return [...main.querySelectorAll('.hero-strip, .hero-profile, .gear-panel, .skill-effects dd, .hero-training button, .star-confirm button')].every(el => {
         const r = el.getBoundingClientRect();
         return r.top >= bounds.top && r.bottom <= bounds.bottom && r.left >= bounds.left && r.right <= bounds.right;
       }) && main.scrollWidth <= main.clientWidth;
@@ -145,8 +145,8 @@ async function skillShots(page, width) {
   await root.getByText('Need 20,000 more gold.').waitFor();
   assert.equal(await page.evaluate(() => window.__game.getState().materials.tomes), 2);
   await capture('trained');
-  await click('skill-back'); await click('details-close');
-  await root.locator('[data-control="hero-fw"]').getByText('Skill 3').waitFor();
+  await click('open-stats');
+  await root.locator('.hero-stats').getByText('130%', { exact: true }).waitFor();
 
   // Exercise the live ten-pull reveal and accessible summary on an account capped at six stars.
   await page.evaluate(async () => {
@@ -221,8 +221,8 @@ async function starShots(page, width) {
   await click('star-pay');
   await page.waitForFunction(() => window.__game.getState().roster.find(h => h.id === 'mk2').anointRank === 1);
   assert.equal(await page.evaluate(() => window.__game.getState().gold), 0);
-  await click('star-back'); await click('details-close');
-  await root.locator('[data-control="hero-mk2"]').getByText(/Anoint I/).waitFor();
+  await click('star-back');
+  await root.locator('.hero-profile').getByText(/Anoint I/).waitFor();
   assert.deepEqual(errors, []);
 }
 try {

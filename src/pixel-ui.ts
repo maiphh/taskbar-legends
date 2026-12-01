@@ -536,7 +536,7 @@ export class PixelUI {
     } else if (inGrid) {
       this.drawTen(ctx, reveal, frame.cards);
     } else {
-      if (done) this.frame(ctx, { x: 314, y: 76, width: 268, height: 240 }, heroFrameFile(cue.rarity));
+      if (done) this.summonFrame(ctx, { x: 314, y: 76, width: 268, height: 240 }, cue.rarity);
       this.drawSummonedHero(ctx, cue, phase === 'silhouette' ? 'silhouette' : 'front', 448, 294, 232, 202);
       if (frame.burstAge !== null) {
         for (const dot of particles(cue.rarity, 0, frame.burstAge)) {
@@ -586,6 +586,13 @@ export class PixelUI {
     this.button(ctx, 'reveal-ok', 'Back to Recruit', { x: 732, y: buttonY, width: 142, height: 40 }, () => this.finishReveal(true), { primary: true, bold: true });
   }
 
+  private summonFrame(ctx: CanvasRenderingContext2D, rect: Rect, rarity: Rarity): void {
+    ctx.save();
+    if (rarity === 'legendary' && !this.reducedMotion) ctx.globalAlpha = 0.85 + 0.15 * Math.cos(this.clock() / 600);
+    this.frame(ctx, rect, heroFrameFile(rarity));
+    ctx.restore();
+  }
+
   private drawTen(ctx: CanvasRenderingContext2D, reveal: Reveal, cards: readonly FlyingCard[]): void {
     const hall = this.images.get('dungeon/summoning-hall.png');
     const cardW = 168, cardH = 150;
@@ -625,7 +632,7 @@ export class PixelUI {
           }
         }
         if (width === cardW && card.face === 'front') {
-          this.frame(ctx, { x, y, width, height: cardH }, heroFrameFile(pull.rarity));
+          this.summonFrame(ctx, { x, y, width, height: cardH }, pull.rarity);
           this.drawManagementRole(ctx, getPartyHeroDefinition(pull.heroId).role, x + 8, y + 112);
           this.text(ctx, shortHeroName(pull.heroId), x + 30, y + 113, palette.text, BODY, true);
           this.drawShape(ctx, pull.rarity, x + 17, y + 138);
