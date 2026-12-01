@@ -1,3 +1,4 @@
+import { activeHall, hallLabel } from './halls';
 import { CONFIG, isBossEnemyId, slotSchema, stageConfig, ticksForSeconds } from '../config';
 import { cheapestEquippedUpgrade, gearScore, getOwned, heroStats, upgradeCost } from './economy';
 import { getPartyEnemyDefinition } from './party-enemies';
@@ -8,6 +9,13 @@ export interface CampaignPresentation { lane: string; management: string; tone: 
 export function campaignPresentation(progress: Progress, paused: boolean): CampaignPresentation {
   let result: CampaignPresentation;
   switch (progress.kind) {
+    case 'HALL': {
+      const name = hallLabel(progress.hall, progress.floor), ready = progress.activeFloor !== progress.floor;
+      const farm = progress.activeFloor ? hallLabel(progress.hall, progress.activeFloor) : stageConfig(progress.stage).id;
+      result = { lane: name, management: ready ? `${name} retry ready · farming ${farm}` : `Farming ${name}`,
+        tone: 'farm', action: ready ? 'Retry boss' : null };
+      break;
+    }
     case 'PUSHING': result = { lane: `Stage ${stageConfig(progress.stage).id} · Pushing`, management: `Stage ${stageConfig(progress.stage).id} · Pushing`, tone: 'normal', action: null }; break;
     case 'FARMING': result = { lane: `Farming ${stageConfig(progress.stage).id}`, management: `Farming ${stageConfig(progress.stage).id} · auto retries toward ${stageConfig(progress.failedStage).id}`, tone: 'farm', action: 'Push now' }; break;
     case 'BOSS_READY': {
@@ -90,8 +98,9 @@ function latest(state: GameState, match: (event: GameEvent) => boolean): GameEve
 }
 /** First clears get a banner; entering BOSS_READY (after a clear or a lost boss) gets a "boss ready" banner. */
 export function stageCue(state: GameState): StageCue | null {
+  if (state.progress.kind === 'HALL') return null;
   const life = ticksForSeconds(CONFIG.view.stageCueSeconds);
-  const clear = latest(state, event => event.data.type === 'clear' && event.data.first);
+  const clear = latest(state, event => event.data.type === 'clear' && !event.data.hall && event.data.first);
   const fresh = (event: GameEvent | undefined): event is GameEvent => event !== undefined && state.tick - event.tick < life;
   if (state.progress.kind === 'BOSS_READY') {
     const lost = latest(state, event => event.data.type === 'loss' && event.data.boss);
@@ -115,7 +124,9 @@ export interface BossHpBarState {
 export function bossHpBar(state: GameState): BossHpBarState | null {
   const boss = state.enemies.find(unit => unit.boss && unit.hp > 0 && isBossEnemyId(unit.sourceId));
   if (!boss) return null;
-  return bossHpBarFromUnit(boss);
+  const bar = bossHpBarFromUnit(boss), pin = activeHall(state.progress);
+  if (pin) bar.name = `${CONFIG.halls[pin.hall].echo} Echo · ${hallLabel(pin.hall, pin.activeFloor)}`;
+  return bar;
 }
 export function bossHpBarFromUnit(boss: Unit): BossHpBarState {
   const definition = getPartyEnemyDefinition(boss.sourceId);

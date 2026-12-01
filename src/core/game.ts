@@ -3,8 +3,9 @@ import { beginEncounter, combatTick, spawnWave } from './combat';
 import { cancelPartyEncounterEffects, expireFriendlyDeadTargetProjectiles, hasPendingActionPresentation, hasPendingHostileImpact } from './party-combat';
 import { autoEquip, autoParty, blankEquipment, chest, chooseChest, equip, farmChestRoll, grantXp, partyPower, pull, setLocked, setParty, upgrade, togglePartyLock } from './economy';
 import { emit, goldChange } from './events';
-import { cloneState, gearTemplateId, itemId, parseState } from './model';
-import type { Action, GameState } from './model';
+import { cloneState, emptyMaterials, gearTemplateId, itemId, parseState } from './model';
+import type { Action, GameState, HallId } from './model';
+import { activeHall, defaultHall, hallLabel, hallStage, rollHallLoot, unlockedFloors } from './halls';
 import { normalizeSeed, random } from './rng';
 import { stageClearReward } from './rewards';
 import { recordSettledFarmClear } from './farm-proof';
@@ -21,6 +22,7 @@ export function createState(seed = 1, options: { starterGear?: boolean } = {}): 
     tickets: CONFIG.rewards.startingTickets, pity: 0, highestCleared: 0, progress: { kind: 'PUSHING', stage: 1 },
     phase: { kind: 'battle' }, wave: 1, encounter: 0, stageStartedTick: 0, attemptPower: 0,
     combatRules: 'party-v2', partyPreset: 'balanced', roster, partyIds: ['mw2', 'mw1', 'priest'],
+    halls: { best: { embers: [], hexes: [] } }, materials: emptyMaterials(),
     inventory: [], nextGearId: 1, party: [], enemies: [], retryFailures: 0, economyRevision: 0,
     stats: { clears: 0, losses: 0, retries: 0, bossFailures: 0, goldEarned: 0, pulls: 0, chests: 0, offlineClears: 0, offlineSeconds: 0 },
     metrics: { firstAttemptTicks: {}, firstClearTicks: {}, fullRosterTick: null, farmClearSeconds: [], farmMinSeconds: null,
@@ -53,9 +55,25 @@ export function addStarterGear(state: GameState): void {
 function rest(state: GameState, next: 'encounter' | 'wave'): void {
   state.phase = { kind: 'rest', remainingTicks: ticksForSeconds(next === 'wave' ? CONFIG.sim.waveGapSec : CONFIG.sim.stageGapSec), next };
 }
+function setPin(state: GameState, hall: HallId, floor: number): void {
+  const campaign = state.progress.kind === 'HALL' ? state.progress.campaign : state.progress;
+  state.progress = { kind: 'HALL', campaign, stage: hallStage(hall, floor), hall, floor, activeFloor: floor };
+}
+
+export function migrateCompletePin(state: GameState, previous: unknown): GameState {
+  if (state.progress.kind === 'COMPLETE' && previous && typeof previous === 'object' && !('halls' in previous)) {
+    const pin = defaultHall(state);
+    setPin(state, pin.hall, pin.floor);
+    beginEncounter(state);
+  }
+  return state;
+}
+
 export function retry(state: GameState, manual: boolean): void {
   const progress = state.progress;
-  if (progress.kind === 'FARMING') {
+  if (progress.kind === 'HALL' && manual && progress.activeFloor !== progress.floor) {
+    setPin(state, progress.hall, progress.floor);
+  } else if (progress.kind === 'FARMING') {
     state.progress = { kind: 'PUSHING', stage: progress.failedStage };
   } else if (progress.kind === 'BOSS_READY' && manual) {
     state.progress = { kind: 'BOSS_FIGHT', stage: progress.bossStage, failedPower: progress.failedPower, bossLosses: progress.bossLosses };
@@ -66,11 +84,14 @@ export function retry(state: GameState, manual: boolean): void {
 }
 function lose(state: GameState): void {
   const progress = state.progress;
-  const boss = progress.kind === 'BOSS_FIGHT';
+  const boss = progress.kind === 'BOSS_FIGHT' || !!activeHall(progress);
   state.stats.losses += 1;
   if (boss) state.stats.bossFailures += 1;
   emit(state, { type: 'loss', stage: progress.stage, boss });
-  if (boss) state.progress = { kind: 'BOSS_READY', stage: state.highestCleared, bossStage: progress.stage,
+  if (progress.kind === 'HALL') {
+    progress.activeFloor = Math.max(0, progress.activeFloor - 1);
+    progress.stage = progress.activeFloor ? hallStage(progress.hall, progress.activeFloor) : state.highestCleared;
+  } else if (progress.kind === 'BOSS_FIGHT') state.progress = { kind: 'BOSS_READY', stage: state.highestCleared, bossStage: progress.stage,
     failedPower: state.attemptPower, bossLosses: progress.bossLosses + 1 };
   else if (progress.kind === 'PUSHING') {
     state.retryFailures += 1;
@@ -87,6 +108,21 @@ function awardClear(state: GameState, duration: number, nativeDuration = duratio
   // At this point the full encounter is settled (including farmPad); record immutable
   // entry stats before XP, drops, or progression mutate the current account.
   recordSettledFarmClear(state, stage.index, duration, nativeDuration);
+  const hall = activeHall(state.progress);
+  if (hall) {
+    const times = state.halls.best[hall.hall];
+    const previous = times[hall.activeFloor - 1];
+    times[hall.activeFloor - 1] = Math.min(previous ?? Infinity, duration);
+    goldChange(state, CONFIG.halls.gold[hall.activeFloor - 1]!, 'hall clear');
+    grantXp(state, stageClearReward(stage.index).xp);
+    if (rollHallLoot(state, hall.hall, hall.activeFloor)) {
+      state.tickets++; state.economyRevision++;
+      emit(state, { type: 'tickets', amount: 1, total: state.tickets });
+    }
+    state.stats.clears++;
+    emit(state, { type: 'clear', stage: stage.index, hall: hall.hall, first: previous === undefined, durationSeconds: duration });
+    return;
+  }
   const first = state.progress.kind === 'PUSHING' || state.progress.kind === 'BOSS_FIGHT';
   const reward = stageClearReward(stage.index);
   goldChange(state, reward.gold, 'clear');
@@ -104,7 +140,11 @@ function awardClear(state: GameState, duration: number, nativeDuration = duratio
     state.tickets += stage.firstClearTickets; state.economyRevision += 1;
     // A 0-ticket stage grants nothing, so it logs nothing (the tickets event keeps amount: positive).
     if (stage.firstClearTickets > 0) emit(state, { type: 'tickets', amount: stage.firstClearTickets, total: state.tickets });
-    if (stage.index === CONFIG.stages.length) state.progress = { kind: 'COMPLETE', stage: stage.index };
+    if (stage.index === CONFIG.stages.length) {
+      state.progress = { kind: 'COMPLETE', stage: stage.index };
+      const pin = defaultHall(state);
+      setPin(state, pin.hall, pin.floor);
+    }
     else if (isBoss(stage.index + 1)) state.progress = { kind: 'BOSS_READY', stage: stage.index, bossStage: stage.index + 1, failedPower: 0, bossLosses: 0 };
     else state.progress = { kind: 'PUSHING', stage: stage.index + 1 };
   } else {
@@ -124,7 +164,7 @@ function awardClear(state: GameState, duration: number, nativeDuration = duratio
 }
 function win(state: GameState): void {
   const stage = stageConfig(state.progress.stage);
-  if (state.wave < stage.waves.length) { state.wave += 1; rest(state, 'wave'); return; }
+  if (!activeHall(state.progress) && state.wave < stage.waves.length) { state.wave += 1; rest(state, 'wave'); return; }
   const clock = state.farmClock;
   if (clock) {
     const gapTicks = ticksForSeconds(CONFIG.sim.stageGapSec);
@@ -148,6 +188,15 @@ function powerRetry(state: GameState): void {
 }
 export function input(state: GameState, action: Action): void {
   switch (action.type) {
+    case 'pinHall':
+      if (!Number.isInteger(action.floor) || action.floor < 1 || action.floor > unlockedFloors(state, action.hall)) return;
+      if (state.progress.kind === 'HALL' && state.progress.hall === action.hall && state.progress.activeFloor === action.floor && state.progress.floor === action.floor) return;
+      setPin(state, action.hall, action.floor);
+      beginEncounter(state); return;
+    case 'unpinHall':
+      if (state.progress.kind !== 'HALL') return;
+      state.progress = state.progress.campaign;
+      beginEncounter(state); return;
     case 'retry': retry(state, true); return;
     case 'pull': pull(state); powerRetry(state); return;
     case 'autoEquip': autoEquip(state); powerRetry(state); return;
@@ -175,7 +224,7 @@ function encounterSubstep(state: GameState): void {
     if (!hasPendingHostileImpact(state) && !hasPendingActionPresentation(state)) win(state);
     return;
   }
-  const timeoutSec = stageTimeoutSec(state.progress.stage);
+  const timeoutSec = activeHall(state.progress) ? CONFIG.halls.timeoutSec : stageTimeoutSec(state.progress.stage);
   const elapsed = state.farmClock?.elapsedTicks ?? state.tick - state.stageStartedTick;
   const timedOut = timeoutSec !== null && elapsed >= ticksForSeconds(timeoutSec);
   if (timedOut && !hasPendingActionPresentation(state)) { lose(state); return; }
@@ -225,17 +274,18 @@ export function step(state: GameState, ticks = 1): GameState {
 export function snapshot(state: GameState): string { return JSON.stringify(parseState(state)); }
 export function load(snapshotValue: unknown): GameState {
   const value: unknown = typeof snapshotValue === 'string' ? JSON.parse(snapshotValue) : snapshotValue;
-  return cloneState(parseState(value));
+  return migrateCompletePin(cloneState(parseState(value)), value);
 }
 export function bossSecondsRemaining(state: GameState): number | null {
   // farmPad only reaches a boss stage via the §20 COMPLETE repeat pad; like the stage rest, it shows no countdown.
-  const timeoutSec = stageTimeoutSec(state.progress.stage);
+  const timeoutSec = activeHall(state.progress) ? CONFIG.halls.timeoutSec : stageTimeoutSec(state.progress.stage);
   if (timeoutSec === null || state.phase.kind === 'farmPad' || (state.phase.kind === 'rest' && state.phase.next === 'encounter')) return null;
   return Math.max(0, Math.ceil(timeoutSec - (state.tick - state.stageStartedTick) / CONFIG.sim.ticksPerSecond));
 }
 export function statusText(state: GameState): string {
   const progress = state.progress;
   switch (progress.kind) {
+    case 'HALL': return progress.activeFloor === progress.floor ? `Farming ${hallLabel(progress.hall, progress.floor)}` : `${hallLabel(progress.hall, progress.floor)} · tap to retry`;
     case 'PUSHING': return `Pushing ${stageName(progress.stage)}`;
     case 'BOSS_FIGHT': return `Boss ${stageName(progress.stage)}!`;
     case 'BOSS_READY': return `Boss ${stageName(progress.bossStage)} ${progress.bossLosses ? 'failed, tap to retry' : 'ready, click to fight'}`;
@@ -248,8 +298,9 @@ export function statusText(state: GameState): string {
   }
 }
 export function summary(state: GameState) {
+  const hall = activeHall(state.progress);
   return { balanceVersion: state.balance, tick: state.tick, simulatedOpenSeconds: state.tick / CONFIG.sim.ticksPerSecond, seed: state.seed,
-    stage: stageName(state.progress.stage), highestCleared: state.highestCleared ? stageName(state.highestCleared) : null,
+    stage: hall ? hallLabel(hall.hall, hall.activeFloor) : stageName(state.progress.stage), highestCleared: state.highestCleared ? stageName(state.highestCleared) : null,
     status: statusText(state), gold: state.gold, tickets: state.tickets, partyPower: partyPower(state),
     ownedHeroes: state.roster.length, inventory: state.inventory.length,
     party: state.partyIds.map(id => { const hero = state.roster.find(hero => hero.id === id); return { id, level: hero?.level, stars: hero?.stars }; }),

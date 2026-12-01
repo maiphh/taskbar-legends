@@ -1,4 +1,6 @@
-﻿import { CONFIG, TICK_MS, heroConfig, stageConfig } from './config';
+﻿import type { HallId } from './core/model';
+import { activeHall, hallLabel } from './core/halls';
+import { CONFIG, TICK_MS, heroConfig, stageConfig } from './config';
 import type { Rarity } from './config';
 import { pulseGrowPx } from './motion';
 import { FlashLimiter, awayLabel, burstCue, chestSlot, countUp, particles, revealFrame, revealSchedule, rewardLabel, welcomeDoneMs } from './reveal-timeline';
@@ -28,7 +30,7 @@ export interface RevealPull { heroId: string; rarity: Rarity; pity: boolean; bad
 interface Reveal { plan: RevealSchedule; count: 1 | 10; pulls: RevealPull[]; startedAt: number; skipped: boolean; cued: boolean; flash: boolean | null }
 /** What the welcome-back panel shows: the offline result (already credited) plus the farm stage and best item. */
 export interface WelcomeData { seconds: number; rawSeconds: number; capped: boolean; clears: number; gold: number; xp: number; chests: number;
-  heroes: readonly { id: string; levelBefore: number; levelAfter: number }[]; expeditionChests?: number; tickets?: number; stage: number; partialClears?: number;
+  heroes: readonly { id: string; levelBefore: number; levelAfter: number }[]; expeditionChests?: number; tickets?: number; stage: number; hall?: HallId; partialClears?: number;
   earned: boolean; farmReason: 'no-earned-clear' | 'formation-or-combat-changed' | null;
   best: { rarity: Rarity; slot: string } | null; choices: number }
 export interface AudioControls { muted: boolean; volume: number }
@@ -248,13 +250,14 @@ export class PixelUI {
     const betweenStages = state.phase.kind === 'rest' && state.phase.next === 'encounter';
     const cleared = betweenStages && cue?.kind === 'clear';
     const stage = cleared ? cue.stage : progress.kind === 'BOSS_READY' ? progress.bossStage : progress.stage;
-    const info = stageConfig(stage), current = (stage - 1) % 10;
+    const hall = activeHall(progress);
+    const info = stageConfig(stage), current = hall ? hall.activeFloor - 1 : (stage - 1) % 10;
     const space = walletX - start - 5, narrow = space < 152;
     const wave = `${state.wave}/${info.waves.length}`;
-    const label = cleared ? (narrow ? 'Clear' : 'Stage clear') : progress.kind === 'BOSS_READY' ? (narrow ? 'Ready' : 'Boss ready')
+    const label = hall ? 'Echo' : cleared ? (narrow ? 'Clear' : 'Stage clear') : progress.kind === 'BOSS_READY' ? (narrow ? 'Ready' : 'Boss ready')
       : progress.kind === 'BOSS_FIGHT' ? (narrow ? 'Boss' : 'Boss fight') : progress.kind === 'COMPLETE' ? (narrow ? 'Done' : 'Complete')
       : betweenStages ? (narrow ? 'Next' : 'Up next') : progress.kind === 'FARMING' ? (narrow ? 'Farm' : 'Farming') : `${narrow ? 'W' : 'Wave'} ${wave}`;
-    const heading = narrow ? info.id : `Stage ${info.id}`;
+    const heading = hall ? hallLabel(hall.hall, hall.activeFloor) : narrow ? info.id : `Stage ${info.id}`;
     this.text(ctx, heading, start, y + 2, palette.gold, BODY, true);
     this.text(ctx, label, narrow ? start : start + Math.ceil(this.measureText(heading, BODY, true)) + 10,
       y + (narrow ? 15 : 2), info.isBoss ? '#ffac8d' : palette.text);
@@ -264,11 +267,11 @@ export class PixelUI {
       ctx.fillStyle = i === 9 ? palette.red : i <= current ? palette.gold : palette.edge;
       ctx.fillRect(start + i * (barWidth + gap), barY, barWidth, narrow ? 2 : 4);
     }
-    if (!betweenStages && !info.isBoss && !narrow) {
+    if (!hall && !betweenStages && !info.isBoss && !narrow) {
       ctx.fillStyle = '#b5d7bc';
       ctx.fillRect(start + current * (barWidth + gap), barY + 3, Math.ceil(barWidth * state.wave / info.waves.length), 2);
     }
-    if (!narrow && !info.isBoss) this.text(ctx, 'Boss 10', start + 102, y + 16, palette.red);
+    if (!hall && !narrow && !info.isBoss) this.text(ctx, 'Boss 10', start + 102, y + 16, palette.red);
     if (paused && space >= 164) {
       ctx.fillStyle = palette.muted;
       ctx.fillRect(walletX - 10, y + 13, 2, 7); ctx.fillRect(walletX - 6, y + 13, 2, 7);
@@ -683,7 +686,7 @@ export class PixelUI {
     this.text(ctx, ellipsize(sent, sentWidth, value => this.measureText(value)), x + chest.x + 12, layout.chestSentY, palette.muted, BODY, false, sentWidth);
     if (best) this.text(ctx, ellipsize(best, chest.width - 32, value => this.measureText(value)), x + chest.x + chest.width - 16 - bestWidth, chest.y + chest.height - 22, CONFIG.ui.rarity[data.best!.rarity].label, BODY);
 
-    const stageId = stageConfig(Math.max(1, data.stage)).id;
+    const stageId = data.hall ? hallLabel(data.hall, data.stage - CONFIG.halls[data.hall].stageOffset) : stageConfig(Math.max(1, data.stage)).id;
     if (!layout.compact) this.frame(ctx, { ...layout.party, x: x + layout.party.x });
     this.text(ctx, `PARTY · FARMED ${stageId}`, x + layout.partyTitle.x, layout.partyTitle.y, palette.text, BODY, true, layout.partyTitle.width);
     data.heroes.slice(0, 3).forEach((hero, index) => {

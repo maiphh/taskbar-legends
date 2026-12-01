@@ -4,6 +4,8 @@ import { AtlasLibrary } from '../atlas';
 import { loadFonts } from '../font';
 import { PixelUI, REVEAL_STAGE, shortHeroName, type RevealPull } from '../pixel-ui';
 import { upgradeCost, salvageGold } from '../core/economy';
+import { hallDrops, hallIds, hallLabel, stars, unlockedFloors } from '../core/halls';
+import type { HallId } from '../core/model';
 import { campaignPresentation } from '../core/selectors';
 import { getPartyHeroDefinition } from '../core/party-definitions';
 import type { GameState } from '../core/model';
@@ -141,6 +143,8 @@ export class ManagementView {
   private salvageReview = '';
   private salvageRevision = 0;
   private stageChapter = 0;
+  private stagePage: 'campaign' | 'overview' | HallId = 'campaign';
+  private hallFloor = 1;
   private stageSelection = 0;
   private lockedHeroId = '';
   private snapshotValue: ManagementSnapshot | null = null;
@@ -666,6 +670,23 @@ export class ManagementView {
     if (button.dataset.lockedHero) { this.lockedHeroId = button.dataset.lockedHero; this.tab = 'heroes'; this.restoreFocusControl = 'howto-recruit'; this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
     if (button.dataset.pushBack) { this.lockedHeroId = ''; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.goRecruit !== undefined) { this.lockedHeroId = ''; this.tab = 'recruit'; this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
+    if (button.dataset.hallPage) {
+      const page = button.dataset.hallPage;
+      if (page === 'overview' || page === 'campaign') this.stagePage = page;
+      else if (page === 'embers' || page === 'hexes') {
+        this.stagePage = page;
+        this.hallFloor = state.progress.kind === 'HALL' && state.progress.hall === page
+          ? state.progress.floor : Math.max(1, unlockedFloors(state, page));
+      }
+      this.contentKey = ''; this.renderContent(); return;
+    }
+    if (button.dataset.hallFloor) {
+      this.hallFloor = Number(button.dataset.hallFloor); this.contentKey = ''; this.renderContent(); return;
+    }
+    if (action === 'pin-hall' && (this.stagePage === 'embers' || this.stagePage === 'hexes')) {
+      void this.command({ type: 'pinHall', hall: this.stagePage, floor: this.hallFloor }); return;
+    }
+    if (action === 'unpin-hall') { void this.command({ type: 'unpinHall' }); return; }
     if (button.dataset.chapter) { this.stageChapter = Number(button.dataset.chapter) === 2 ? 2 : 1; this.stageSelection = (this.stageChapter - 1) * 10 + 1; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.stageNode) { this.stageSelection = Number(button.dataset.stageNode); this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.helpToggle !== undefined) { this.tooltip.toggle(button); return; }
@@ -776,7 +797,7 @@ export class ManagementView {
     if (this.equipOpen && this.equipItem) void this.loadComparison(state);
   }
   private home(state: ManagementSnapshot): [string, string] {
-    const progress = state.progress, stage = progress.kind === 'BOSS_READY' ? progress.bossStage : progress.stage;
+    const progress = state.progress.kind === 'HALL' ? state.progress.campaign : state.progress, stage = progress.kind === 'BOSS_READY' ? progress.bossStage : progress.stage;
     const label = progress.kind === 'BOSS_READY' ? 'Boss ready' : progress.kind === 'BOSS_FIGHT' ? 'Boss fight' : progress.kind === 'FARMING' ? `Farming ${CONFIG.stages[progress.stage - 1]?.id ?? ''}` : progress.kind === 'COMPLETE' ? 'Campaign complete' : `Pushing ${CONFIG.stages[stage - 1]?.id ?? ''}`;
     const party = state.partyIds.map((id, i) => {
       const hero = state.roster.find(h => h.id === id), hp = state.heroStats[id]?.maxHp ?? 0;
@@ -787,13 +808,13 @@ export class ManagementView {
     }).join('');
     const reserves = state.roster.filter(hero => !state.partyIds.includes(hero.id));
     const bench = reserves.slice(0, 5).map(hero => this.portrait(hero.id)).join('');
-    const campaignAction = progress.kind === 'BOSS_READY' ? button('home-fight-boss', 'Fight boss', 'data-action="retry"', { primary: true, className: 'px-large-action' }) : '';
+    const campaignAction = state.progress.kind !== 'HALL' && progress.kind === 'BOSS_READY' ? button('home-fight-boss', 'Fight boss', 'data-action="retry"', { primary: true, className: 'px-large-action' }) : '';
     const chapter = Math.ceil(stage / 10), info = CONFIG.stages[stage - 1];
     const steps = Array.from({ length: 10 }, (_, i) => `<i class="${i === 9 ? 'boss-step ' : ''}${i < (stage - 1) % 10 ? 'cleared' : i === (stage - 1) % 10 ? 'current' : ''}"></i>`).join('');
     return [`<h2>Dungeon camp</h2><div class="px-home-layout">
       <section class="px-home-campaign"><div class="campaign-scene">
         <h3>Chapter ${chapter} · Campaign</h3><strong>Stage ${esc(info?.id ?? '1-1')}</strong>
-        <p>${esc(label)} · ${info?.isBoss ? 'Boss encounter' : `${info?.waves.length ?? 3} waves`}</p>
+        <p>${state.progress.kind === 'HALL' ? esc(campaignPresentation(state.progress, false).management) : esc(label)} · ${info?.isBoss ? 'Boss encounter' : `${info?.waves.length ?? 3} waves`}</p>
       </div><div class="campaign-route" aria-label="Chapter ${chapter}, boss at stage 10">${steps}<span>Boss ${chapter}-10</span></div>
       <div class="px-home-actions">${button('home-stages', 'Open Stages', 'data-tab="stages"', { primary: !campaignAction, className: 'px-large-action' })}${button('home-formation', 'Edit formation', 'data-tab="formation"')}${campaignAction}</div></section>
       <section class="px-home-offline"><h3>Offline progress</h3><p class="camp-sub">Farm ${esc(state.offline.stageId)} · ${state.offline.capHours} hour cap</p>
@@ -816,13 +837,60 @@ export class ManagementView {
     return [`<div class="px-locked-backdrop" inert aria-hidden="true">${backdrop}</div><div class="px-howto-overlay"><section class="px-howto-card" role="dialog" aria-modal="true" data-rarity="${definition.rarity}" aria-label="How to recruit ${esc(shortName(definition.id))}"><div class="px-howto-portrait">${this.portrait(definition.id, this.portraitScale(definition.id, 96, 112))}</div><h3>${esc(shortName(definition.id))}</h3><p class="px-muted">${roleBadge(getPartyHeroDefinition(definition.id).role)} · ${definition.rarity}</p><p>${esc(activeSkillName(definition.id))} · Signature</p><div class="px-howto-odds"><small>Base odds per pull</small><strong>${odds}%</strong><small>Pity raises this</small></div>${button('howto-recruit', 'Go to Recruit', 'data-go-recruit', { primary: true, className: 'px-large-action' })}</section></div>`, ''];
   }
   private stages(state: ManagementSnapshot): [string, string] {
-    const current = state.progress.kind === 'BOSS_READY' ? state.progress.bossStage : state.progress.stage, chapter = this.stageChapter || (this.stageChapter = Math.ceil(current / 10));
+    if (this.stagePage !== 'campaign') return this.halls(state, this.stagePage);
+    const progress = state.progress.kind === 'HALL' ? state.progress.campaign : state.progress;
+    const current = progress.kind === 'BOSS_READY' ? progress.bossStage : progress.stage, chapter = this.stageChapter || (this.stageChapter = Math.ceil(current / 10));
     const nodes = Array.from({length: 10}, (_, i) => { const n = (chapter - 1) * 10 + i + 1, cleared = n <= state.highestCleared, active = n === current, selected = (this.stageSelection || current) === n; return `<button class="px-stage-node${cleared ? ' is-cleared' : ''}${active || selected ? ' is-current' : ''}${i === 9 ? ' is-boss' : ''}" data-stage-node="${n}" ${control(`stage-${n}`)} aria-pressed="${selected}"><b>${chapter}-${i + 1}</b><span>${i === 9 ? 'BOSS' : '3 waves'}</span><small>${cleared ? 'Cleared' : active ? 'Current' : 'Locked'}</small></button>`; }).join('');
     const campaign = campaignPresentation(state.progress, state.paused);
     const selected = this.stageSelection || current, selectedInfo = CONFIG.stages[selected - 1];
     const clock = selectedInfo?.isBoss ? `Boss · ${selectedInfo.timeoutSec}s timer` : `${selectedInfo?.waves.length ?? 3} waves · no stage timer`;
-    return [`<h2>Stages</h2><div class="px-chapter-rail" aria-label="Choose chapter"><button class="px-chapter${chapter === 1 ? ' active' : ''}" ${control('chapter-1')} data-chapter="1" aria-pressed="${chapter === 1}">Ch 1</button><button class="px-chapter${chapter === 2 ? ' active' : ''}" ${control('chapter-2')} data-chapter="2" aria-pressed="${chapter === 2}">Ch 2</button></div><div class="px-stage-grid">${nodes}</div><section class="px-stage-detail"><b>Stage ${esc(selectedInfo?.id ?? '1-1')}</b><p>Chapter ${chapter} · ${clock}</p><p>First clear: ${selectedInfo?.firstClearTickets ?? 0} ticket${selectedInfo?.firstClearTickets === 1 ? '' : 's'}. Full heal between stages; HP carries between waves.</p><div>${campaign.action ? button('stage-push', campaign.action, 'data-action="retry"', { primary: true }) : ''}<span>Farm destination: ${esc(state.offline.stageId)}</span></div><small>${esc(campaign.management)}. Non-boss farm is time-scaled. Boss is not auto-retried.</small></section>`, ''];
+    return [`<h2>Stages</h2><div class="px-chapter-rail" aria-label="Choose chapter"><button class="px-chapter${chapter === 1 ? ' active' : ''}" ${control('chapter-1')} data-chapter="1" aria-pressed="${chapter === 1}">Ch 1</button><button class="px-chapter${chapter === 2 ? ' active' : ''}" ${control('chapter-2')} data-chapter="2" aria-pressed="${chapter === 2}">Ch 2</button>${button('halls-overview', 'Reliquary Halls', 'data-hall-page="overview"', { icon: 'sword' })}</div><div class="px-stage-grid">${nodes}</div><section class="px-stage-detail"><b>Stage ${esc(selectedInfo?.id ?? '1-1')}</b><p>Chapter ${chapter} · ${clock}</p><p>First clear: ${selectedInfo?.firstClearTickets ?? 0} ticket${selectedInfo?.firstClearTickets === 1 ? '' : 's'}. Full heal between stages; HP carries between waves.</p><div>${state.progress.kind === 'HALL' ? this.unpinButton(state) : ''}${campaign.action ? button('stage-push', campaign.action, 'data-action="retry"', { primary: true }) : ''}<span>Farm destination: ${esc(state.offline.stageId)}</span></div><small>${esc(campaign.management)}. Non-boss farm is time-scaled. Boss is not auto-retried.</small></section>`, ''];
   }
+  private unpinButton(state: ManagementSnapshot): string {
+    return button('hall-unpin', state.highestCleared === CONFIG.stages.length ? 'Unpin · Farm 2-10' : 'Unpin · Resume campaign', 'data-action="unpin-hall"');
+  }
+
+  private halls(state: ManagementSnapshot, page: 'overview' | HallId): [string, string] {
+    const pin = state.progress.kind === 'HALL' ? state.progress : null;
+    const inventory = `<section class="hall-inventory" aria-label="Material inventory"><b>Acolytes</b>
+      ${stars.map(star => `<span>${star}★ <strong>${fmt(state.materials.acolytes[star])}</strong></span>`).join('')}
+      <b>Skill Tomes</b><strong>${fmt(state.materials.tomes)}</strong></section>`;
+    const bar = `<div class="hall-bar">${button('hall-back', page === 'overview' ? 'Campaign stages' : 'All halls', page === 'overview' ? 'data-hall-page="campaign"' : 'data-hall-page="overview"')}
+      <span>${pin ? `Pinned · ${hallLabel(pin.hall, pin.floor)}${pin.activeFloor !== pin.floor ? ' · Retry ready' : ''}` : 'Campaign active'}</span>${pin ? this.unpinButton(state) : ''}</div>`;
+    if (page === 'overview') {
+      const cards = hallIds.map(hall => {
+        const def = CONFIG.halls[hall], available = unlockedFloors(state, hall), hero = hall === 'embers' ? 'fw' : 'ew2';
+        const status = available ? `${state.halls.best[hall].length} / ${CONFIG.halls.gold.length} floors cleared` : `Locked · Clear ${CONFIG.stages[def.unlockStage - 1]!.id}`;
+        return `<article class="hall-card hall-panel" data-hall="${hall}">
+          <div class="hall-scene"><div>${this.portrait(hero, this.portraitScale(hero, 136, 136))}</div></div>
+          <section><small>${def.echo} Echo</small><h3>${def.name}</h3>
+          <p>${hall === 'embers' ? 'Acolytes' : 'Skill Tomes'} · ${status}</p>
+          ${button('hall-' + hall, 'View floors', `data-hall-page="${hall}"`, { primary: !!available })}</section></article>`;
+      }).join('');
+      return [`<h2>Reliquary Halls</h2>${bar}<div class="hall-cards">${cards}</div>${inventory}`, ''];
+    }
+    const def = CONFIG.halls[page], floor = this.hallFloor, unlocked = unlockedFloors(state, page);
+    const odds = hallDrops(page, floor), best = state.halls.best[page], pinned = pin?.hall === page && pin.floor === floor;
+    const oddsText = (chance: number) => `${Number((chance * 100).toFixed(2))}%`;
+    const materials = page === 'embers' ? odds.acolytes.flatMap((chance, i) => chance ? [`${i + 1}★ · ${oddsText(chance)}`] : []).join(' / ') : `Skill Tome · ${oddsText(odds.tomes)}`;
+    const nodes = CONFIG.halls.gold.map((_, i) => {
+      const n = i + 1, isPin = pin?.hall === page && pin.floor === n;
+      const status = isPin ? 'Pinned' : best[i] ? 'Cleared' : n <= unlocked ? 'Open' : 'Locked';
+      return `<button class="px-stage-node${best[i] ? ' is-cleared' : ''}${n === floor ? ' is-current' : ''}" data-hall-floor="${n}" ${control('hall-floor-' + n)} aria-pressed="${n === floor}">
+        <b>Floor ${n}</b><small>${status}${isPin && best[i] ? ' · Cleared' : ''}</small></button>`;
+    }).join('');
+    const hint = !unlocked ? `Clear campaign ${CONFIG.stages[def.unlockStage - 1]!.id} to enter.` : floor > unlocked ? `Clear floor ${floor - 1} to enter.` : '';
+    const action = pinned && pin.activeFloor !== floor ? button('hall-retry', 'Retry boss', 'data-action="retry"', { primary: true })
+      : button('hall-pin', pinned ? 'Pinned' : 'Pin floor ' + floor, 'data-action="pin-hall"', { disabled: pinned || !!hint, primary: !hint && !pinned });
+    return [`<h2>${def.name}</h2>${bar}<div class="px-stage-grid hall-grid">${nodes}</div>
+      <section class="hall-detail hall-panel" data-hall="${page}"><div><small>${def.echo} Echo</small><h3>Floor ${floor}</h3>
+      <p>Best clear · ${best[floor - 1] ? best[floor - 1]!.toFixed(2) + ' s' : 'Uncleared'}</p>
+      <p>Cleave every ${def.cleaveEvery} attacks · Enrage at ${oddsText(def.enrageHpPct)} HP</p></div>
+      <div><small>Per clear</small><p>${icon('gold')} ${fmt(CONFIG.halls.gold[floor - 1]!)} gold · ${oddsText(CONFIG.rewards.farmTicketChance)} ticket chance</p>
+      <p>${page === 'embers' ? 'Acolytes · ' : ''}${materials}</p>
+      <div class="hall-actions">${action}${hint ? `<span>${hint}</span>` : ''}</div></div></section>${inventory}`, ''];
+  }
+
   private async loadComparison(snapshot: ManagementSnapshot): Promise<void> {
     const generation = this.generation;
     const heroId = this.selectedHero, gearId = this.equipItem;

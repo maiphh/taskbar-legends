@@ -1,6 +1,15 @@
 import { CONFIG, stageConfig } from '../config';
 import { getPartyEnemyDefinition } from './party-enemies';
 
+import type { GameState } from './model';
+import { activeHall } from './halls';
+
+export function encounterKillReward(state: GameState, enemy: string) {
+  const reward = partyKillReward(enemy, state.progress.stage);
+  if (activeHall(state.progress)) reward.gold = 0;
+  return reward;
+}
+
 /** Per-event kill rewards shared by combat and idle-rate estimation. */
 export function partyKillReward(sourceId: string, stageNumber: number): { gold: number; xp: number } {
   const base = CONFIG.enemies[getPartyEnemyDefinition(sourceId).rewardKind];

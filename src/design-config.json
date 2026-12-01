@@ -1,5 +1,25 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
+  "halls": {
+    "timeoutSec": 34,
+    "gold": [300, 425, 550, 675, 800, 920, 1040, 1160, 1280, 1400],
+    "embers": {
+      "name": "Hall of Embers", "echo": "Gorm", "tint": "#ffae53",
+      "unlockStage": 10, "stageOffset": 8, "adds": ["grunt"], "cleaveEvery": 2, "enrageHpPct": 0.35
+    },
+    "hexes": {
+      "name": "Hall of Hexes", "echo": "Nyx", "tint": "#73dfdb",
+      "unlockStage": 20, "stageOffset": 10, "adds": ["archer"], "cleaveEvery": 3, "enrageHpPct": 0.55
+    },
+    "acolyteChances": [
+      [0.40, 0.05, 0, 0, 0], [0.35, 0.10, 0, 0, 0],
+      [0.30, 0.15, 0.05, 0, 0], [0.25, 0.20, 0.10, 0.03, 0],
+      [0, 0.15, 0.22, 0.083, 0], [0, 0.15, 0.23, 0.083, 0],
+      [0, 0.15, 0.23, 0.083, 0], [0, 0.15, 0.24, 0.083, 0.01],
+      [0, 0.15, 0.24, 0.083, 0.015], [0, 0.15, 0.25, 0.083, 0.02]
+    ],
+    "tomeChances": [0.03, 0.04, 0.06, 0.08, 0.10, 0.11, 0.11, 0.12, 0.12, 0.125]
+  },
   "sim": {
     "ticksPerSecond": 20,
     "rng": "mulberry32",

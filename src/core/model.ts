@@ -12,9 +12,22 @@ const farmHeroesSchema = z.array(farmHeroStatsSchema).length(CONFIG.sim.partySiz
     context.addIssue({ code: 'custom', message: 'Farm formation hero ids must be known and distinct' });
 });
 const farmRulesSignatureSchema = z.string().min(1).max(128);
-const encounterFarmContextSchema = z.object({ encounter: positive, stage: stageNumber, startedTick: natural,
+export const hallIdSchema = z.enum(['embers', 'hexes']);
+export type HallId = z.infer<typeof hallIdSchema>;
+const floorNumber = positive.max(CONFIG.halls.gold.length);
+const starCounts = (value: typeof natural) => z.object({ 1: value, 2: value, 3: value, 4: value, 5: value, 6: value }).strict();
+export const emptyMaterials = () => ({ acolytes: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 }, tomes: 0 });
+const materialsSchema = z.object({ acolytes: starCounts(natural), tomes: natural }).strict();
+const fraction = finite.nonnegative().lt(1);
+const hallRecords = z.array(finite.positive()).max(CONFIG.halls.gold.length);
+const hallsSchema = z.object({
+  best: z.object({ embers: hallRecords, hexes: hallRecords }).strict(),
+  rng: natural.max(0xffffffff).optional(),
+  fractions: z.object({ acolytes: starCounts(fraction), tomes: fraction }).strict().optional(),
+}).strict();
+const encounterFarmContextSchema = z.object({ encounter: positive, stage: stageNumber, hall: hallIdSchema.optional(), startedTick: natural,
   rulesSignature: farmRulesSignatureSchema, heroes: farmHeroesSchema }).strict();
-const farmProofSchema = z.object({ stage: stageNumber, rulesSignature: farmRulesSignatureSchema, heroes: farmHeroesSchema,
+const farmProofSchema = z.object({ stage: stageNumber, hall: hallIdSchema.optional(), rulesSignature: farmRulesSignatureSchema, heroes: farmHeroesSchema,
   nativeSeconds: z.array(finite.positive()).min(1).max(CONFIG.idle.avgFarmClearSecWindow),
   wallSeconds: z.array(finite.positive()).min(1).max(CONFIG.idle.avgFarmClearSecWindow) }).strict()
   .refine(proof => proof.nativeSeconds.length === proof.wallSeconds.length, 'Farm proof duration windows must match');
@@ -68,15 +81,22 @@ const effectSchema = z.object({ id: z.string().min(1), sourceId: z.string().min(
 export type PartyEffect = z.infer<typeof effectSchema>;
 const projectileSchema = z.object({ id: z.string().min(1), sourceId: z.string().min(1), sourceSide: z.enum(['hero', 'enemy']), targetId: z.string().min(1), targetSide: z.enum(['hero', 'enemy']), abilityId: z.string().min(1), delivery: z.enum(['homing', 'ground']), basic: z.boolean().optional(), x: finite, speed: finite.positive(), atk: finite.nonnegative(), coefficient: finite.nonnegative(), splashCoefficient: finite.nonnegative().optional(), radius: finite.nonnegative().optional(), centerX: finite.optional(), releasedAtTick: natural, impactNotBeforeTick: natural, expiresAtTick: natural }).strict();
 export type PartyProjectile = z.infer<typeof projectileSchema>;
-const progressSchema = z.discriminatedUnion('kind', [
+const campaignSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('PUSHING'), stage: stageNumber }).strict(),
   z.object({ kind: z.literal('BOSS_FIGHT'), stage: stageNumber, failedPower: natural, bossLosses: natural }).strict(),
   z.object({ kind: z.literal('FARMING'), stage: stageNumber, failedStage: stageNumber, retryAtTick: natural, failTick: natural.optional(), failedPower: natural, failures: positive }).strict(),
   z.object({ kind: z.literal('BOSS_READY'), stage: stageNumber, bossStage: stageNumber, failedPower: natural, bossLosses: natural }).strict(),
   z.object({ kind: z.literal('COMPLETE'), stage: stageNumber }).strict(),
 ]);
+const progressSchema = z.union([campaignSchema, z.object({
+  kind: z.literal('HALL'), stage: stageNumber, hall: hallIdSchema, floor: floorNumber,
+  // Zero farms the campaign frontier until the player retries the pinned boss.
+  activeFloor: natural.max(CONFIG.halls.gold.length), campaign: campaignSchema,
+}).strict()]);
 export type Progress = z.infer<typeof progressSchema>;
 export const actionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('pinHall'), hall: hallIdSchema, floor: floorNumber }).strict(),
+  z.object({ type: z.literal('unpinHall') }).strict(),
   z.object({ type: z.literal('retry') }).strict(),
   z.object({ type: z.literal('pull') }).strict(),
   z.object({ type: z.literal('autoEquip') }).strict(),
@@ -115,9 +135,11 @@ const eventDataSchema = z.discriminatedUnion('type', [
   // levels lists only heroes whose level changed; omitted when nobody levelled up.
   z.object({ type: z.literal('xp'), amount: natural, heroIds: z.array(z.string()), levels: z.array(levelChangeSchema).optional() }),
   z.object({ type: z.literal('stage'), stage: stageNumber, mode: z.string() }),
-  z.object({ type: z.literal('clear'), stage: stageNumber, first: z.boolean(), durationSeconds: finite.nonnegative() }),
+  z.object({ type: z.literal('clear'), stage: stageNumber, hall: hallIdSchema.optional(), first: z.boolean(), durationSeconds: finite.nonnegative() }),
   z.object({ type: z.literal('wave'), stage: stageNumber, wave: positive }),
   z.object({ type: z.literal('loss'), stage: stageNumber, boss: z.boolean() }),
+  z.object({ type: z.literal('pinHall'), hall: hallIdSchema, floor: floorNumber }).strict(),
+  z.object({ type: z.literal('unpinHall') }).strict(),
   z.object({ type: z.literal('retry'), stage: stageNumber, manual: z.boolean() }),
   z.object({ type: z.literal('pull'), heroId: z.string(), rarity: raritySchema, duplicate: z.boolean(), pity: z.union([z.boolean(), z.enum(['legend', 'epic', 'newHero']), z.null()]) }),
   z.object({ type: z.literal('gear'), gearId: itemIdSchema, slot: slotSchema, rarity: raritySchema }),
@@ -137,11 +159,13 @@ const eventSchema = z.object({ seq: positive, tick: natural, combatTick: natural
 export type GameEvent = z.infer<typeof eventSchema>;
 export const stateSchema = z.object({
   // Saves from earlier balance passes load under the current config (same rule as balance-v1.2).
-  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4')]).transform(() => CONFIG.version), tick: natural,
+  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0')]).transform(() => CONFIG.version), tick: natural,
   combatRules: z.literal('party-v2'),
   partyPreset: z.enum(['balanced', 'fastFarm', 'bossSustain']).optional(),
   rng: natural.max(0xffffffff), seed: natural.max(0xffffffff),
   gold: natural, tickets: natural, pity: natural.max(CONFIG.gacha.pity.guaranteeEpicPlusEvery - 1),
+  halls: hallsSchema.default(() => ({ best: { embers: [], hexes: [] } })),
+  materials: materialsSchema.default(emptyMaterials),
   highestCleared: natural.max(CONFIG.stages.length), progress: progressSchema,
   phase: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('battle') }).strict(),
@@ -179,7 +203,7 @@ export const stateSchema = z.object({
   offlineTicketFrac: finite.nonnegative().lt(1).optional(),
   // Earned offline-rate evidence is absent on older saves and is never inferred from historical metrics.
   encounterFarmContext: encounterFarmContextSchema.optional(),
-  farmProofs: z.array(farmProofSchema).max(CONFIG.stages.length).optional(),
+  farmProofs: z.array(farmProofSchema).max(CONFIG.stages.length + 2 * CONFIG.halls.gold.length).optional(),
   // Continuous idle production survives short visits. Absent is treated as all-zero for prior saves.
   offlineAccrual: z.object({ goldFraction: finite.nonnegative().lt(1), xpFraction: finite.nonnegative().lt(1), clearFraction: finite.nonnegative().lt(1),
     normalChestFraction: finite.nonnegative().lt(1), expeditionChestFraction: finite.nonnegative().lt(1), secondsFraction: finite.nonnegative().lt(1) }).strict().optional(),
@@ -210,7 +234,11 @@ export const stateSchema = z.object({
       equipped.add(id);
     }
   }
-  const progress = state.progress;
+  const pin = state.progress.kind === 'HALL' ? state.progress : null;
+  if (pin && (state.highestCleared < CONFIG.halls[pin.hall].unlockStage || pin.floor > state.halls.best[pin.hall].length + 1
+    || pin.activeFloor > pin.floor || pin.stage !== (pin.activeFloor ? CONFIG.halls[pin.hall].stageOffset + pin.activeFloor : state.highestCleared)))
+    invalid('Invalid hall floor');
+  const progress = state.progress.kind === 'HALL' ? state.progress.campaign : state.progress;
   if ((progress.kind === 'PUSHING' || progress.kind === 'BOSS_FIGHT') && progress.stage !== state.highestCleared + 1) invalid('Push must target next uncleared stage');
   if (progress.kind === 'PUSHING' && stageConfig(progress.stage).isBoss) invalid('Boss must be explicitly started');
   if (progress.kind === 'BOSS_FIGHT' && !stageConfig(progress.stage).isBoss) invalid('Not a boss');
@@ -221,10 +249,14 @@ export const stateSchema = z.object({
   if (state.phase.kind === 'farmPad' && !state.farmClock) invalid('Padding needs a native encounter clock');
   if (state.encounterFarmContext && (state.encounterFarmContext.encounter !== state.encounter
     || state.encounterFarmContext.startedTick > state.tick)) invalid('Pending farm context does not match the current encounter');
-  const proofStages = (state.farmProofs ?? []).map(proof => proof.stage);
-  if (new Set(proofStages).size !== proofStages.length || proofStages.some((stage, index) => stage > state.highestCleared || (index > 0 && stage <= proofStages[index - 1]!))) invalid('Invalid farm proof stages');
-  if (state.farmClock && (!(progress.kind === 'FARMING' || progress.kind === 'BOSS_READY' || progress.kind === 'COMPLETE') || progress.stage > state.highestCleared
-    || (stageConfig(progress.stage).isBoss && !(progress.kind === 'COMPLETE' && state.farmClock.scale === 1)))) invalid('Tempo clock is only valid for cleared non-boss repeats (or a scale-1 COMPLETE boss repeat, §20)');
+  const proofs = state.farmProofs ?? [];
+  if (new Set(proofs.map(proof => (proof.hall ?? '') + proof.stage)).size !== proofs.length
+    || proofs.some((proof, i) => i > 0 && proof.stage < proofs[i - 1]!.stage)
+    || proofs.some(proof => proof.hall ? proof.stage <= CONFIG.halls[proof.hall].stageOffset
+      || proof.stage > CONFIG.halls[proof.hall].stageOffset + state.halls.best[proof.hall].length : proof.stage > state.highestCleared))
+    invalid('Invalid farm proof stages');
+  if (state.farmClock && (pin ? state.farmClock.scale !== 1 : (!(progress.kind === 'FARMING' || progress.kind === 'BOSS_READY' || progress.kind === 'COMPLETE') || progress.stage > state.highestCleared
+    || (stageConfig(progress.stage).isBoss && !(progress.kind === 'COMPLETE' && state.farmClock.scale === 1))))) invalid('Tempo clock is only valid for cleared non-boss repeats (or a scale-1 COMPLETE boss repeat, §20)');
   for (const hero of state.roster) heroConfig(hero.id);
 });
 export type GameState = z.infer<typeof stateSchema>;

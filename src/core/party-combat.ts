@@ -1,3 +1,4 @@
+import { activeHall } from './halls';
 import { CONFIG, ticksForSeconds } from '../config';
 import { grantXp } from './economy';
 import { combatTime } from './clock';
@@ -5,7 +6,7 @@ import { emit, goldChange } from './events';
 import { applyPartyEffect, effectiveAttack, effectiveDamageReduction, effectiveDefense, effectActive, prunePartyEffects } from './party-effects';
 import { getPartyHeroDefinition } from './party-definitions';
 import { getPartyEnemyDefinition } from './party-enemies';
-import { partyKillReward } from './rewards';
+import { encounterKillReward } from './rewards';
 import {
   applyHeroSupportStatuses, applyOnHitStatuses, beginStatusTurn, cleanseUnit, clearUnitStatuses,
   completeStatusTurn, finishStatusTurn, markStatusTurn, statusSystemOn, unitHasStatus,
@@ -255,10 +256,12 @@ function aimDirection(source: Unit, target: Unit): -1 | 1 {
 function startEnemySpecial(state: GameState, source: Unit, now: number): boolean {
   if (source.side !== 'enemy') return false;
   const definition = getPartyEnemyDefinition(source.sourceId);
+  const pin = source.boss && activeHall(state.progress);
+  const echo = pin ? CONFIG.halls[pin.hall] : null;
   const enrage = definition.enrage;
   const target = nearest(source, living(state.party));
   // Signature enrage: once below the HP gate, telegraph a burst and lock the atk mult.
-  if (enrage && target && (source.procCounters?.enraged ?? 0) === 0 && source.hp <= source.maxHp * enrage.hpPct) {
+  if (enrage && target && (source.procCounters?.enraged ?? 0) === 0 && source.hp <= source.maxHp * (echo?.enrageHpPct ?? enrage.hpPct)) {
     source.procCounters ??= {}; source.procCounters.enraged = 1;
     source.specialAction = {
       state: 'areaMark', targetId: target.id, centerX: target.x, radius: enrage.burstGlobal ? 0 : 64,
@@ -282,7 +285,7 @@ function startEnemySpecial(state: GameState, source: Unit, now: number): boolean
     setCooldown(source, special.abilityId, now + special.cooldownTicks);
   } else if (special.kind === 'bossLocal' || special.kind === 'bossGlobal') {
     const successful = source.procCounters?.basicSuccess ?? 0, used = source.procCounters?.bossPattern ?? 0;
-    if (successful < (used + 1) * special.every) return false;
+    if (successful < (used + 1) * (echo?.cleaveEvery ?? special.every)) return false;
     source.procCounters ??= {}; source.procCounters.bossPattern = used + 1;
   } else {
     return false;
@@ -385,7 +388,7 @@ function miss(state: GameState, impact: Impact, reason: Impact['reason']): void 
 }
 function rewardDeath(state: GameState, target: Unit): void {
   if (target.side !== 'enemy') return;
-  const reward = partyKillReward(target.sourceId, state.progress.stage);
+  const reward = encounterKillReward(state, target.sourceId);
   goldChange(state, reward.gold, 'kill'); grantXp(state, reward.xp);
 }
 function applyEffect(state: GameState, source: Unit, target: Unit, effect: { group: string; kind: EffectKind; magnitude: number; durationTicks: number; stackPolicy?: 'strongestRefresh' | 'sourceAura' }, now: number, emitIfChanged = true): void {
