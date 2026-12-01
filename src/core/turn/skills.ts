@@ -1,3 +1,6 @@
+import { CONFIG } from '../../config';
+import type { RandomState } from '../rng';
+import { resolveCrit, rollCrit } from '../crit';
 import {
   applyStatus,
   damageTakenMultiplier,
@@ -26,6 +29,7 @@ export type SkillDef = {
   target: SkillTarget;
   effects: SkillEffect[];
   basic?: boolean;
+  critable?: boolean;
 };
 
 export type TurnUnit = {
@@ -41,11 +45,13 @@ export type TurnUnit = {
   x: number;
   statuses: RunningStatus[];
   cooldowns: Record<string, number>;
+  critChance?: number;
+  critDamage?: number;
 };
 
 export type SkillEvent =
   | { type: 'strike'; actorId: string; targetId: string; delivery: SkillDelivery }
-  | { type: 'damage'; actorId: string; targetId: string; amount: number }
+  | { type: 'damage'; actorId: string; targetId: string; amount: number; crit?: boolean }
   | { type: 'heal'; actorId: string; targetId: string; amount: number }
   | { type: 'shield'; actorId: string; targetId: string; amount: number }
   | { type: 'status'; actorId: string; targetId: string; statusId: string }
@@ -121,16 +127,27 @@ function absorbShield(unit: TurnUnit, amount: number): number {
   return amount - absorbed;
 }
 
-function dealDamage(actor: TurnUnit, target: TurnUnit, coefficient: number): number {
-  if (target.hp <= 0) return 0;
+function dealDamage(
+  actor: TurnUnit,
+  target: TurnUnit,
+  coefficient: number,
+  critable = true,
+  critRoll?: number | RandomState,
+): { amount: number; crit: boolean } {
+  if (target.hp <= 0) return { amount: 0, crit: false };
   const atk = effectiveAttack(actor.atk, mine(actor));
   const def = effectiveDefense(target.def, mine(target));
   const taken = damageTakenMultiplier(mine(target));
-  const raw = Math.max(1, Math.round(atk * coefficient * 100 / (100 + def) * taken));
+  const rawBase = Math.max(1, Math.round(atk * coefficient * 100 / (100 + def) * taken));
+  const critChance = actor.critChance ?? 0;
+  const critDamage = actor.critDamage ?? CONFIG.combat.crit.baseDamage;
+  const { amount: raw, crit } = typeof critRoll === 'object' && critRoll !== null
+    ? rollCrit(critRoll, rawBase, critable, critChance, critDamage)
+    : resolveCrit(rawBase, critable, critChance, critDamage, critRoll ?? 1);
   const hpDamage = absorbShield(target, raw);
   target.hp = Math.max(0, target.hp - hpDamage);
   target.statuses = onDirectHit(target.statuses, target.id);
-  return raw;
+  return { amount: raw, crit };
 }
 
 export function resolveSkill(
@@ -139,6 +156,7 @@ export function resolveSkill(
   skill: SkillDef,
   targetId?: string,
   roll = 0,
+  critRoll?: number | RandomState,
 ): { events: SkillEvent[]; units: TurnUnit[] } {
   const next = units.map(cloneUnit);
   const actor = next.find(unit => unit.id === actorId);
@@ -153,8 +171,8 @@ export function resolveSkill(
       for (const target of targets) {
         if (target.hp <= 0) continue;
         events.push({ type: 'strike', actorId: actor.id, targetId: target.id, delivery: skill.delivery });
-        const amount = dealDamage(actor, target, effect.coefficient);
-        if (amount > 0) events.push({ type: 'damage', actorId: actor.id, targetId: target.id, amount });
+        const { amount, crit } = dealDamage(actor, target, effect.coefficient, skill.critable ?? true, critRoll);
+        if (amount > 0) events.push({ type: 'damage', actorId: actor.id, targetId: target.id, amount, ...(crit ? { crit: true } : {}) });
       }
       continue;
     }

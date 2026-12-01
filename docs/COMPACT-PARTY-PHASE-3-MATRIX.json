@@ -314,11 +314,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 113,
-        "heroHp": 460,
+        "ticks": 82,
+        "heroHp": 490,
         "enemyHp": 0,
-        "hits": 9,
-        "damage": 220,
+        "hits": 7,
+        "damage": 190,
         "marks": 0
       },
       "outcome": "win"
@@ -386,10 +386,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 304,
+        "ticks": 296,
         "heroHp": 616,
         "enemyHp": 0,
-        "hits": 18,
+        "hits": 17,
         "damage": 304,
         "marks": 0
       },
@@ -458,11 +458,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 219,
-        "heroHp": 656,
+        "ticks": 158,
+        "heroHp": 677,
         "enemyHp": 0,
-        "hits": 15,
-        "damage": 259,
+        "hits": 12,
+        "damage": 238,
         "marks": 0
       },
       "outcome": "win"
@@ -602,11 +602,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 95,
-        "heroHp": 879,
+        "ticks": 75,
+        "heroHp": 896,
         "enemyHp": 0,
-        "hits": 8,
-        "damage": 134,
+        "hits": 6,
+        "damage": 117,
         "marks": 0
       },
       "outcome": "win"
@@ -674,10 +674,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 66,
+        "ticks": 46,
         "heroHp": 885,
         "enemyHp": 0,
-        "hits": 5,
+        "hits": 4,
         "damage": 117,
         "marks": 0
       },
@@ -1178,10 +1178,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 133,
+        "ticks": 116,
         "heroHp": 720,
         "enemyHp": 0,
-        "hits": 10,
+        "hits": 9,
         "damage": 362,
         "marks": 1
       },
@@ -1466,10 +1466,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 248,
-        "heroHp": 410,
+        "ticks": 230,
+        "heroHp": 362,
         "enemyHp": 0,
-        "hits": 17,
+        "hits": 16,
         "damage": 573,
         "marks": 2
       },
@@ -1900,9 +1900,9 @@
       "result": {
         "ticks": 417,
         "heroHp": 0,
-        "enemyHp": 9,
+        "enemyHp": 3,
         "hits": 19,
-        "damage": 841,
+        "damage": 847,
         "marks": 7
       },
       "outcome": "loss"
@@ -2186,10 +2186,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 402,
+        "ticks": 391,
         "heroHp": 522,
         "enemyHp": 0,
-        "hits": 32,
+        "hits": 31,
         "damage": 980,
         "marks": 2
       },
@@ -2258,12 +2258,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 1220,
-        "heroHp": 394,
+        "ticks": 1148,
+        "heroHp": 530,
         "enemyHp": 0,
-        "hits": 60,
-        "damage": 1808,
-        "marks": 5
+        "hits": 55,
+        "damage": 1652,
+        "marks": 4
       },
       "outcome": "win"
     },
@@ -2332,9 +2332,9 @@
       "result": {
         "ticks": 361,
         "heroHp": 0,
-        "enemyHp": 58,
+        "enemyHp": 26,
         "hits": 32,
-        "damage": 1062,
+        "damage": 1094,
         "marks": 2
       },
       "outcome": "loss"
@@ -2402,11 +2402,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 974,
+        "ticks": 930,
         "heroHp": 0,
-        "enemyHp": 147,
-        "hits": 56,
-        "damage": 1375,
+        "enemyHp": 156,
+        "hits": 54,
+        "damage": 1366,
         "marks": 4
       },
       "outcome": "loss"
@@ -2474,11 +2474,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 854,
-        "heroHp": 186,
+        "ticks": 798,
+        "heroHp": 225,
         "enemyHp": 0,
-        "hits": 58,
-        "damage": 1393,
+        "hits": 54,
+        "damage": 1354,
         "marks": 3
       },
       "outcome": "win"
@@ -2546,11 +2546,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 1089,
-        "heroHp": 346,
+        "ticks": 1067,
+        "heroHp": 387,
         "enemyHp": 0,
-        "hits": 58,
-        "damage": 1744,
+        "hits": 56,
+        "damage": 1687,
         "marks": 4
       },
       "outcome": "win"
@@ -2834,10 +2834,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 82,
+        "ticks": 73,
         "heroHp": 1146,
         "enemyHp": 0,
-        "hits": 7,
+        "hits": 6,
         "damage": 330,
         "marks": 0
       },
@@ -3050,10 +3050,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 171,
+        "ticks": 158,
         "heroHp": 1628,
         "enemyHp": 0,
-        "hits": 12,
+        "hits": 11,
         "damage": 395,
         "marks": 0
       },
@@ -3482,11 +3482,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 93,
-        "heroHp": 1631,
+        "ticks": 63,
+        "heroHp": 1659,
         "enemyHp": 0,
-        "hits": 8,
-        "damage": 235,
+        "hits": 5,
+        "damage": 207,
         "marks": 0
       },
       "outcome": "win"
@@ -4562,12 +4562,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 218,
-        "heroHp": 1242,
+        "ticks": 168,
+        "heroHp": 1401,
         "enemyHp": 0,
-        "hits": 12,
-        "damage": 776,
-        "marks": 3
+        "hits": 10,
+        "damage": 617,
+        "marks": 2
       },
       "outcome": "win"
     },
@@ -4634,11 +4634,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 444,
-        "heroHp": 1959,
+        "ticks": 423,
+        "heroHp": 1917,
         "enemyHp": 0,
-        "hits": 29,
-        "damage": 1567,
+        "hits": 27,
+        "damage": 1609,
         "marks": 2
       },
       "outcome": "win"
@@ -4850,11 +4850,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 301,
-        "heroHp": 667,
+        "ticks": 284,
+        "heroHp": 635,
         "enemyHp": 0,
-        "hits": 28,
-        "damage": 1597,
+        "hits": 27,
+        "damage": 1629,
         "marks": 1
       },
       "outcome": "win"
@@ -4922,11 +4922,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 1054,
-        "heroHp": 865,
+        "ticks": 1028,
+        "heroHp": 773,
         "enemyHp": 0,
-        "hits": 59,
-        "damage": 2829,
+        "hits": 58,
+        "damage": 2872,
         "marks": 4
       },
       "outcome": "win"
@@ -7298,11 +7298,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 685,
-        "heroHp": 3140,
+        "ticks": 674,
+        "heroHp": 3110,
         "enemyHp": 0,
-        "hits": 43,
-        "damage": 2817,
+        "hits": 42,
+        "damage": 2847,
         "marks": 3
       },
       "outcome": "win"
@@ -7370,11 +7370,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 284,
-        "heroHp": 1592,
+        "ticks": 266,
+        "heroHp": 1669,
         "enemyHp": 0,
-        "hits": 27,
-        "damage": 2385,
+        "hits": 25,
+        "damage": 2308,
         "marks": 1
       },
       "outcome": "win"
@@ -7443,10 +7443,10 @@
       },
       "result": {
         "ticks": 874,
-        "heroHp": 2377,
+        "heroHp": 2388,
         "enemyHp": 0,
-        "hits": 53,
-        "damage": 3560,
+        "hits": 52,
+        "damage": 3643,
         "marks": 3
       },
       "outcome": "win"
@@ -7514,10 +7514,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 595,
+        "ticks": 581,
         "heroHp": 2533,
         "enemyHp": 0,
-        "hits": 41,
+        "hits": 40,
         "damage": 2699,
         "marks": 2
       },
@@ -7606,9 +7606,9 @@
     "result": {
       "ticks": 2400,
       "heroHp": 3313,
-      "enemyHp": 11166,
+      "enemyHp": 10914,
       "hits": 142,
-      "damage": 8963,
+      "damage": 9215,
       "marks": 8
     },
     "interpretation": "A helper-capped stress run only; not an engine timeout."
@@ -7642,7 +7642,7 @@
           "maxHp": 193
         }
       ],
-      "enemyHp": 999999898
+      "enemyHp": 999999891
     },
     {
       "team": "defensive",
@@ -7672,7 +7672,7 @@
           "maxHp": 193
         }
       ],
-      "enemyHp": 999999907
+      "enemyHp": 999999899
     }
   ],
   "clusteredFrontlineComparison": [
@@ -7778,14 +7778,14 @@
       "result": {
         "ticks": 1200,
         "heroHp": 1662,
-        "enemyHp": 999241,
+        "enemyHp": 999219,
         "hits": 82,
-        "damage": 784,
+        "damage": 806,
         "marks": 4
       },
-      "hpDamage": 759,
+      "hpDamage": 781,
       "bossHits": 57,
-      "damagePerBossHit": 13.31578947368421
+      "damagePerBossHit": 13.701754385964913
     },
     {
       "team": "healingBruiser",
@@ -7805,14 +7805,14 @@
       "result": {
         "ticks": 1200,
         "heroHp": 1662,
-        "enemyHp": 999284,
+        "enemyHp": 999279,
         "hits": 88,
-        "damage": 741,
+        "damage": 746,
         "marks": 4
       },
-      "hpDamage": 716,
+      "hpDamage": 721,
       "bossHits": 63,
-      "damagePerBossHit": 11.365079365079366
+      "damagePerBossHit": 11.444444444444445
     }
   ]
 }

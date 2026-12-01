@@ -5,7 +5,7 @@ import type { GameState, HallId } from './model';
 import { getPartyEnemyDefinition, partyWaveKinds } from './party-enemies';
 import { getPartyHeroDefinitions } from './party-definitions';
 
-export interface FarmHeroProof { id: string; skillRank?: number; maxHp: number; atk: number; def: number; attackTicks: number }
+export interface FarmHeroProof { id: string; skillRank?: number; maxHp: number; atk: number; def: number; attackTicks: number; critChance?: number; critDamage?: number }
 export interface EncounterFarmContext {
   encounter: number; stage: number; hall?: HallId; startedTick: number; rulesSignature: string; heroes: FarmHeroProof[];
 }
@@ -40,8 +40,14 @@ export function currentFarmRulesSignature(hall?: HallId): string {
 }
 export const PARTY_FARM_RULES_SIGNATURE = currentFarmRulesSignature();
 
-function proofStats(id: string, stats: { skillRank?: number } & Pick<ReturnType<typeof heroStats>, 'maxHp' | 'atk' | 'def' | 'attackTicks'>): FarmHeroProof {
-  return { id, ...(stats.skillRank ? { skillRank: stats.skillRank } : {}), maxHp: stats.maxHp, atk: stats.atk, def: stats.def, attackTicks: stats.attackTicks };
+function proofStats(id: string, stats: { skillRank?: number } & Pick<ReturnType<typeof heroStats>, 'maxHp' | 'atk' | 'def' | 'attackTicks'> & Partial<Pick<ReturnType<typeof heroStats>, 'critChance' | 'critDamage'>>): FarmHeroProof {
+  return {
+    id,
+    ...(stats.skillRank ? { skillRank: stats.skillRank } : {}),
+    maxHp: stats.maxHp, atk: stats.atk, def: stats.def, attackTicks: stats.attackTicks,
+    ...(stats.critChance !== undefined ? { critChance: stats.critChance } : {}),
+    ...(stats.critDamage !== undefined ? { critDamage: stats.critDamage } : {}),
+  };
 }
 
 /** Capture the freshly spawned permanent formation, before encounter damage or temporary effects can alter it. */
@@ -84,7 +90,8 @@ function compatible(proof: StageFarmProof, state: GameState, signature: string):
     if (!id || !stored || id !== stored.id) return false;
     const hero = getOwned(state, id), stats = heroStats(state, hero);
     if ((hero.skillRank ?? 0) < (stored.skillRank ?? 0)) return false;
-    if (stats.maxHp < stored.maxHp || stats.atk < stored.atk || stats.def < stored.def || stats.attackTicks > stored.attackTicks) return false;
+    if (stats.maxHp < stored.maxHp || stats.atk < stored.atk || stats.def < stored.def || stats.attackTicks > stored.attackTicks
+      || stats.critChance < (stored.critChance ?? 0) || stats.critDamage < (stored.critDamage ?? 0)) return false;
   }
   return true;
 }

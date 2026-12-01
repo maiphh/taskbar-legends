@@ -8,7 +8,8 @@ const positive = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const stageNumber = positive.max(CONFIG.stages.length);
 const finite = z.number().finite();
 const skillRank = natural.max(CONFIG.skillTomes.ranks.length).optional(); // Absent in older saves and on untrained heroes.
-const farmHeroStatsSchema = z.object({ id: z.string().min(1), skillRank, maxHp: positive, atk: positive, def: natural, attackTicks: positive }).strict();
+const farmHeroStatsSchema = z.object({ id: z.string().min(1), skillRank, maxHp: positive, atk: positive, def: natural, attackTicks: positive,
+  critChance: finite.nonnegative().max(1).optional(), critDamage: finite.nonnegative().optional() }).strict();
 const farmHeroesSchema = z.array(farmHeroStatsSchema).length(CONFIG.sim.partySize).superRefine((heroes, context) => {
   if (new Set(heroes.map(hero => hero.id)).size !== heroes.length || heroes.some(hero => !CONFIG.heroes.some(definition => definition.id === hero.id)))
     context.addIssue({ code: 'custom', message: 'Farm formation hero ids must be known and distinct' });
@@ -33,7 +34,8 @@ const farmProofSchema = z.object({ stage: stageNumber, hall: hallIdSchema.option
   nativeSeconds: z.array(finite.positive()).min(1).max(CONFIG.idle.avgFarmClearSecWindow),
   wallSeconds: z.array(finite.positive()).min(1).max(CONFIG.idle.avgFarmClearSecWindow) }).strict()
   .refine(proof => proof.nativeSeconds.length === proof.wallSeconds.length, 'Farm proof duration windows must match');
-const statsSchema = z.object({ hp: natural, atk: natural, def: natural, atkPct: finite.nonnegative(), hpPct: finite.nonnegative(), speedPct: finite.nonnegative() }).strict();
+const statsSchema = z.object({ hp: natural, atk: natural, def: natural, atkPct: finite.nonnegative(), hpPct: finite.nonnegative(), speedPct: finite.nonnegative(),
+  critChance: finite.nonnegative().optional(), critDamage: finite.nonnegative().optional() }).strict();
 /** Stable item id: itm_<seed namespace>_<serial>, both 8 hex digits, so ids sort in acquisition order. */
 export const itemIdSchema = z.string().regex(/^itm_[0-9a-f]{8}_[0-9a-f]{8}$/).brand<'ItemId'>();
 export type ItemId = z.infer<typeof itemIdSchema>;
@@ -55,6 +57,7 @@ const unitSchema = z.object({
   id: z.string(), sourceId: z.string(), side: z.enum(['hero', 'enemy']),
   hp: natural, maxHp: positive, atk: positive, def: natural, cooldown: natural, attackTicks: positive,
   range: finite.nonnegative(), x: finite, slot: natural, boss: z.boolean(), attacks: natural,
+  critChance: finite.nonnegative().max(1).optional(), critDamage: finite.nonnegative().optional(),
   shield: natural, shieldUntilTick: natural, shieldProviderId: z.string().optional(), bornTick: natural, nativeBornTick: natural.optional(),
   radius: finite.nonnegative().optional(), speed: finite.nonnegative().optional(), facing: z.union([z.literal(-1), z.literal(1)]).optional(),
   targetId: z.string().nullable().optional(), moving: z.boolean().optional(),
@@ -134,7 +137,7 @@ export const levelChangeSchema = z.object({ id: z.string(), levelBefore: positiv
 export type LevelChange = z.infer<typeof levelChangeSchema>;
 const eventDataSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('spawn'), unitId: z.string(), side: z.enum(['hero', 'enemy']), stage: stageNumber, wave: positive }),
-  z.object({ type: z.literal('hit'), attackerId: z.string(), targetId: z.string(), damage: positive, side: z.enum(['hero', 'enemy']), dot: z.boolean().optional() }),
+  z.object({ type: z.literal('hit'), attackerId: z.string(), targetId: z.string(), damage: positive, side: z.enum(['hero', 'enemy']), dot: z.boolean().optional(), crit: z.boolean().optional() }),
   z.object({
     type: z.literal('status'), kind: z.enum(['apply', 'refresh', 'stack', 'expire', 'resist', 'skip']),
     statusId: z.string().min(1), targetId: z.string().min(1), sourceId: z.string().min(1),
@@ -179,7 +182,7 @@ const eventSchema = z.object({ seq: positive, tick: natural, combatTick: natural
 export type GameEvent = z.infer<typeof eventSchema>;
 export const stateSchema = z.object({
   // Saves from earlier balance passes load under the current config (same rule as balance-v1.2).
-  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0'), z.literal('1.8.0'), z.literal('1.9.0'), z.literal('1.10.0'), z.literal('1.11.0')]).transform(() => CONFIG.version), tick: natural,
+  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0'), z.literal('1.8.0'), z.literal('1.9.0'), z.literal('1.10.0'), z.literal('1.11.0'), z.literal('1.12.0')]).transform(() => CONFIG.version), tick: natural,
   combatRules: z.literal('party-v2'),
   partyPreset: z.enum(['balanced', 'fastFarm', 'bossSustain']).optional(),
   rng: natural.max(0xffffffff), seed: natural.max(0xffffffff),

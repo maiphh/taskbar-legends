@@ -22,17 +22,24 @@ export function heroStats(state: Pick<GameState, 'inventory'>, hero: OwnedHero) 
   let hp = profile.hp * (definition.mod.hp ?? 1) * growth;
   let atk = profile.atk * (definition.mod.atk ?? 1) * growth;
   let def = profile.def * (definition.mod.def ?? 1) * growth;
-  let hpPct = 0, atkPct = 0, speedPct = 0;
+  let hpPct = 0, atkPct = 0, speedPct = 0, critChanceBonus = 0, critDamageBonus = 0;
   for (const id of Object.values(hero.equipment)) {
     const gear = state.inventory.find(item => item.id === id);
     if (!gear) continue;
     const mult = 1 + CONFIG.gear.upgrade.mainPerLevel * gear.level;
     hp += gear.stats.hp * mult; atk += gear.stats.atk * mult; def += gear.stats.def * mult;
     hpPct += gear.stats.hpPct * mult; atkPct += gear.stats.atkPct * mult; speedPct += gear.stats.speedPct * mult;
+    critChanceBonus += (gear.stats.critChance ?? 0) * mult;
+    critDamageBonus += (gear.stats.critDamage ?? 0) * mult;
   }
   const baseAttackTicks = profile.attackTicks + (definition.mod.attackIntervalTicks ?? 0);
+  const critConfig = CONFIG.combat.crit;
+  const baseCritChance = critConfig.baseChance + (critConfig.roleChance[definition.role] ?? 0);
+  const critChance = Math.min(critConfig.chanceCap, Math.round((baseCritChance + critChanceBonus) * CONFIG.runtime.percentPrecision) / CONFIG.runtime.percentPrecision);
+  const critDamage = Math.min(critConfig.damageCap, Math.round((critConfig.baseDamage + critDamageBonus) * CONFIG.runtime.percentPrecision) / CONFIG.runtime.percentPrecision);
   return { maxHp: Math.round(hp * (1 + hpPct)), atk: Math.round(atk * (1 + atkPct)), def: Math.round(def),
-    attackTicks: Math.max(CONFIG.runtime.minAttackIntervalTicks, Math.round(baseAttackTicks / (1 + speedPct))), range: partyDefinition.basic.range };
+    attackTicks: Math.max(CONFIG.runtime.minAttackIntervalTicks, Math.round(baseAttackTicks / (1 + speedPct))), range: partyDefinition.basic.range,
+    critChance, critDamage };
 }
 export function realizedBasicCycleTicks(stats: Pick<ReturnType<typeof heroStats>, 'attackTicks'>): number {
   return Math.max(stats.attackTicks, 4 + 2);
@@ -40,8 +47,9 @@ export function realizedBasicCycleTicks(stats: Pick<ReturnType<typeof heroStats>
 export function partyBasicDps(state: GameState, hero: OwnedHero): number {
   return partyBasicDpsForStats(hero.id, heroStats(state, hero));
 }
-export function partyBasicDpsForStats(heroId: string, stats: Pick<ReturnType<typeof heroStats>, 'atk' | 'attackTicks'>): number {
-  return stats.atk * partyBasicDamageCoefficient(getPartyHeroDefinition(heroId)) * CONFIG.sim.ticksPerSecond / realizedBasicCycleTicks(stats);
+export function partyBasicDpsForStats(heroId: string, stats: Pick<ReturnType<typeof heroStats>, 'atk' | 'attackTicks'> & Partial<Pick<ReturnType<typeof heroStats>, 'critChance' | 'critDamage'>>): number {
+  const critMult = 1 + (stats.critChance ?? 0) * ((stats.critDamage ?? 1) - 1);
+  return stats.atk * critMult * partyBasicDamageCoefficient(getPartyHeroDefinition(heroId)) * CONFIG.sim.ticksPerSecond / realizedBasicCycleTicks(stats);
 }
 export function heroPower(state: GameState, hero: OwnedHero): number {
   const stats = heroStats(state, hero);
@@ -166,7 +174,9 @@ export function pull(state: GameState, ticket: TicketType = 'normal'): void {
 export function gearScore(item: Gear): number {
   const stats = item.stats;
   // Underspecified "score": power-equivalent flat stats plus 100 per 100% secondary stat.
-  return (stats.hp * CONFIG.runtime.hpPower + stats.atk * CONFIG.runtime.atkPower + stats.def * CONFIG.runtime.defPower + (stats.hpPct + stats.atkPct + stats.speedPct) * CONFIG.runtime.gearSecondaryPower) * (1 + CONFIG.gear.upgrade.mainPerLevel * item.level);
+  return (stats.hp * CONFIG.runtime.hpPower + stats.atk * CONFIG.runtime.atkPower + stats.def * CONFIG.runtime.defPower
+    + (stats.hpPct + stats.atkPct + stats.speedPct + (stats.critChance ?? 0) + (stats.critDamage ?? 0) * 0.25) * CONFIG.runtime.gearSecondaryPower)
+    * (1 + CONFIG.gear.upgrade.mainPerLevel * item.level);
 }
 function rollBetween(state: RandomState, bounds: number[]): number {
   const min = bounds[0], max = bounds[1];
@@ -209,11 +219,11 @@ function rollGear(state: GameState, dropStage: number, units = CONFIG.v14.fortun
   const slot = slotSchema.options[Math.floor(random(state) * slotSchema.options.length)];
   if (!slot) throw new Error('Empty gear slot pool');
   const mult = CONFIG.enemies.scalingPerStage ** (dropStage - 1) * CONFIG.gear.rarityMult[rarity] * rollBetween(state, CONFIG.gear.mainRoll);
-  const stats: Gear['stats'] = { hp: 0, atk: 0, def: 0, hpPct: 0, atkPct: 0, speedPct: 0 };
+  const stats: Gear['stats'] = { hp: 0, atk: 0, def: 0, hpPct: 0, atkPct: 0, speedPct: 0, critChance: 0, critDamage: 0 };
   if (slot === 'weapon') stats.atk = Math.round(CONFIG.gear.slots.weapon.main.atk * mult);
   if (slot === 'armor') { stats.hp = Math.round(CONFIG.gear.slots.armor.main.hp * mult); stats.def = Math.round(CONFIG.gear.slots.armor.main.def * mult); }
   if (slot === 'charm') {
-    const keys = ['atkPct', 'hpPct', 'speedPct'] satisfies (keyof typeof CONFIG.gear.slots.charm.oneOf)[];
+    const keys = ['atkPct', 'hpPct', 'speedPct', 'critChance', 'critDamage'] satisfies (keyof typeof CONFIG.gear.slots.charm.oneOf)[];
     const key = keys[Math.floor(random(state) * keys.length)];
     if (!key) throw new Error('Empty charm pool');
     stats[key] = Math.round(rollBetween(state, CONFIG.gear.slots.charm.oneOf[key]) * CONFIG.gear.rarityMult[rarity] * CONFIG.runtime.percentPrecision) / CONFIG.runtime.percentPrecision;
@@ -340,7 +350,10 @@ function autoPartyV2(state: GameState, preset: 'balanced' | 'fastFarm' | 'bossSu
   const stats = (hero: OwnedHero) => heroStats(state, hero);
   const ehp = (hero: OwnedHero) => { const value = stats(hero); return value.maxHp * (1 + value.def / 100); };
   const cycle = (hero: OwnedHero) => realizedBasicCycleTicks(stats(hero));
-  const dps = (hero: OwnedHero) => stats(hero).atk * partyBasicDamageCoefficient(def(hero)) / cycle(hero);
+  const dps = (hero: OwnedHero) => {
+    const s = stats(hero);
+    return s.atk * (1 + s.critChance * (s.critDamage - 1)) * partyBasicDamageCoefficient(def(hero)) / cycle(hero);
+  };
   const support = (hero: OwnedHero) => supportOutput(def(hero), stats(hero));
   const stable = (a: OwnedHero, b: OwnedHero) => a.id.localeCompare(b.id);
   const requested: { key: string; matches: (hero: OwnedHero) => boolean; score: (hero: OwnedHero) => number }[] = preset === 'fastFarm' ? [
@@ -412,7 +425,8 @@ function gearUtility(state: GameState): number {
     if (!hero || !baselineHero) continue;
     const definition = getPartyHeroDefinition(id), current = heroStats(state, hero), base = heroStats(baselineState, baselineHero);
     const coefficient = partyBasicDamageCoefficient(definition);
-    const throughput = current.atk * coefficient / realizedBasicCycleTicks(current), baseThroughput = base.atk * coefficient / realizedBasicCycleTicks(base);
+    const throughput = current.atk * (1 + current.critChance * (current.critDamage - 1)) * coefficient / realizedBasicCycleTicks(current),
+      baseThroughput = base.atk * (1 + base.critChance * (base.critDamage - 1)) * coefficient / realizedBasicCycleTicks(base);
     const ehp = current.maxHp * (1 + current.def / 100), baseEhp = base.maxHp * (1 + base.def / 100);
     const supportValue = supportOutput(definition, current), baseSupport = supportOutput(definition, base);
     const supportRatio = baseSupport > 0 ? supportValue / baseSupport : 1;

@@ -31,12 +31,16 @@ export function spawnWave(state: GameState): void {
   {
     const hall = activeHall(state.progress);
     const partyKinds = hall ? hallEnemies(hall.hall) : partyWaveKinds(stage.index, state.wave, kinds, stage.isBoss);
+    const crit = CONFIG.combat.crit;
     state.enemies = partyKinds.map((kind, slot) => {
       const definition = getPartyEnemyDefinition(kind), mult = CONFIG.enemies.scalingPerStage ** (stage.index - 1);
+      const boss = kind.startsWith('boss');
       const unit: Unit = { id: `enemy-${state.encounter}-${state.wave}-${slot}`, sourceId: kind, side: 'enemy',
         hp: Math.round(definition.hp * mult), maxHp: Math.round(definition.hp * mult), atk: Math.round(definition.atk * mult), def: Math.round(definition.def * mult),
         attackTicks: definition.attackTicks, range: definition.range, x: CONFIG.sim.enemySpawnX + slot * CONFIG.sim.enemySpawnSpacingPx,
-        slot, cooldown: CONFIG.combat.firstAttackDelayTicks, boss: kind.startsWith('boss'), attacks: 0, shield: 0, shieldUntilTick: 0, bornTick: state.tick };
+        slot, cooldown: CONFIG.combat.firstAttackDelayTicks, boss, attacks: 0,
+        critChance: boss ? crit.bossChance : crit.enemyBaseChance, critDamage: boss ? crit.bossDamage : crit.enemyBaseDamage,
+        shield: 0, shieldUntilTick: 0, bornTick: state.tick };
       Object.assign(unit, partyUnitFields(unit));
       unit.moving = true;
       if (state.farmClock) unit.nativeBornTick = combatTime(state);

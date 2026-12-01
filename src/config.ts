@@ -61,6 +61,31 @@ const stageDefinition = z.discriminatedUnion('isBoss', [
 export const farmTempoSchema = z.object({ nonBossFarmTimeScale: z.number().int().min(1).max(4).default(1), nonBossFarmMinCycleSec: z.number().finite().nonnegative().default(0),
   // design.md §20: pad COMPLETE boss repeats to the farm floor at native speed. Absent = no pad (the 1.4.3 behaviour).
   bossRepeatMinCycle: z.boolean().optional() });
+const critPopupSchema = z.object({
+  color: z.string().min(1),
+  enemyColor: z.string().min(1),
+  fontPx: z.number().int().positive(),
+  bold: z.boolean(),
+  suffix: z.string(),
+  holdMultiplier: z.number().positive(),
+  riseMultiplier: z.number().positive(),
+  scalePunchStart: z.number().positive(),
+  scalePunchMs: z.number().nonnegative(),
+  shakePx: z.number().nonnegative(),
+  shakeMs: z.number().nonnegative(),
+}).strict();
+export const critConfigSchema = z.object({
+  baseChance: z.number().min(0).max(1),
+  baseDamage: z.number().min(1),
+  chanceCap: z.number().min(0).max(1),
+  damageCap: z.number().min(1),
+  roleChance: z.record(roleSchema, z.number().min(0).max(1)),
+  enemyBaseChance: z.number().min(0).max(1),
+  enemyBaseDamage: z.number().min(1),
+  bossChance: z.number().min(0).max(1),
+  bossDamage: z.number().min(1),
+  popup: critPopupSchema,
+}).strict();
 /**
  * v1.4 code requests (design.md §18). config.json → `v14` carries the designer's *target* values; the game reads them only
  * for rules switched on with setV14Rules(). With no rules on, every rule takes its §18 default.
@@ -225,7 +250,7 @@ export const CONFIG = {
   vfx: parsedVfx,
   gear: { ...design.gear, salvage: { ...SALVAGE_DEFAULTS } },
   v14: v14Defaults(),
-  combat: { ...design.combat, ...farmTempoSchema.parse(design.combat) },
+  combat: { ...design.combat, ...farmTempoSchema.parse(design.combat), crit: critConfigSchema.parse(design.combat.crit) },
   progression: { ...design.progression, ...z.object({ powerGainRetryMinSec: z.number().finite().nonnegative().default(0) }).parse(design.progression) },
   ui: uiTokens,
   heroes: z.array(heroDefinition).parse(design.heroes),

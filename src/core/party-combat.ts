@@ -1,9 +1,10 @@
 import { rankedActive, rankPotency } from './skill-tomes';
 import { activeHall } from './halls';
-import { CONFIG, ticksForSeconds } from '../config';
+import { CONFIG, heroConfig, ticksForSeconds } from '../config';
 import { grantXp } from './economy';
 import { combatTime } from './clock';
 import { emit, goldChange } from './events';
+import { rollCrit } from './crit';
 import { applyPartyEffect, effectiveAttack, effectiveDamageReduction, effectiveDefense, effectActive, prunePartyEffects } from './party-effects';
 import { getPartyHeroDefinition } from './party-definitions';
 import { getPartyEnemyDefinition } from './party-enemies';
@@ -93,7 +94,7 @@ type ActionKind = 'attack' | 'heal';
 type PickedTarget = { target: Unit; kind: ActionKind; abilityId?: string };
 type Impact = { source: Unit; target: Unit; targetId: string; kind: ActionKind; abilityId?: string; reason?: 'target' | 'range' | 'facing' | 'unneeded' };
 type EffectKind = 'atkBonus' | 'atkReduction' | 'defReduction' | 'damageReduction';
-type DamageIntent = { source: Unit; target: Unit; coefficient: number; snapAtk?: number; abilityId: string; basic: boolean; projectileId?: string; interceptable: boolean; primary: boolean };
+type DamageIntent = { source: Unit; target: Unit; coefficient: number; snapAtk?: number; abilityId: string; basic: boolean; projectileId?: string; interceptable: boolean; primary: boolean; critable: boolean };
 type PendingHeal = { source: Unit; target: Unit; amount: number; effect?: { group: string; kind: EffectKind; magnitude: number; durationTicks: number }; requiresHit?: { sourceId: string; targetId: string }; cooldownId?: string; cooldownTicks?: number; impact?: Impact; basic?: boolean };
 
 function compareId(a: Unit, b: Unit): number { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; }
@@ -320,7 +321,7 @@ function advanceEnemySpecials(state: GameState, now: number): { busy: Set<string
       if (enrage && action.abilityId === enrage.abilityId) coefficient = enrage.burstCoefficient;
       else if (special?.kind === 'localArea' || special?.kind === 'bossLocal' || special?.kind === 'bossGlobal') coefficient = special.coefficient;
       const targets = action.global ? living(state.party) : living(state.party).filter(target => Math.abs(target.x - action.centerX) <= action.radius + radius(target));
-      for (const target of targets.sort(compareId)) damage.push({ source, target, coefficient, abilityId: action.abilityId, basic: false, interceptable: !action.global, primary: target.id === action.targetId });
+      for (const target of targets.sort(compareId)) damage.push({ source, target, coefficient, abilityId: action.abilityId, basic: false, interceptable: !action.global, primary: target.id === action.targetId, critable: isCritableAbility(source, action.abilityId, false) });
       delete source.specialAction;
       if (statusSystemOn()) finishStatusTurn(state, source, now);
       continue;
@@ -448,11 +449,36 @@ function commitAbility(state: GameState, impact: Impact, now: number): boolean {
   }
   source.mana = 0; emit(state, { type: 'skill', unitId: source.id, skill: ability.id }, now); return true;
 }
+function isCritableAbility(source: Unit, abilityId: string, basic: boolean): boolean {
+  const def = partyDef(source);
+  if (!def) return true;
+  if (basic || abilityId === def.basic.id) return def.basic.critable ?? true;
+  if (def.active.id === abilityId) return def.active.critable ?? true;
+  return true;
+}
+function unitCritStats(source: Unit): { critChance: number; critDamage: number } {
+  const crit = CONFIG.combat.crit;
+  if (source.side === 'hero') {
+    const role = heroConfig(source.sourceId).role;
+    const fallbackChance = Math.min(crit.chanceCap, crit.baseChance + (crit.roleChance[role] ?? 0));
+    const fallbackDamage = Math.min(crit.damageCap, crit.baseDamage);
+    return {
+      critChance: Math.max(0, Math.min(1, source.critChance ?? fallbackChance)),
+      critDamage: Math.max(1, source.critDamage ?? fallbackDamage),
+    };
+  }
+  const fallbackChance = Math.min(crit.chanceCap, source.boss ? crit.bossChance : crit.enemyBaseChance);
+  const fallbackDamage = Math.min(crit.damageCap, source.boss ? crit.bossDamage : crit.enemyBaseDamage);
+  return {
+    critChance: Math.max(0, Math.min(1, source.critChance ?? fallbackChance)),
+    critDamage: Math.max(1, source.critDamage ?? fallbackDamage),
+  };
+}
 function damageAmount(state: GameState, source: Unit, target: Unit, coefficient: number, snapAtk?: number): number {
   const atk = snapAtk ?? effectiveAttack(state, source), def = effectiveDefense(state, target), dr = effectiveDamageReduction(state, target);
   return Math.max(1, Math.round(atk * coefficient * 100 / (100 + def) * (1 - dr)));
 }
-interface DamageResult { intent: DamageIntent; total: number; hpDamage: number; absorbed: number }
+interface DamageResult { intent: DamageIntent; total: number; hpDamage: number; absorbed: number; crit: boolean }
 function applyDamageBatch(state: GameState, intents: DamageIntent[], now: number): DamageResult[] {
   const ordered = [...intents].sort((a, b) => a.source.id.localeCompare(b.source.id) || (a.projectileId ?? '').localeCompare(b.projectileId ?? '') || a.target.id.localeCompare(b.target.id));
   const shieldLeft = new Map<string, number>(), hpLeft = new Map<string, number>(), initialHp = new Map<string, number>(), results: DamageResult[] = [];
@@ -460,12 +486,14 @@ function applyDamageBatch(state: GameState, intents: DamageIntent[], now: number
     const target = intent.target;
     if (target.hp <= 0 && !hpLeft.has(target.id)) continue;
     if (!shieldLeft.has(target.id)) { shieldLeft.set(target.id, target.shieldUntilTick > now ? target.shield : 0); hpLeft.set(target.id, target.hp); initialHp.set(target.id, target.hp); }
-    const amount = damageAmount(state, intent.source, target, intent.coefficient, intent.snapAtk);
+    const base = damageAmount(state, intent.source, target, intent.coefficient, intent.snapAtk);
+    const { critChance, critDamage } = unitCritStats(intent.source);
+    const { amount, crit } = rollCrit(state, base, intent.critable, critChance, critDamage);
     const absorbed = Math.min(shieldLeft.get(target.id) ?? 0, amount); shieldLeft.set(target.id, (shieldLeft.get(target.id) ?? 0) - absorbed);
     const hpDamage = Math.min(hpLeft.get(target.id) ?? 0, amount - absorbed); hpLeft.set(target.id, (hpLeft.get(target.id) ?? 0) - hpDamage);
-    const total = absorbed + hpDamage; results.push({ intent, total, hpDamage, absorbed });
+    const total = absorbed + hpDamage; results.push({ intent, total, hpDamage, absorbed, crit });
     if (absorbed > 0) emit(state, { type: 'shieldAbsorb', attackerId: intent.source.id, targetId: target.id, ...(target.shieldProviderId ? { providerId: target.shieldProviderId } : {}), amount: absorbed }, now);
-    if (hpDamage > 0) emit(state, { type: 'hit', attackerId: intent.source.id, targetId: target.id, damage: hpDamage, side: target.side }, now);
+    if (hpDamage > 0) emit(state, { type: 'hit', attackerId: intent.source.id, targetId: target.id, damage: hpDamage, side: target.side, ...(crit ? { crit: true } : {}) }, now);
   }
   const targets = new Set(ordered.map(intent => intent.target.id));
   for (const targetId of [...targets].sort()) {
@@ -502,7 +530,7 @@ function prepareAttack(state: GameState, impact: Impact, now: number, damage: Da
   const baseCoefficient = basic ? (def?.basic.style === 'heal' ? def?.basic.fallbackCoefficient ?? 0.7 : basicCoefficient(source, target)) : ability?.coefficient ?? 1;
   if (ability?.kind === 'selfSustain') heals.push({ source, target: source, amount: source.maxHp * (ability.healCoefficient ?? 0), requiresHit: { sourceId: source.id, targetId: target.id } });
   const add = (victim: Unit, coefficient: number, primary: boolean, interceptable = true): void => {
-    damage.push({ source, target: victim, coefficient, abilityId: id, basic, interceptable, primary });
+    damage.push({ source, target: victim, coefficient, abilityId: id, basic, interceptable, primary, critable: isCritableAbility(source, id, basic) });
   };
   add(target, baseCoefficient, true);
   if (ability?.kind === 'cleave') {
@@ -539,9 +567,11 @@ function advanceProjectiles(state: GameState, now: number): { damage: DamageInte
     const victims = ground ? living(pool).filter(unit => Math.abs(unit.x - destination) <= (projectile.radius ?? 0) + radius(unit)).sort(compareId) : [primary!];
     for (const victim of victims) {
       const isPrimary = victim.id === projectile.targetId, coefficient = isPrimary ? projectile.coefficient : projectile.splashCoefficient ?? 0;
-      if (coefficient > 0) damage.push({ source, target: victim, coefficient, snapAtk: projectile.atk, abilityId: projectile.abilityId,
-        basic: projectile.basic ?? (partyDef(source)?.basic.id === projectile.abilityId || source.side === 'enemy' && projectile.abilityId === 'enemy-basic'),
-        projectileId: projectile.id, interceptable: !ground, primary: isPrimary });
+      if (coefficient > 0) {
+        const isBasic = projectile.basic ?? (partyDef(source)?.basic.id === projectile.abilityId || source.side === 'enemy' && projectile.abilityId === 'enemy-basic');
+        damage.push({ source, target: victim, coefficient, snapAtk: projectile.atk, abilityId: projectile.abilityId,
+          basic: isBasic, projectileId: projectile.id, interceptable: !ground, primary: isPrimary, critable: isCritableAbility(source, projectile.abilityId, isBasic) });
+      }
     }
     emit(state, { type: 'projectile', projectileId: projectile.id, sourceId: projectile.sourceId, action: 'impact' }, now);
   }
