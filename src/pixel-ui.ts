@@ -3,7 +3,7 @@ import { activeHall, hallLabel } from './core/halls';
 import { CONFIG, TICK_MS, heroConfig, stageConfig } from './config';
 import type { Rarity } from './config';
 import { pulseGrowPx } from './motion';
-import { FlashLimiter, awayLabel, burstCue, chestSlot, countUp, particles, revealFrame, revealSchedule, rewardLabel, welcomeDoneMs } from './reveal-timeline';
+import { FlashLimiter, awayLabel, burstCue, countUp, particles, revealFrame, revealSchedule, rewardLabel, welcomeDoneMs } from './reveal-timeline';
 import type { CardFace, FlyingCard, RevealSchedule } from './reveal-timeline';
 import { drawGate, spark } from './summoning-gate';
 import { BODY, HEADING, LINE_BOX, fitSize, CSS_FONT_STACK, loadFonts, slotOffsetY } from './font';
@@ -13,7 +13,6 @@ import { compactLaneLayout } from './compact-lane-layout';
 import { stageCue } from './core/selectors';
 import { getPartyHeroDefinition } from './core/party-definitions';
 import { welcomeLayout } from './welcome-layout';
-import { ellipsize } from './text-fit';
 import { heroFrameFile } from './management/rarity-frame';
 import { raritySchema } from './config';
 import { drawRoleIcon, roleIconName } from './management/role-icons';
@@ -133,7 +132,7 @@ export class PixelUI {
   private async load(): Promise<void> {
     try {
       await loadFonts();
-      const files = [...raritySchema.options.map(heroFrameFile), 'dungeon/panel.png', 'dungeon/button.png', 'dungeon/hover.png', 'dungeon/pressed.png', 'dungeon/disabled.png', 'icon-sword.png', 'icon-armor.png', 'icon-chest.png', 'icon-potion.png', 'icon-gold.png', 'icon-role-tank.png', 'icon-role-dps.png', 'icon-role-support.png', 'dungeon/insignia.png', 'dungeon/corridor.png', 'dungeon/summoning-hall.png'];
+      const files = [...raritySchema.options.map(heroFrameFile), 'dungeon/panel.png', 'dungeon/button.png', 'dungeon/hover.png', 'dungeon/pressed.png', 'dungeon/disabled.png', 'icon-sword.png', 'icon-armor.png', 'icon-chest.png', 'icon-potion.png', 'icon-gold.png', 'icon-ticket.png', 'icon-role-tank.png', 'icon-role-dps.png', 'icon-role-support.png', 'dungeon/insignia.png', 'dungeon/corridor.png', 'dungeon/summoning-hall.png'];
       await Promise.all(files.map(async file => { const image = new Image(); image.src = new URL(file, rootUrl()).href; await image.decode(); this.images.set(file, image); }));
       this.readyFlag = true;
     } catch (error) { this.errors.push(String(error)); }
@@ -289,8 +288,7 @@ export class PixelUI {
   height(): number { return this.welcome ? CONFIG.ui.expanded.height : this.compactMode ? CONFIG.ui.closed.height : this.isOpen() ? CONFIG.ui.expanded.height : CONFIG.ui.closed.height; }
   panelRect(): Rect {
     if (this.welcome) {
-      const slots = this.welcome.expeditionChests !== undefined ? CONFIG.v14.offline.expeditionChestMax || CONFIG.idle.offlineChestMax : CONFIG.idle.offlineChestMax;
-      return welcomeLayout(this.width, Math.max(4, slots)).panel;
+      return welcomeLayout(this.width, (this.welcome.tickets ?? 0) > 0 ? 4 : 3, this.compactControlInset).panel;
     }
     const width = this.width >= 736 ? CONFIG.ui.expanded.panelWidth : Math.max(608, this.width - 16);
     return { x: Math.max(8, this.width - width - CONFIG.ui.expanded.panelRightInset), y: 0, width, height: CONFIG.ui.expanded.panelHeight };
@@ -443,9 +441,9 @@ export class PixelUI {
     const compact = this.width < 1000, spec = feedback.managementButtons;
     return (compact ? spec.compactRectsCoreLocal : spec.rectsCoreLocal).map(([x, y, width, height]) => ({ x: this.width - Number(String(x).replace('W-', '')), y: this.coreY + Number(y), width: Number(width), height: Number(height) }));
   }
-  private sprite(ctx: CanvasRenderingContext2D, heroId: string, x: number, y: number, tick: number, zoom = 1): void {
+  private sprite(ctx: CanvasRenderingContext2D, heroId: string, x: number, y: number, tick: number, zoom = 1, lane?: { top: number; bottom: number }): void {
     const key = Object.entries(CONFIG.view.heroAssets).find(([id]) => id === heroId)?.[1];
-    if (key) this.atlas.draw(ctx, key, 'idle', tick * 1000 / CONFIG.sim.ticksPerSecond, x, y, false, zoom);
+    if (key) this.atlas.draw(ctx, key, 'idle', tick * 1000 / CONFIG.sim.ticksPerSecond, x, y, false, zoom, false, undefined, undefined, lane);
   }
   draw(ctx: CanvasRenderingContext2D, state: GameState, width: number, coreY: number, paused: boolean, scaleToCss: number): void {
     this.badgesDrawn.clear();
@@ -649,100 +647,58 @@ export class PixelUI {
   /** Welcome back (ui/offline-rewards.md): rewards are already in the save; Collect acknowledges. */
   drawWelcome(ctx: CanvasRenderingContext2D, state: GameState, data: WelcomeData): void {
     const spec = CONFIG.ui.offlineRewards;
-    const max = data.expeditionChests !== undefined ? CONFIG.v14.offline.expeditionChestMax || CONFIG.idle.offlineChestMax : CONFIG.idle.offlineChestMax;
-    const layout = welcomeLayout(this.width, Math.max(4, max));
-    const panel = layout.panel, x = panel.x;
+    const showTickets = (data.tickets ?? 0) > 0;
+    const layout = welcomeLayout(this.width, showTickets ? 4 : 3, this.compactControlInset);
+    const panel = layout.panel, ox = panel.x, oy = panel.y;
     if (this.welcomeCloseAt !== null && this.clock() >= this.welcomeCloseAt) queueMicrotask(() => this.closeWelcome());
     const ms = this.welcomeMs(), rm = this.reducedMotion, closing = this.welcomeCloseAt !== null, capH = spec.capHours;
+    ctx.fillStyle = palette.ink;
+    ctx.fillRect(0, 0, this.width, this.height());
     this.frame(ctx, panel);
-    this.text(ctx, 'WELCOME BACK', x + 16, 9, palette.gold, HEADING, true);
-    this.button(ctx, 'welcome-close', 'X', { ...layout.close, x: x + layout.close.x }, () => this.collect(), { disabled: closing, tooltip: 'Collect and close (Esc)' });
-    this.text(ctx, `Away ${awayLabel(data.rawSeconds)}`, x + 16, 46, palette.text, BODY, true);
-    const note = data.capped ? `Rewards capped · max ${capH}h` : `Max ${capH}h`;
-    this.text(ctx, note, x + panel.width - 16 - Math.min(this.measureText(note), panel.width - 150), 46, data.capped ? palette.gold : palette.muted, BODY, false, panel.width - 150);
-    ctx.fillStyle = palette.ink; ctx.fillRect(x + layout.capBar.x, layout.capBar.y, layout.capBar.width, layout.capBar.height);
-    ctx.fillStyle = palette.gold; ctx.fillRect(x + layout.capBar.x + 1, layout.capBar.y + 1, Math.round((layout.capBar.width - 2) * Math.min(1, data.seconds / (capH * 3600))), layout.capBar.height - 2);
+    this.text(ctx, 'WELCOME BACK', ox + layout.title.x, oy + layout.title.y, palette.gold, HEADING, true, layout.title.width);
+    this.button(ctx, 'welcome-close', 'X', { ...layout.close, x: ox + layout.close.x, y: oy + layout.close.y }, () => this.collect(), { disabled: closing, tooltip: 'Collect and close (Esc)' });
+    this.text(ctx, `Away ${awayLabel(data.rawSeconds)}`, ox + layout.away.x, oy + layout.away.y, palette.text, BODY, true, layout.away.width);
+    const cap = data.capped ? `Capped · ${capH}h` : `Max ${capH}h`;
+    const capWidth = Math.min(this.measureText(cap), layout.capLabel.width);
+    this.text(ctx, cap, ox + layout.capLabel.x + layout.capLabel.width - capWidth, oy + layout.capLabel.y, data.capped ? palette.gold : palette.muted, BODY, false, layout.capLabel.width);
+    ctx.fillStyle = palette.ink; ctx.fillRect(ox + layout.capBar.x, oy + layout.capBar.y, layout.capBar.width, layout.capBar.height);
+    ctx.fillStyle = palette.gold; ctx.fillRect(ox + layout.capBar.x + 1, oy + layout.capBar.y + 1, Math.round((layout.capBar.width - 2) * Math.min(1, data.seconds / (capH * 3600))), layout.capBar.height - 2);
 
-    const row = (area: Rect, icon: string, label: string, value: string, color: string): void => {
-      this.frame(ctx, { ...area, x: x + area.x }, 'dungeon/button.png');
-      const iconX = area.x + (layout.compact ? 8 : 16), labelX = area.x + (layout.compact ? 34 : 64);
-      this.icon(ctx, icon, x + iconX, area.y + (layout.compact ? 8 : 16), layout.compact ? 1 : 2);
-      const textWidth = area.width - (labelX - area.x) - 8;
-      this.text(ctx, label, x + labelX, area.y + 7, palette.muted, BODY, false, textWidth);
-      this.text(ctx, value, x + labelX, area.y + 27, color, HEADING, true, textWidth);
-    };
-    row(layout.gold, 'gold', 'GOLD', rewardLabel(countUp(data.gold, ms, spec.countUp.goldStartMs, rm)), palette.gold);
-    row(layout.xp, 'potion', layout.compact ? 'XP / HERO' : 'XP · EACH PARTY HERO', rewardLabel(countUp(data.xp, ms, spec.countUp.xpStartMs, rm)), palette.blue);
-
-    const expedition = data.expeditionChests !== undefined;
-    const chest = layout.chest, title = expedition ? `EXPEDITION ${data.chests}/${max}` : `CHESTS ${data.chests}/${max}`;
-    this.frame(ctx, { ...chest, x: x + chest.x }, 'dungeon/button.png');
-    this.text(ctx, title, x + layout.chestTitle.x, layout.chestTitle.y, palette.text, BODY, true);
-    const titleWidth = this.measureText(title, BODY, true);
-    const rule = expedition ? `${CONFIG.v14.offline.expeditionChestsPerHour} per hour · max ${max} · best of ${CONFIG.v14.offline.expeditionBestOf}` : `1 per ${CONFIG.idle.offlineChestEveryHours}h · max ${max}`;
-    const ruleX = layout.compact ? layout.chestRule.x : layout.chest.x + 16 + titleWidth + 12;
-    const ruleWidth = layout.compact ? layout.chestRule.width : Math.max(1, layout.chest.width - 40 - titleWidth);
-    this.text(ctx, ellipsize(rule, ruleWidth, value => this.measureText(value)), x + ruleX, layout.chestRule.y, palette.muted, BODY, false, ruleWidth);
-    const slots = Math.max(max, 4), grid = layout.chestGrid;
-    for (let i = 0; i < slots; i += 1) {
-      const sxp = x + grid.x + (i % grid.perRow) * grid.stride, syp = grid.y + Math.floor(i / grid.perRow) * grid.stride;
-      const shown = i < data.chests ? chestSlot(i, ms, rm, data.chests) : { shown: false, pop: false };
-      if (!shown.shown) {
-        ctx.fillStyle = palette.edge;
-        ctx.fillRect(sxp, syp, grid.size, 1); ctx.fillRect(sxp, syp + grid.size - 1, grid.size, 1);
-        ctx.fillRect(sxp, syp, 1, grid.size); ctx.fillRect(sxp + grid.size - 1, syp, 1, grid.size);
-        continue;
-      }
-      const lift = shown.pop ? -1 : 0, iconScale = grid.size >= 32 ? 2 : 1;
-      this.frame(ctx, { x: sxp, y: syp + lift, width: grid.size, height: grid.size }, 'dungeon/button.png');
-      this.icon(ctx, 'chest', sxp + Math.floor((grid.size - 16 * iconScale) / 2), syp + lift + Math.floor((grid.size - 16 * iconScale) / 2), iconScale);
-    }
-    const sent = data.choices > 0 ? `${data.choices} pick-1-of-2 waiting in Gear` : 'Gear sent to inventory';
-    const best = !layout.compact && data.best && data.chests > 0 ? `Best: ${data.best.rarity[0]?.toUpperCase()}${data.best.rarity.slice(1)} ${data.best.slot[0]?.toUpperCase()}${data.best.slot.slice(1)}` : '';
-    const bestWidth = best ? this.measureText(best) : 0, sentWidth = layout.compact ? chest.width - 24 : Math.max(1, chest.width - 32 - (best ? bestWidth + 12 : 0));
-    this.text(ctx, ellipsize(sent, sentWidth, value => this.measureText(value)), x + chest.x + 12, layout.chestSentY, palette.muted, BODY, false, sentWidth);
-    if (best) this.text(ctx, ellipsize(best, chest.width - 32, value => this.measureText(value)), x + chest.x + chest.width - 16 - bestWidth, chest.y + chest.height - 22, CONFIG.ui.rarity[data.best!.rarity].label, BODY);
+    const tiles = [
+      { icon: 'gold', label: 'GOLD', value: rewardLabel(countUp(data.gold, ms, spec.countUp.goldStartMs, rm)), color: palette.gold },
+      { icon: 'potion', label: layout.rewards[1] && layout.rewards[1].width < 140 ? 'XP' : 'XP / HERO', value: rewardLabel(countUp(data.xp, ms, spec.countUp.xpStartMs, rm)), color: palette.blue },
+      { icon: 'chest', label: 'GEAR', value: rewardLabel(countUp(data.chests, ms, spec.countUp.xpStartMs, rm)), color: palette.text },
+    ];
+    if (showTickets) tiles.push({ icon: 'ticket', label: 'TICKETS', value: rewardLabel(countUp(data.tickets ?? 0, ms, spec.countUp.xpStartMs, rm)), color: palette.green });
+    tiles.forEach((tile, index) => {
+      const area = layout.rewards[index]; if (!area) return;
+      const box = { ...area, x: ox + area.x, y: oy + area.y };
+      this.frame(ctx, box, 'dungeon/button.png');
+      const iconScale = area.width >= 88 ? 2 : 1, iconSize = 16 * iconScale;
+      const iconX = box.x + 8, iconY = box.y + Math.floor((box.height - iconSize) / 2);
+      this.icon(ctx, tile.icon, iconX, iconY, iconScale);
+      const textX = iconX + iconSize + 8, textWidth = Math.max(8, box.x + box.width - textX - 8);
+      this.text(ctx, tile.label, textX, box.y + 8, palette.muted, BODY, false, textWidth);
+      this.text(ctx, tile.value, textX, box.y + (layout.compact ? 28 : 32), tile.color, HEADING, true, textWidth);
+    });
 
     const stageId = data.hall ? hallLabel(data.hall, data.stage - CONFIG.halls[data.hall].stageOffset) : stageConfig(Math.max(1, data.stage)).id;
-    if (!layout.compact) this.frame(ctx, { ...layout.party, x: x + layout.party.x });
-    this.text(ctx, `PARTY · FARMED ${stageId}`, x + layout.partyTitle.x, layout.partyTitle.y, palette.text, BODY, true, layout.partyTitle.width);
+    const farm = `Farmed ${stageId}`;
+    const farmWidth = Math.min(this.measureText(farm, BODY, true), layout.partyTitle.width);
+    this.text(ctx, farm, ox + layout.partyTitle.x + Math.floor((layout.partyTitle.width - farmWidth) / 2), oy + layout.partyTitle.y, palette.text, BODY, true, layout.partyTitle.width);
     data.heroes.slice(0, 3).forEach((hero, index) => {
       const tile = layout.heroes[index]; if (!tile) return;
-      if (layout.compact) {
-        ctx.fillStyle = '#141c26'; ctx.fillRect(x + tile.x, tile.y, tile.width, tile.height);
-        ctx.fillStyle = palette.edge; ctx.fillRect(x + tile.x, tile.y + tile.height - 2, tile.width, 2);
-        ctx.save(); ctx.beginPath(); ctx.rect(x + tile.x, tile.y, tile.width, tile.height - 10); ctx.clip();
-        this.sprite(ctx, hero.id, x + tile.x + tile.width / 2, tile.y + 36, 0); ctx.restore();
-        const level = `Lv ${hero.levelBefore}${hero.levelAfter > hero.levelBefore ? ` → ${hero.levelAfter}` : ''}`;
-        this.text(ctx, ellipsize(level, tile.width - 8, value => this.measureText(value)), x + tile.x + 4, tile.y + 40, hero.levelAfter > hero.levelBefore ? palette.green : palette.muted, BODY, hero.levelAfter > hero.levelBefore, tile.width - 8);
-      } else {
-        ctx.fillStyle = '#141c26'; ctx.fillRect(x + tile.x, tile.y, tile.width, tile.height);
-        ctx.fillStyle = palette.edge; ctx.fillRect(x + tile.x, tile.y + 72, tile.width, 8);
-        ctx.save(); ctx.beginPath(); ctx.rect(x + tile.x, tile.y, tile.width, tile.height); ctx.clip();
-        this.sprite(ctx, hero.id, x + tile.x + tile.width / 2, tile.y + tile.height - 8, 0); ctx.restore();
-        this.text(ctx, `Lv ${hero.levelBefore}`, x + tile.x + 4, tile.y + 86, palette.muted, BODY, false, tile.width - 8);
-        if (hero.levelAfter > hero.levelBefore) this.text(ctx, `→ ${hero.levelAfter}`, x + tile.x + 4, tile.y + 104, palette.green, BODY, true, tile.width - 8);
-      }
+      const box = { ...tile, x: ox + tile.x, y: oy + tile.y };
+      const floorY = box.y + box.height - layout.badgeHeight;
+      ctx.fillStyle = palette.edge; ctx.fillRect(box.x + 10, floorY, Math.max(1, box.width - 20), 1);
+      this.sprite(ctx, hero.id, box.x + box.width / 2, floorY, 0, 2, { top: box.y, bottom: floorY });
+      const leveled = hero.levelAfter > hero.levelBefore;
+      const level = leveled ? `Lv ${hero.levelBefore} → ${hero.levelAfter}` : `Lv ${hero.levelBefore}`;
+      const levelWidth = Math.min(this.measureText(level, BODY, leveled), box.width - 4);
+      this.text(ctx, level, box.x + Math.floor((box.width - levelWidth) / 2), floorY + 2, leveled ? palette.green : palette.muted, BODY, leveled, box.width - 4);
     });
-    const ticketStatus = data.tickets === undefined ? 'No tickets offline' : data.tickets > 0 ? `+${data.tickets} ticket${data.tickets === 1 ? '' : 's'} offline` : 'Ticket progress carried';
-    const partial = `Next clear ${Math.round((data.partialClears ?? 0) * 100)}% complete`;
-    const rate = data.earned ? 'Rate earned by this formation' : 'Starting estimate · clear to earn a stage rate';
-    if (layout.compact) {
-      const clears = data.clears >= 1_000_000 ? `${(data.clears / 1_000_000).toFixed(1)}M` : data.clears >= 10_000 ? `${(data.clears / 1_000).toFixed(1)}K` : data.clears.toLocaleString('en-US');
-      this.text(ctx, ellipsize(`${clears} clears · ${ticketStatus}`, layout.clearSummary.width, value => this.measureText(value)), x + layout.clearSummary.x, layout.clearSummary.y, data.tickets ? palette.green : palette.muted, BODY, false, layout.clearSummary.width);
-      this.text(ctx, partial, x + layout.partialSummary.x, layout.partialSummary.y, palette.muted, BODY, false, layout.partialSummary.width);
-      this.text(ctx, rate, x + layout.rateSummary.x, layout.rateSummary.y, data.earned ? palette.muted : palette.gold, BODY, false, layout.rateSummary.width);
-    } else {
-      this.text(ctx, `${data.clears.toLocaleString('en-US')} clears at ${stageId}`, x + layout.clearSummary.x, layout.clearSummary.y, palette.muted, BODY, false, layout.clearSummary.width);
-      this.text(ctx, ticketStatus, x + layout.partialSummary.x, layout.partialSummary.y, data.tickets ? palette.green : palette.muted, BODY, false, layout.partialSummary.width);
-      this.text(ctx, partial, x + layout.rateSummary.x, layout.rateSummary.y, palette.muted, BODY, false, layout.rateSummary.width);
-      this.text(ctx, data.earned ? 'Rate earned by this formation' : 'Starting estimate', x + layout.party.x + 12, layout.party.y + 230, data.earned ? palette.muted : palette.gold, BODY, false, layout.party.width - 24);
-      if (!data.earned) this.text(ctx, 'Clear a stage to earn its rate', x + layout.party.x + 12, layout.party.y + 246, palette.gold, BODY, false, layout.party.width - 24);
-    }
-    ctx.fillStyle = palette.edge; ctx.fillRect(x + 16, layout.dividerY, panel.width - 32, 1);
-    this.text(ctx, layout.compact ? 'Rewards already saved' : 'Rewards are already in your save', x + layout.saveNote.x, layout.saveNote.y, palette.muted, BODY, false, layout.saveNote.width);
     const tooltip = `Collect (Enter): rewards already saved. ${data.gold.toLocaleString('en-US')} gold, ${data.xp.toLocaleString('en-US')} XP per hero, ${data.chests} chests, ${data.clears.toLocaleString('en-US')} clears.`;
-    this.button(ctx, 'welcome-collect', 'Collect', { ...layout.collect, x: x + layout.collect.x }, () => this.collect(), { icon: 'gold', primary: true, bold: true, disabled: closing, tooltip });
+    this.button(ctx, 'welcome-collect', 'Collect', { ...layout.collect, x: ox + layout.collect.x, y: oy + layout.collect.y }, () => this.collect(), { primary: true, bold: true, disabled: closing, tooltip });
     void state;
   }
   private syncControls(): void {
