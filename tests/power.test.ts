@@ -1,0 +1,35 @@
+import { expect, it } from 'vitest';
+import { blankEquipment, heroStats } from '../src/core/economy';
+import { createState } from '../src/core/game';
+import { displayPower, powerParts, statSources } from '../src/core/power';
+
+it('scores rounded final stats and Tome potency without changing state or consuming RNG', () => {
+  const state = createState(31), hero = state.roster.find(h => h.id === 'mw1')!;
+  const before = structuredClone(state);
+  expect(powerParts(hero, heroStats(state, hero))).toEqual({
+    offense: 380, bulk: 280, potency: 1, skillMult: 1, roleWeight: 1, total: 660,
+  });
+  expect(displayPower(state, hero)).toBe(660);
+  expect(displayPower(state, { ...hero, skillRank: 4 })).toBe(792);
+  expect(displayPower(state, { ...hero, equipment: blankEquipment() })).toBe(500);
+  expect(displayPower(state, { ...hero, id: 'priest', equipment: blankEquipment() })).toBe(457);
+  expect(state).toEqual(before);
+});
+
+it('increases with gear, gear upgrades, level, stars, Anoint and each skill rank', () => {
+  const state = createState(4), hero = state.roster.find(h => h.id === 'mw1')!;
+  const score = () => displayPower(state, hero);
+  const scores = [displayPower(state, { ...hero, equipment: blankEquipment() }), score()];
+  state.inventory.find(i => i.id === hero.equipment.weapon)!.level++;
+  scores.push(score());
+  for (const field of ['level', 'stars', 'anointRank'] as const) {
+    hero[field] = (hero[field] ?? 0) + 1;
+    scores.push(score());
+  }
+  for (let rank = 1; rank <= 4; rank++) { hero.skillRank = rank; scores.push(score()); }
+  expect(scores.slice(1).every((value, i) => value > scores[i]!)).toBe(true);
+  const rows = statSources(state, hero);
+  const stats = heroStats(state, hero);
+  for (const [key, final] of [['hp', stats.maxHp], ['atk', stats.atk], ['def', stats.def], ['ticks', stats.attackTicks]] as const)
+    expect(rows.reduce((sum, row) => sum + row[key], 0)).toBe(final);
+});

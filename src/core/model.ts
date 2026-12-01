@@ -107,6 +107,8 @@ const rankSkillSchema = z.object({ type: z.literal('rankSkill'), heroId: z.strin
 export type RankSkill = z.infer<typeof rankSkillSchema>;
 export const ticketTypeSchema = z.enum(['normal', 'elite']);
 export type TicketType = z.infer<typeof ticketTypeSchema>;
+export const heroSortSchema = z.enum(['formation', 'rarity', 'level']);
+export type HeroSort = z.infer<typeof heroSortSchema>;
 export const actionSchema = z.discriminatedUnion('type', [
   heroRiteSchema, rankSkillSchema,
   z.object({ type: z.literal('claimQuest'), id: z.string(), day: natural }).strict(),
@@ -179,8 +181,9 @@ const eventSchema = z.object({ seq: positive, tick: natural, combatTick: natural
 export type GameEvent = z.infer<typeof eventSchema>;
 export const stateSchema = z.object({
   // Saves from earlier balance passes load under the current config (same rule as balance-v1.2).
-  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0'), z.literal('1.8.0'), z.literal('1.9.0')]).transform(() => CONFIG.version), tick: natural,
+  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0'), z.literal('1.8.0'), z.literal('1.9.0'), z.literal('1.10.0')]).transform(() => CONFIG.version), tick: natural,
   combatRules: z.literal('party-v2'),
+  heroSort: heroSortSchema.default('formation'),
   partyPreset: z.enum(['balanced', 'fastFarm', 'bossSustain']).optional(),
   rng: natural.max(0xffffffff), seed: natural.max(0xffffffff),
   shards: natural.default(0),

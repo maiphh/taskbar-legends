@@ -10,13 +10,14 @@ import { goldChange } from '../core/events';
 import { input } from '../core/game';
 import { offlineProjection } from '../core/save';
 import type { OfflineProjection } from '../core/save';
-import { actionSchema, ticketTypeSchema, cloneState, itemIdSchema, parseState } from '../core/model';
+import { actionSchema, heroSortSchema, ticketTypeSchema, cloneState, itemIdSchema, parseState } from '../core/model';
 import type { GameState } from '../core/model';
 
 const requestSchema = z.object({ clientId: z.string().min(1).max(80), requestId: z.string().min(1).max(120), expectedRevision: z.number().int().nonnegative(), action: z.unknown() }).strict();
 // Explicit player commands share the management revision/replay boundary.
 const managementActionSchema = z.union([
   actionSchema,
+  z.object({ type: z.literal('sortHeroes'), sort: heroSortSchema }).strict(),
   z.object({ type: z.literal('pullMany'), count: z.union([z.literal(1), z.literal(10)]), ticket: ticketTypeSchema.optional() }).strict(),
   z.object({ type: z.literal('unequip'), heroId: z.string(), gearId: itemIdSchema }).strict(),
   z.object({ type: z.literal('salvage'), gearId: itemIdSchema }).strict(),
@@ -29,6 +30,7 @@ export interface ManagementSnapshot {
   offline: OfflineProjection;
   halls: GameState['halls']; materials: GameState['materials'];
   highestCleared: number; roster: GameState['roster']; partyIds: string[]; deployedPartyIds: string[]; partyPreset?: GameState['partyPreset']; inventory: GameState['inventory']; pendingChoice?: GameState['pendingChoice'];
+  heroSort: GameState['heroSort'];
   heroStats: Record<string, ReturnType<typeof heroStats>>; stats: GameState['stats']; balance: string; pityLegendary?: number; pityNewHero?: number; gearFortune?: number;
   eliteTickets: number;
   quests: { step: number; day: number; rows: ReturnType<typeof questRows> };
@@ -63,7 +65,7 @@ export class ManagementAuthority {
     const recentPulls = this.state.events.filter(event => event.data.type === 'pull').slice(-10).map(event => event.data.type === 'pull' ? ({ seq: event.seq, heroId: event.data.heroId,
       rarity: event.data.rarity, duplicate: event.data.duplicate, reward: event.data.reward, pity: event.data.pity }) : null).filter((value): value is NonNullable<typeof value> => value !== null);
     return structuredClone({ quests, eliteTickets: this.state.eliteTickets, shards: this.state.shards, altar: this.shelf(), revision: this.revision, paused: this.paused, tick, gold, tickets, pity, lockMax: activeSalvageRules().lockMax, combatRules, halls: this.state.halls, materials: this.state.materials, offline: offlineProjection(this.state), ...(partyPreset ? { partyPreset } : {}), progress, phase, highestCleared, roster, partyIds, deployedPartyIds: this.state.party.map(hero => hero.sourceId), inventory,
-      heroStats: derivedStats, recruit, recentPulls, ...(pendingChoice ? { pendingChoice } : {}), stats, balance, ...(pityLegendary === undefined ? {} : { pityLegendary }), ...(pityNewHero === undefined ? {} : { pityNewHero }), ...(gearSinceLegendary === undefined ? {} : { gearFortune: gearSinceLegendary }) });
+      heroSort: this.state.heroSort, heroStats: derivedStats, recruit, recentPulls, ...(pendingChoice ? { pendingChoice } : {}), stats, balance, ...(pityLegendary === undefined ? {} : { pityLegendary }), ...(pityNewHero === undefined ? {} : { pityNewHero }), ...(gearSinceLegendary === undefined ? {} : { gearFortune: gearSinceLegendary }) });
   }
   compareGear(heroId: string, gearId: string): HeroGearComparison | null {
     const currentHero = this.state.roster.find(hero => hero.id === heroId), currentGear = this.state.inventory.find(item => item.id === gearId);
@@ -93,7 +95,9 @@ export class ManagementAuthority {
       if (reason) reply = this.reply(false, raw.requestId, reason);
       else {
         const draft = cloneState(this.state), before = JSON.stringify(draft);
-        if (action.type === 'unequip') {
+        if (action.type === 'sortHeroes') {
+          draft.heroSort = action.sort;
+        } else if (action.type === 'unequip') {
           const hero = draft.roster.find(value => value.id === action.heroId)!;
           const item = draft.inventory.find(value => value.id === action.gearId)!;
           hero.equipment[item.slot] = null;
