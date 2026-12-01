@@ -6,6 +6,7 @@ import { encounterKillReward } from './rewards';
 import {
   applyStatusDetailed,
   cleanseOne,
+  onDirectHit,
   statusDef,
   statusMagnitude,
   turnEndStatuses,
@@ -119,19 +120,40 @@ export function cleanseUnit(state: GameState, source: Unit, target: Unit, abilit
   if (!config) return null;
   const rule = config.cleanse[abilityId];
   if (!rule) return null;
-  const { statuses, removed } = cleanseOne(list(target), target.id, rule.order);
-  target.statuses = statuses;
-  if (removed) emitStatus(state, 'expire', removed.id, target.id, source.id, 0, removed.stacks, now);
-  return removed;
+  let firstRemoved: RunningStatus | null = null;
+  for (let i = 0; i < rule.count; i += 1) {
+    const { statuses, removed } = cleanseOne(list(target), target.id, rule.order);
+    target.statuses = statuses;
+    if (!removed) break;
+    firstRemoved ??= removed;
+    emitStatus(state, 'expire', removed.id, target.id, source.id, 0, removed.stacks, now);
+  }
+  return firstRemoved;
+}
+
+/** Clear statuses that break on direct hit (e.g. sleep) and emit expiry events. */
+export function breakStatusesOnHit(state: GameState, target: Unit, now: number): void {
+  if (!statusSystemOn() || target.hp <= 0) return;
+  const before = list(target);
+  if (!before.length) return;
+  const after = onDirectHit(before, target.id);
+  if (after.length === before.length) return;
+  const kept = new Set(after);
+  for (const status of before) {
+    if (kept.has(status) || status.targetId !== target.id) continue;
+    emitStatus(state, 'expire', status.id, target.id, status.sourceId, 0, status.stacks, now);
+  }
+  target.statuses = after;
 }
 
 function applyDotThroughShield(state: GameState, sourceId: string, unit: Unit, amount: number, now: number): void {
   if (amount <= 0 || unit.hp <= 0) return;
   const absorbed = unit.shieldUntilTick > now ? Math.min(unit.shield, amount) : 0;
   if (absorbed > 0) {
+    const providerId = unit.shieldProviderId;
     unit.shield -= absorbed;
     if (!unit.shield) delete unit.shieldProviderId;
-    emit(state, { type: 'shieldAbsorb', attackerId: sourceId, targetId: unit.id, ...(unit.shieldProviderId ? { providerId: unit.shieldProviderId } : {}), amount: absorbed }, now);
+    emit(state, { type: 'shieldAbsorb', attackerId: sourceId, targetId: unit.id, ...(providerId ? { providerId } : {}), amount: absorbed }, now);
   }
   const hpDamage = Math.min(unit.hp, amount - absorbed);
   if (hpDamage > 0) {
@@ -185,11 +207,11 @@ export function beginStatusTurn(state: GameState, unit: Unit, now: number): bool
   }
 
   if (!started.mayAct) {
-    // Only control (stun) skips the action. Emit skip, then tick remaining statuses.
-    if (started.stunEnded) {
-      emitStatus(state, 'expire', 'stun', unit.id, unit.id, 0, 1, now);
+    // Control statuses (stun, sleep, petrification) skip the action, emit expire/skip, then tick remaining statuses.
+    for (const ended of started.endedControls) {
+      emitStatus(state, 'expire', ended.id, unit.id, ended.sourceId, 0, ended.stacks, now);
     }
-    emitStatus(state, 'skip', 'stun', unit.id, unit.id, 0, 1, now);
+    emitStatus(state, 'skip', started.controlId ?? 'stun', unit.id, unit.id, 0, 1, now);
     endStatusTurn(state, unit, now);
     return false;
   }

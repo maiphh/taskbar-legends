@@ -50,12 +50,12 @@ describe('pure deterministic core', () => {
     expect(hits.some(event => event.data.type === 'hit' && event.data.side === 'hero')).toBe(true);
     expect(hits.some(event => event.data.type === 'hit' && event.data.side === 'enemy')).toBe(true);
   });
-  it('combat consumes no random numbers, and drops do', () => {
-    const a = fixtureState(1), b = fixtureState(999);
+  it('combat is deterministic per seed, consumes crit rolls, and drops use RNG', () => {
+    const a = fixtureState(1), b = fixtureState(1);
     step(a, 150); step(b, 150);
-    expect(a.party).toEqual(b.party); expect(a.enemies).toEqual(b.enemies);
-    expect(a.rng).toBe(1); expect(b.rng).toBe(999);
-    chest(a, 1); expect(a.rng).not.toBe(1);
+    expect(a.party).toEqual(b.party); expect(a.enemies).toEqual(b.enemies); expect(a.rng).toBe(b.rng);
+    expect(a.rng).not.toBe(1); // Critable hits consume one roll each in the documented order.
+    const rng = a.rng; chest(a, 1); expect(a.rng).not.toBe(rng);
   });
   it('a current party unit commits damage against a reachable target', () => {
     const state = fixtureState(1);

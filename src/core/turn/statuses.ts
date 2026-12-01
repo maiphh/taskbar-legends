@@ -254,6 +254,8 @@ export function turnStartPhases<T extends { id: string; hp: number; maxHp: numbe
   events: Array<{ type: 'hot' | 'dot'; targetId: string; amount: number; sourceId: string }>;
   mayAct: boolean;
   stunEnded: boolean;
+  controlId: string | null;
+  endedControls: Array<{ id: string; sourceId: string; stacks: number }>;
   steadfastGranted: boolean;
   projectedHp: number;
 } {
@@ -283,21 +285,25 @@ export function turnStartPhases<T extends { id: string; hp: number; maxHp: numbe
     }
   }
 
-  const stunned = mine.some(status => isControl(status));
-  if (!stunned) {
+  const control = mine.find(status => isControl(status));
+  if (!control) {
     // mayAct is about control, not projected DoT. Shields (and real HP after applyDotThroughShield)
-    // decide whether the unit dies; only stun skips the action.
+    // decide whether the unit dies; only control skips the action.
     return {
       unit: { ...unit, statuses: unit.statuses }, events,
-      mayAct: true, stunEnded: false, steadfastGranted: false, projectedHp,
+      mayAct: true, stunEnded: false, controlId: null, endedControls: [], steadfastGranted: false, projectedHp,
     };
   }
 
   let stunEnded = false;
+  const endedControls: Array<{ id: string; sourceId: string; stacks: number }> = [];
   const next = unit.statuses.map(status => {
     if (status.targetId !== unit.id || !isControl(status)) return status;
     const turnsLeft = status.turnsLeft - 1;
-    if (turnsLeft <= 0 && status.id === 'stun') stunEnded = true;
+    if (turnsLeft <= 0) {
+      if (status.id === 'stun') stunEnded = true;
+      endedControls.push({ id: status.id, sourceId: status.sourceId, stacks: status.stacks });
+    }
     return { ...status, turnsLeft };
   }).filter(status => status.targetId !== unit.id || status.turnsLeft > 0);
 
@@ -313,7 +319,7 @@ export function turnStartPhases<T extends { id: string; hp: number; maxHp: numbe
 
   return {
     unit: { ...unit, statuses }, events,
-    mayAct: false, stunEnded, steadfastGranted, projectedHp,
+    mayAct: false, stunEnded, controlId: control.id, endedControls, steadfastGranted, projectedHp,
   };
 }
 

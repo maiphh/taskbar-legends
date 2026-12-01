@@ -72,7 +72,7 @@ export function upgradeDelta(state: GameState, gearId: ItemId, level: number): S
   if (!item || !owner) return { heroId: null, atk: 0, maxHp: 0, def: 0, dpsPct: 0, label: levelOnly[0]?.text ?? '', segments: levelOnly };
   const at = (lv: number) => heroStats({ ...state, inventory: state.inventory.map(gear => gear.id === gearId ? { ...gear, level: lv } : gear) }, owner);
   const before = at(level - 1), after = at(level);
-  const dps = (stats: typeof after) => stats.atk / stats.attackTicks;
+  const dps = (stats: typeof after) => stats.atk * (1 + stats.critChance * (stats.critDamage - 1)) / stats.attackTicks;
   const delta = { atk: after.atk - before.atk, maxHp: after.maxHp - before.maxHp, def: after.def - before.def,
     dpsPct: Math.round((dps(after) / dps(before) - 1) * 1000) / 10 };
   const parts: PopupSegment[] = [delta.atk && `+${delta.atk} ATK`, delta.maxHp && `+${delta.maxHp} HP`, delta.def && `+${delta.def} DEF`]

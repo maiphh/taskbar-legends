@@ -1,5 +1,5 @@
 {
-  "version": "1.12.0",
+  "version": "1.13.0",
   "power": {
     "refIntervalTicks": 12, "atkWeight": 10, "hpWeight": 1, "defWeight": 4, "skillWeight": 0.5,
     "roleWeight": { "tank": 1, "warrior": 1, "ranger": 1, "mage": 1, "support": 1.65 }
@@ -367,7 +367,37 @@
     "fullHealBetweenStages": true,
     "nonBossFarmTimeScale": 3,
     "nonBossFarmMinCycleSec": 21,
-    "bossRepeatMinCycle": true
+    "bossRepeatMinCycle": true,
+    "crit": {
+      "baseChance": 0.05,
+      "baseDamage": 1.5,
+      "chanceCap": 0.8,
+      "damageCap": 3.0,
+      "roleChance": {
+        "tank": 0,
+        "warrior": 0.01,
+        "ranger": 0.02,
+        "mage": 0.01,
+        "support": 0
+      },
+      "enemyBaseChance": 0,
+      "enemyBaseDamage": 1.5,
+      "bossChance": 0,
+      "bossDamage": 1.5,
+      "popup": {
+        "color": "#ffc14a",
+        "enemyColor": "#ff785a",
+        "fontPx": 15,
+        "bold": true,
+        "suffix": "!",
+        "holdMultiplier": 1.5,
+        "riseMultiplier": 1.25,
+        "scalePunchStart": 1.15,
+        "scalePunchMs": 140,
+        "shakePx": 2,
+        "shakeMs": 200
+      }
+    }
   },
   "enemies": {
     "scalingPerStage": 1.06,
@@ -1181,6 +1211,14 @@
           "speedPct": [
             0.04,
             0.08
+          ],
+          "critChance": [
+            0.02,
+            0.05
+          ],
+          "critDamage": [
+            0.1,
+            0.25
           ]
         }
       }

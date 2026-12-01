@@ -6,6 +6,8 @@ import { PixelUI, roundHalfEven } from './pixel-ui';
 import { BODY, loadFonts } from './font';
 import { popupFrame } from './motion';
 import { itemId } from './core/model';
+import { groupCombatLabels } from './core/damage-labels';
+import { CRIT_HOLD_MULTIPLIER, layoutCombatPopups } from './core/damage-popups';
 import type { GameEvent, GameState, Unit } from './core/model';
 import { bossHpBar, upgradePopups } from './core/selectors';
 import { ellipsize } from './text-fit';
@@ -295,7 +297,8 @@ export class Renderer {
       const unit = state.party.find(u => u.id === targetId) ?? state.enemies.find(u => u.id === targetId);
       if (unit) {
         const bossHit = data.type === 'hit' && (unit.boss || state.enemies.some(u => u.boss && u.id === data.attackerId));
-        this.bursts.add(data.type, this.position(unit, state), baselineY - (data.type === 'death' ? 8 : 24),
+        const kind = data.type === 'hit' && data.crit ? 'crit' : data.type;
+        this.bursts.add(kind, this.position(unit, state), baselineY - (data.type === 'death' ? 8 : 24),
           event.tick, unit.side === 'hero' ? -1 : 1, Boolean(bossHit));
       }
     });
@@ -312,7 +315,7 @@ export class Renderer {
     ctx.fillStyle = palette.edge; ctx.fillRect(0, coreY, this.width, 1);
     const field = this.field();
     ctx.save(); ctx.beginPath(); ctx.rect(field.x, 0, field.width, height); ctx.clip();
-    ctx.translate(this.bursts.shake(state.tick), 0);
+    ctx.translate(still ? 0 : this.bursts.shake(state.tick), 0);
     this.ui.drawCorridor(ctx, this.width, baselineY - 4, this.marchOffset, still ? 0 : state.tick);
     const bossBar = bossHpBar(state);
     const arena = { top: coreY - 32, bottom: height - (bossBar ? 18 : 0) };
@@ -472,35 +475,67 @@ export class Renderer {
     }
     this.bursts.draw(ctx, state.tick);
     const lifetime = ticksForSeconds(CONFIG.runtime.damageLabelSeconds), bucket = ticksForSeconds(CONFIG.runtime.damageCoalesceSeconds);
-    const labelClock = this.lanePresentationTime(state);
+    const critPopup = CONFIG.combat.crit.popup, critLifetime = lifetime * CRIT_HOLD_MULTIPLIER;
+    // While paused (shot stepping, inspect), labels follow combat time so they don't vanish.
+    const labelClock = this.framePaused ? presentationCombatTime(state) : this.lanePresentationTime(state);
     const statusDisplay = statusEffectsConfig()?.display;
-    const groups = new Map<string, { targetId: string; tick: number; amount: number; heal: boolean; dot: boolean }>();
+    const liveLabels = [];
     for (const event of state.events) {
       const data = event.data;
+      if (data.type !== 'hit' && data.type !== 'heal') continue;
       const ageTicks = event.combatEncounter === state.encounter ? labelClock - (event.combatTick ?? event.tick) : null;
-      if (ageTicks === null || ageTicks > lifetime || (data.type !== 'hit' && data.type !== 'heal')) continue;
+      const isCrit = data.type === 'hit' && Boolean(data.crit);
+      if (ageTicks === null || ageTicks > (isCrit ? critLifetime : lifetime)) continue;
       const eventTick = labelClock - ageTicks;
-      const isDot = data.type === 'hit' && Boolean(data.dot);
-      const key = data.type === 'hit'
-        ? (isDot ? `${data.targetId}:dot:${Math.floor(eventTick / bucket)}` : `${data.targetId}:hit:${Math.floor(eventTick / bucket)}`)
-        : `${data.targetId}:heal:${Math.floor(eventTick / bucket)}`;
-      const old = groups.get(key);
-      const amount = data.type === 'hit' ? data.damage : data.amount;
-      if (old) old.amount += amount; else groups.set(key, { targetId: data.targetId, tick: eventTick, amount, heal: data.type === 'heal', dot: isDot });
+      liveLabels.push({
+        targetId: data.targetId, tick: eventTick, amount: data.type === 'hit' ? data.damage : data.amount,
+        heal: data.type === 'heal', dot: data.type === 'hit' && Boolean(data.dot), crit: isCrit,
+        ...(data.type === 'hit' ? { side: data.side } : {}),
+      });
     }
-    const counts = new Map<string, number>();
-    for (const group of [...groups.values()].sort((a, b) => b.tick - a.tick)) {
-      const count = counts.get(group.targetId) ?? 0; if (count >= CONFIG.runtime.damageLabelMaxPerTarget) continue;
-      counts.set(group.targetId, count + 1);
-      const unit = units.find(unit => unit.id === group.targetId); if (!unit) continue;
-      const age = labelClock - group.tick, x = this.position(unit, state) - 10 + count * 6;
-      const y = Math.max(arena.top + 1, baselineY - 64 - Math.round(CONFIG.runtime.damageRisePx * age / lifetime) - count * 10);
-      const label = `${group.heal ? '+' : '-'}${group.amount}`;
-      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) this.ui.text(ctx, label, x + (dx ?? 0), y + (dy ?? 0), palette.ink, BODY, true);
-      const color = group.heal
-        ? (statusDisplay?.hotNumber ?? palette.green)
-        : group.dot ? (statusDisplay?.dotNumber ?? '#de7c80') : palette.gold;
-      this.ui.text(ctx, label, x, y, color, BODY, true);
+    const groups = groupCombatLabels(liveLabels, bucket);
+    const anchors = new Map<string, { x: number; headTop: number }>();
+    for (const unit of units) {
+      const body = this.unitBody(state, unit, baselineY, view);
+      const fallbackH = unit.boss ? view.bossHeight : unit.side === 'hero' ? view.heroHeight : view.enemyHeight;
+      const spriteTop = body.baseline - Math.max(body.above, fallbackH);
+      const barTop = unit.boss ? spriteTop : unitHpBaseY;
+      anchors.set(unit.id, { x: body.x, headTop: Math.min(spriteTop, barTop) });
+    }
+    const popups = layoutCombatPopups({
+      groups, clock: labelClock, normalLifetime: lifetime,
+      measure: (label, size, bold) => this.ui.measureText(label, size, bold),
+      anchors, field: { x: field.x, width: field.width, minY: Math.max(arena.top + 1, 36), maxY: coreY - 2 },
+      bodyPx: BODY, critFontPx: critPopup.fontPx, critSuffix: critPopup.suffix,
+      risePx: CONFIG.runtime.damageRisePx, tickMs: TICK_MS, reducedMotion: still,
+    });
+    // Normals first so a crit is never painted underneath a later normal.
+    for (const popup of [...popups].sort((a, b) => Number(a.crit) - Number(b.crit))) {
+      if (popup.alpha <= 0) continue;
+      const baseColor = popup.crit
+        ? (popup.side === 'hero' ? critPopup.enemyColor : critPopup.color)
+        : popup.heal ? (statusDisplay?.hotNumber ?? palette.green)
+          : popup.dot ? (statusDisplay?.dotNumber ?? '#de7c80') : palette.gold;
+      const color = popup.flash > 0
+        ? mixHex(baseColor, '#fff7e6', popup.flash)
+        : baseColor;
+      const { x, y, width, size, scale, label, outline, shadow } = popup;
+      const bold = true;
+      ctx.save();
+      ctx.globalAlpha = popup.alpha;
+      if (scale !== 1) {
+        const footX = x + width / 2, footY = y + size;
+        ctx.translate(footX, footY); ctx.scale(scale, scale); ctx.translate(-footX, -footY);
+      }
+      if (shadow) this.ui.text(ctx, label, x + shadow, y + shadow, palette.ink, size, bold);
+      const ring: [number, number][] = [];
+      for (let d = outline; d >= 1; d -= 1) {
+        ring.push([-d, 0], [d, 0], [0, -d], [0, d]);
+        if (d >= 2) ring.push([-d, -1], [d, 1], [-1, -d], [1, d]);
+      }
+      for (const [dx, dy] of ring) this.ui.text(ctx, label, x + dx, y + dy, popup.flash > 0.55 ? '#fff7e6' : palette.ink, size, bold);
+      this.ui.text(ctx, label, x, y, color, size, bold);
+      ctx.restore();
     }
     // STUN / RESIST floating labels from presentation status events.
     for (const event of state.events) {
@@ -511,7 +546,9 @@ export class Renderer {
       const maxAge = data.kind === 'skip' ? ticksForSeconds(0.6) : ticksForSeconds(0.5);
       if (ageTicks > maxAge) continue;
       const unit = units.find(unit => unit.id === data.targetId); if (!unit || unit.hp <= 0) continue;
-      const text = data.kind === 'skip' ? 'STUN' : 'RESIST';
+      const text = data.kind === 'skip'
+        ? (data.statusId === 'sleep' ? 'SLEEP' : data.statusId === 'petrification' ? 'PETRIFIED' : 'STUN')
+        : 'RESIST';
       const color = data.kind === 'skip' ? STATUS_GOLD : STATUS_MUTED;
       const x = this.position(unit, state);
       const y = Math.max(8, baselineY - 56);
@@ -640,22 +677,24 @@ export class Renderer {
   }
 
 
+  private unitBody(state: GameState, unit: Unit, baselineY: number, view: typeof CONFIG.view): { x: number; baseline: number; above: number; below: number } {
+    const depth = unit.side === 'hero' ? unit.slot * 4 : 0;
+    const baseline = baselineY - depth;
+    const enemyDef = unit.side === 'enemy' ? getPartyEnemyDefinition(unit.sourceId) : undefined;
+    const key = unit.side === 'hero'
+      ? Object.entries(view.heroAssets).find(([id]) => id === unit.sourceId)?.[1]
+      : (enemyDef?.heroSprite ?? (enemyDef ? view.enemyAssets[enemyDef.visualKind] : undefined));
+    const bossScale = unit.boss && enemyDef?.scale ? Math.max(1, Math.round(enemyDef.scale)) : 1;
+    const anim = this.animation(state, unit, key);
+    const extents = key ? this.atlases.visibleExtents(key, anim.name, anim.ageMs, bossScale) : null;
+    if (extents) return { x: this.position(unit, state), baseline, above: extents.above, below: extents.below };
+    const height = unit.boss ? view.bossHeight * (isBossEnemyId(unit.sourceId) ? bossScale : 1) : unit.side === 'hero' ? view.heroHeight : view.enemyHeight;
+    return { x: this.position(unit, state), baseline, above: height, below: 0 };
+  }
+
   private drawCombatVfx(ctx: CanvasRenderingContext2D, state: GameState, baselineY: number, view: typeof CONFIG.view, minY?: number): void {
     const nowTick = this.lanePresentationTime(state);
-    this.combatVfx.draw(ctx, state, nowTick, unit => {
-      const depth = unit.side === 'hero' ? unit.slot * 4 : 0;
-      const baseline = baselineY - depth;
-      const enemyDef = unit.side === 'enemy' ? getPartyEnemyDefinition(unit.sourceId) : undefined;
-      const key = unit.side === 'hero'
-        ? Object.entries(view.heroAssets).find(([id]) => id === unit.sourceId)?.[1]
-        : (enemyDef?.heroSprite ?? (enemyDef ? view.enemyAssets[enemyDef.visualKind] : undefined));
-      const bossScale = unit.boss && enemyDef?.scale ? Math.max(1, Math.round(enemyDef.scale)) : 1;
-      const anim = this.animation(state, unit, key);
-      const extents = key ? this.atlases.visibleExtents(key, anim.name, anim.ageMs, bossScale) : null;
-      if (extents) return { x: this.position(unit, state), baseline, above: extents.above, below: extents.below };
-      const height = unit.boss ? view.bossHeight * (isBossEnemyId(unit.sourceId) ? bossScale : 1) : unit.side === 'hero' ? view.heroHeight : view.enemyHeight;
-      return { x: this.position(unit, state), baseline, above: height, below: 0 };
-    }, minY);
+    this.combatVfx.draw(ctx, state, nowTick, unit => this.unitBody(state, unit, baselineY, view), minY);
   }
 
   private drawLegendaryEffect(ctx: CanvasRenderingContext2D, state: GameState, field: { x: number; width: number }, coreY: number): void {
@@ -800,4 +839,14 @@ export class Renderer {
       ctx.restore();
     }
   }
+}
+
+function mixHex(from: string, to: string, t: number): string {
+  const parse = (value: string): [number, number, number] => {
+    const hex = value.replace('#', '');
+    return [Number.parseInt(hex.slice(0, 2), 16), Number.parseInt(hex.slice(2, 4), 16), Number.parseInt(hex.slice(4, 6), 16)];
+  };
+  const a = parse(from), b = parse(to), w = Math.max(0, Math.min(1, t));
+  const ch = (i: number) => Math.round(a[i]! + (b[i]! - a[i]!) * w).toString(16).padStart(2, '0');
+  return `#${ch(0)}${ch(1)}${ch(2)}`;
 }

@@ -222,7 +222,7 @@ Reproduce: `npm run sim -- --policy reference --days 7 --seed N`; use `--days 8`
 
 ## 11. Feedback needs (for Game Graphic Designer)
 In an 80 px strip, every effect stays inside the lane and reads at a glance:
-- Hits: a 2-frame white flash on the target, plus floating damage numbers (crits don't exist, so use one style; heals in green).
+- Hits: a 2-frame white flash on the target, plus floating damage numbers. Crits use a larger bold amber number with a "!"; heals are green. See docs/crit.md.
 - Skills: a short role-coloured flash on the caster, plus Guard shield outline, Cleave arc, Volley 3 arrows, Fireball burst ring of 50 px, and Prayer green sparkle on all heroes.
 - Boss: an entry banner, a 1 px screen shake on Slam, and a red tint on enrage.
 - Rewards: gold and XP tick up in the status area; chest and ticket drops pop with a small sound. Clear and loss each get a one-word toast.
