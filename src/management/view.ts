@@ -1423,7 +1423,7 @@ export class ManagementView {
     return `<div class="stat-heading"><h3>Final stats</h3><span>${number(CONFIG.sim.ticksPerSecond / stats.attackTicks)} attacks/s</span></div>
       <table class="hero-stats"><thead><tr><th>Stat</th>${sources.map(s => `<th>${s.source}</th>`).join('')}<th>Tome</th><th>Final</th></tr></thead>
       <tbody>${rows}<tr><th scope="row">Skill potency</th><td>100%</td><td>—</td><td>—</td><td>—</td><td>—</td><td>${parts.potency > 1 ? '+' + pct(parts.potency - 1) : '—'}</td><td>${pct(parts.potency)}</td></tr></tbody></table>
-      <dl class="power-parts">${[['Offense',number(parts.offense)],['Bulk',number(parts.bulk)],['Role','×'+number(parts.roleWeight)],['Skill','×'+number(parts.skillMult)],['Power',fmt(parts.total)]].map(([label,value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+      <dl class="power-parts">${[['Offense',fmt(Math.round(parts.offense))],['Bulk',fmt(Math.round(parts.bulk))],['Role','×'+number(parts.roleWeight)],['Skill','×'+number(parts.skillMult)],['Power',fmt(parts.total)]].map(([label,value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
   }
 
   private rosterCard({ hero, rarity, power, name }: HeroEntry, party: string[]): string {
@@ -1695,6 +1695,8 @@ export class ManagementView {
     const target = actionTarget || this.nav.querySelector<HTMLElement>(`[data-tab="${tab}"]`);
     if (!target) { box.hidden = true; return; }
     target.classList.add('guide-target');
+    // On Heroes the arrow leads to another tab. Keep the dossier and its confirmation controls usable.
+    if (this.tab === 'heroes') { box.hidden = true; return; }
     box.hidden = false;
     const content = `<b>Walkthrough · ${state.quests.step + 1} / ${guideSteps.length}</b><p>${hint}</p><div>
       ${button('skip-step', 'Skip step', 'data-skip="step"')}${button('skip-guide', 'Skip tutorial', 'data-skip="all"')}</div>`;
