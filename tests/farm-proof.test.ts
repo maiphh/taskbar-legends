@@ -28,7 +28,7 @@ function until(state: GameState, condition: () => boolean, maxTicks = 20_000): v
 describe('formation-earned offline farm proofs', () => {
   it('records the actual starting party on a successful real push clear, not the changed selected team', () => {
     const state = progressedParty(41), started = structuredClone(state.encounterFarmContext);
-    expect(started?.heroes).toEqual(state.party.map(unit => ({ id: unit.sourceId, maxHp: unit.maxHp, atk: unit.atk, def: unit.def, attackTicks: unit.attackTicks })));
+    expect(started?.heroes).toEqual(state.party.map(unit => ({ id: unit.sourceId, maxHp: unit.maxHp, atk: unit.atk, def: unit.def, attackTicks: unit.attackTicks, critChance: unit.critChance, critDamage: unit.critDamage })));
     const pendingRoundtrip = load(snapshot(state)); expect(pendingRoundtrip.encounterFarmContext).toEqual(started);
 
     input(state, { type: 'party', heroIds: ['mw2', 'mw1', 'priest'] });
