@@ -837,7 +837,7 @@ body.compact-shell #compact-menu-button { width:calc(48px * var(--z)); height:ca
 .px-menu[data-layout="v2"] .management-header { background:#191c28; border-bottom:3px double #65606a; }
 .px-menu[data-layout="v2"] h1 { left:20px; display:flex; gap:12px; align-items:center; top:11px; color:#f4d59c; }
 .px-menu[data-layout="v2"] h1::before, .px-menu[data-layout="v2"] .nav-icon {
-  content:""; display:block; width:32px; height:32px; background:url("/ui/dungeon/insignia.png") var(--icon-x,0px) 0 / 256px 32px no-repeat;
+  content:""; display:block; width:32px; height:32px; background:url("/ui/dungeon/insignia.png") var(--icon-x,0px) 0 / 288px 32px no-repeat;
 }
 .px-menu[data-layout="v2"] nav { background:#181b26; }
 .px-menu[data-layout="v2"] nav .px-nav { gap:3px; }
@@ -1143,7 +1143,7 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 .altar-preview .star-price, .altar-offer .star-price { margin:0; }
 .altar-offers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
 .altar-shelf-head { margin:0 0 12px; color:#cfbda5; }
-.altar-tome { width:16px; height:16px; background:url('/assets/icons/16x16-mixed-rpg-icons/books.png') top left; }
+.altar-tome { width:16px; height:16px; background:url('/ui/icon-tome.png') center / 16px 16px; }
 .altar-scene i { transform:scale(4); }
 [data-preset="960"] .altar-list { max-height:224px; }
 [data-preset="960"] .altar-scene { height:98px; }

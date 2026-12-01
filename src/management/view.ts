@@ -403,7 +403,7 @@ export class ManagementView {
   private renderHeader(): void {
     const state = this.snapshotValue; if (!state) return;
     const wallet = this.root.querySelector<HTMLElement>('[data-wallet]'), run = this.header.querySelector<HTMLElement>('[data-run]');
-    if (wallet) wallet.innerHTML = `<span class="camp-wallet" aria-label="${state.gold} gold">${icon('gold')}${shortGold(state.gold)}</span><span class="camp-wallet" aria-label="${state.tickets} Normal tickets"><i class="ticket-icon"></i>${state.tickets} Normal</span><span class="camp-wallet" aria-label="${state.eliteTickets} Elite tickets"><i class="ticket-icon elite-ticket"></i>${state.eliteTickets} Elite</span><span class="camp-wallet altar-wallet" aria-label="${state.shards} shards"><i aria-hidden="true">◆</i>${fmt(state.shards)} shards</span>`;
+    if (wallet) wallet.innerHTML = `<span class="camp-wallet" aria-label="${state.gold} gold">${icon('gold')}${shortGold(state.gold)}</span><span class="camp-wallet" aria-label="${state.tickets} Normal tickets"><i class="ticket-icon"></i>${state.tickets} Normal</span><span class="camp-wallet" aria-label="${state.eliteTickets} Elite tickets"><i class="ticket-icon elite-ticket"></i>${state.eliteTickets} Elite</span><span class="camp-wallet altar-wallet" aria-label="${state.shards} shards">${icon('shard')}${fmt(state.shards)} shards</span>`;
     if (run) { run.textContent = state.paused ? 'BATTLE PAUSED' : 'BATTLE CONTINUES'; run.dataset.paused = String(state.paused); }
     const campaign = campaignPresentation(state.progress, state.paused), label = this.root.querySelector<HTMLElement>('[data-campaign]'), actionHost = this.root.querySelector<HTMLElement>('[data-campaign-action]');
     if (label) { label.textContent = campaign.management; label.dataset.tone = campaign.tone; label.title = campaign.management; }
@@ -427,7 +427,7 @@ export class ManagementView {
       ...(Math.max(state.tickets, state.eliteTickets) >= state.recruit.cost ? { recruit: 'gold' as const } : {}),
       ...(state.inventory.some(item => state.roster.some(hero => Object.values(hero.equipment).includes(item.id)) && item.level < CONFIG.gear.upgrade.maxLevel && upgradeCost(item) <= state.gold) ? { gear: 'gold' as const } : {}),
     };
-    const html = TABS.map((tab, index) => `<button type="button" class="px-btn px-nav${tab === this.tab ? ' is-selected' : ''}" data-tab="${tab}" aria-current="${tab === this.tab ? 'page' : 'false'}"><span class="nav-icon" aria-hidden="true" style="--icon-x:${-(tab === 'quests' ? 7 : tab === 'settings' ? 6 : index) * 32}px"></span><span>${TAB_LABEL[tab]}</span>${pips[tab] ? `<i class="px-pip" data-pip="${pips[tab]}"></i>` : ''}</button>`).join('');
+    const html = TABS.map((tab, index) => `<button type="button" class="px-btn px-nav${tab === this.tab ? ' is-selected' : ''}" data-tab="${tab}" aria-current="${tab === this.tab ? 'page' : 'false'}"><span class="nav-icon" aria-hidden="true" style="--icon-x:${-(tab === 'quests' ? 8 : tab === 'settings' ? 6 : index) * 32}px"></span><span>${TAB_LABEL[tab]}</span>${pips[tab] ? `<i class="px-pip" data-pip="${pips[tab]}"></i>` : ''}</button>`).join('');
     if (this.nav.dataset.html === html) return;
     const focused = document.activeElement instanceof HTMLElement && this.nav.contains(document.activeElement) ? document.activeElement.dataset.tab : undefined;
     this.nav.innerHTML = html; this.nav.dataset.html = html; this.renderGuide();
