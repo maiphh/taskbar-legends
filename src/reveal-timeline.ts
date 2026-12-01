@@ -139,9 +139,10 @@ export function chestSlot(index: number, ms: number, reducedMotion = false, ches
   if (reducedMotion) return { shown: true, pop: false };
   return { shown: ms >= at, pop: ms >= at && ms < at + spec.chestPopMs };
 }
-export function welcomeDoneMs(chests: number): number {
+export function welcomeDoneMs(chests = 0): number {
+  void chests;
   const spec = CONFIG.ui.offlineRewards.countUp;
-  return Math.max(spec.xpStartMs + spec.durationMs, spec.chestFirstMs + Math.max(0, chests - 1) * chestStaggerMs(chests) + spec.chestPopMs);
+  return spec.xpStartMs + spec.durationMs;
 }
 /** Time-away label: < 1 h `42m`, < 24 h `3h 05m`, else `1d 4h`. */
 export function awayLabel(rawSeconds: number): string {

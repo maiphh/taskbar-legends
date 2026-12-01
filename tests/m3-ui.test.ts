@@ -126,7 +126,7 @@ describe('welcome back', () => {
     expect(countUp(1000, 159, 160)).toBe(0); expect(countUp(1000, 1060, 160)).toBe(1000); expect(countUp(1000, 600, 160)).toBeGreaterThan(500);
     expect(countUp(1000, 0, 160, true)).toBe(1000);
     expect([chestSlot(0, 1159), chestSlot(0, 1160), chestSlot(0, 1240), chestSlot(1, 1280)]).toEqual([{ shown: false, pop: false }, { shown: true, pop: true }, { shown: true, pop: false }, { shown: true, pop: true }]);
-    expect(welcomeDoneMs(4)).toBe(1160 + 3 * 120 + 80);
+    expect(welcomeDoneMs(4)).toBe(260 + 900);
   });
   it('packs more than 16 welcome chests into 14 per row at 26 px / stride 29, and pops them at 60 ms', () => {
     expect(welcomeChestGrid(16)).toMatchObject({ perRow: 8, size: 28, stride: 34, originY: 26 });
@@ -135,8 +135,8 @@ describe('welcome back', () => {
     expect(13 * grid.stride + grid.size).toBe(403);
     expect(26 + grid.stride + grid.size).toBe(81);
     expect(chestStaggerMs(16)).toBe(120); expect(chestStaggerMs(28)).toBe(60);
-    expect(welcomeDoneMs(28)).toBe(1160 + 27 * 60 + 80);
-    expect(welcomeDoneMs(28)).toBeLessThan(1160 + 15 * 120 + 80);
+    expect(welcomeDoneMs(28)).toBe(260 + 900);
+    expect(welcomeDoneMs(0)).toBe(welcomeDoneMs(28));
   });
 });
 

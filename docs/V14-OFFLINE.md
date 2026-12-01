@@ -40,9 +40,11 @@ See the [illustrated walkthrough](../.grok-run/gacha-v2/w-gacha-v2.md).
 
 ## Welcome back (ui/offline-rewards.md)
 
-- Shown on restore when the away time earned anything. It shows time away, a capped note when raw time > the 8 h cap, gold count-up,
-  levels `before → after` per hero, Expedition Chests (28-slot grid at 14×2, 26 px, stride 29; shorter 60 ms stagger over 16 chests), offline tickets, and pending choices.
-- Hotspots `welcome-collect`, `welcome-close`. 1.3.0 (rules off) shows the same panel without the Expedition and ticket rows.
+- Shown on restore when the away time earned anything. A centred modal shows time away, a slim bar up to the 8 h cap, and
+  reward tiles for gold, XP per hero, gear chests, and tickets when any were earned. The party stands in a row as full,
+  uncropped sprites, each with a level (or `Lv 1 → 2` after a level-up). The farmed stage is named once. Collect only
+  acknowledges rewards already in the save.
+- Hotspots `welcome-collect`, `welcome-close`. 1.3.0 (rules off) hides the tickets tile and still counts legacy chests on the gear tile.
 
 ## Audio (docs/audio.md, audio/manifest.json)
 

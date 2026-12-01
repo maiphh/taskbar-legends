@@ -6,41 +6,51 @@ import { welcomeLayout, type Rect } from '../src/welcome-layout';
 const inside = (outer: Rect, child: Rect): boolean => child.x >= outer.x && child.y >= outer.y && child.x + child.width <= outer.x + outer.width && child.y + child.height <= outer.y + outer.height;
 const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 const measure = (text: string): number => Array.from(text).reduce((sum, char) => sum + (char.codePointAt(0)! > 0xffff ? 18 : 8), 0);
+// Tallest idle frame in the shipped atlases (evil-wizard-2: 129 above the feet, 14 below) once fitted.
+const TALLEST_HERO_PX = 148;
 
-describe('welcome return layout and text fit', () => {
-  it.each([480, 640, 960])('keeps welcome controls and content inside the %i source-pixel frame', width => {
-    for (const slots of [4, 28]) {
-      const layout = welcomeLayout(width, slots), world = (rect: Rect): Rect => ({ ...rect, x: rect.x + layout.panel.x });
-      const bounds = { x: 0, y: 0, width, height: 488 };
-      expect(inside(bounds, layout.panel)).toBe(true);
-      const panelLocal = { x: 0, y: 0, width: layout.panel.width, height: layout.panel.height };
-      for (const item of [layout.close, layout.capBar, layout.gold, layout.xp, layout.chest, layout.party, layout.collect]) expect(inside(panelLocal, item)).toBe(true);
-      expect(overlaps(layout.gold, layout.xp)).toBe(false);
-      expect(overlaps(layout.chest, layout.party)).toBe(false);
+describe('welcome return layout', () => {
+  it.each([480, 640, 960, 1280])('keeps every block inside the %i source-pixel frame without overlaps', width => {
+    for (const rewards of [3, 4]) {
+      const layout = welcomeLayout(width, rewards);
+      expect(inside({ x: 0, y: 0, width, height: 488 }, layout.panel)).toBe(true);
+      const local = { x: 0, y: 0, width: layout.panel.width, height: layout.panel.height };
+      for (const item of [layout.close, layout.capBar, layout.party, layout.collect, ...layout.rewards, ...layout.heroes]) expect(inside(local, item)).toBe(true);
+      expect(layout.rewards).toHaveLength(rewards);
+      for (let i = 1; i < layout.rewards.length; i += 1) expect(overlaps(layout.rewards[i - 1]!, layout.rewards[i]!)).toBe(false);
       expect(layout.heroes).toHaveLength(3);
-      for (const tile of layout.heroes) expect(inside(panelLocal, tile)).toBe(true);
-      for (let index = 1; index < layout.heroes.length; index += 1) expect(overlaps(layout.heroes[index - 1]!, layout.heroes[index]!)).toBe(false);
-      const grid = layout.chestGrid, count = Math.max(4, slots), cells = Array.from({ length: count }, (_, index) => ({
-        x: world({ x: grid.x + index % grid.perRow * grid.stride, y: grid.y + Math.floor(index / grid.perRow) * grid.stride, width: grid.size, height: grid.size }).x,
-        y: grid.y + Math.floor(index / grid.perRow) * grid.stride, width: grid.size, height: grid.size,
-      }));
-      for (const cell of cells) expect(inside(bounds, cell)).toBe(true);
-      for (let index = 1; index < cells.length; index += 1) expect(overlaps(cells[index - 1]!, cells[index]!)).toBe(false);
-      const saveNote = world({ ...layout.saveNote, height: 16 });
-      const collect = world(layout.collect);
-      expect(overlaps(saveNote, collect)).toBe(false);
+      for (let i = 1; i < layout.heroes.length; i += 1) expect(overlaps(layout.heroes[i - 1]!, layout.heroes[i]!)).toBe(false);
+      for (const tile of layout.rewards) { expect(overlaps(tile, layout.party)).toBe(false); expect(overlaps(tile, layout.collect)).toBe(false); }
+      for (const hero of layout.heroes) expect(overlaps(hero, layout.collect)).toBe(false);
     }
   });
 
-  it('switches cleanly between compact and wide geometry while preserving all 28 chest slots', () => {
-    expect(welcomeLayout(640, 28).compact).toBe(true);
-    expect(welcomeLayout(960, 28).compact).toBe(false);
-    for (const width of [480, 640, 960]) {
-      const grid = welcomeLayout(width, 28).chestGrid;
-      expect(grid.perRow * 2).toBeGreaterThanOrEqual(28);
+  it.each([640, 960, 1280])('gives each hero a stand tall enough for a full, uncropped sprite at %i', width => {
+    const layout = welcomeLayout(width, 3);
+    for (const hero of layout.heroes) {
+      expect(hero.height - layout.badgeHeight).toBeGreaterThanOrEqual(TALLEST_HERO_PX);
+      expect(hero.width).toBeGreaterThanOrEqual(120);
     }
   });
 
+  it('centres the panel and the single Collect button', () => {
+    for (const width of [640, 960, 1280]) {
+      const layout = welcomeLayout(width, 3);
+      expect(Math.abs(layout.panel.x * 2 + layout.panel.width - width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(layout.collect.x * 2 + layout.collect.width - layout.panel.width)).toBeLessThanOrEqual(1);
+    }
+    expect(welcomeLayout(640).compact).toBe(true);
+    expect(welcomeLayout(960).compact).toBe(false);
+  });
+
+  it('keeps the close button clear of the compact Menu inset', () => {
+    const inset = 52, width = 640, layout = welcomeLayout(width, 3, inset);
+    expect(layout.panel.x + layout.close.x + layout.close.width).toBeLessThanOrEqual(width - inset);
+    expect(layout.close.x).toBeGreaterThanOrEqual(16);
+  });
+});
+
+describe('welcome text fit', () => {
   it('bounds Unicode ellipsizing for long names and narrow or empty widths', () => {
     for (const source of ['A'.repeat(100_000), '長い名前🐉'.repeat(500), '🧝🏽‍♀️'.repeat(100)]) {
       const fitted = ellipsize(source, 96, measure);
@@ -55,11 +65,12 @@ describe('welcome return layout and text fit', () => {
     expect(ellipsize('ok', 16, measure)).toBe('ok');
   });
 
-  it('keeps active welcome labels in proper UTF-8 and both reveal name paths use bounded truncation', () => {
+  it('drops the filler copy and keeps labels in proper UTF-8', () => {
     const source = readFileSync(new URL('../src/pixel-ui.ts', import.meta.url), 'utf8');
-    expect(source).toContain('Rewards capped · max');
-    expect(source).toContain('XP · EACH PARTY HERO');
-    expect(source).toContain('PARTY · FARMED');
+    const welcome = source.slice(source.indexOf('drawWelcome('), source.indexOf('private syncControls'));
+    expect(welcome).toContain('WELCOME BACK');
+    expect(welcome).toContain('Farmed ');
+    for (const filler of ['Rewards already saved', 'Rewards are already in your save', 'Rate earned by this formation', 'Ticket progress carried', 'best of', 'per hour', 'complete', 'Gear sent to inventory']) expect(welcome).not.toContain(filler);
     expect(source).toContain('· Again needs');
     expect(source).not.toContain('â€¦');
     expect(source).not.toContain('Â·');

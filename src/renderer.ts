@@ -299,6 +299,13 @@ export class Renderer {
     });
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.setTransform(this.zoom, 0, 0, this.zoom, 0, 0);
+    if (this.ui.welcome) {
+      ctx.fillStyle = palette.ink; ctx.fillRect(0, 0, this.width, height);
+      this.ui.draw(ctx, state, this.width, coreY, paused, this.zoom / this.dpr);
+      this.lanePositions.endFrame();
+      this.rendering = false; this.frameLaneTime = null;
+      return;
+    }
     ctx.fillStyle = palette.base; ctx.fillRect(0, coreY, this.width, CONFIG.ui.closed.coreHeight);
     ctx.fillStyle = palette.edge; ctx.fillRect(0, coreY, this.width, 1);
     const field = this.field();
