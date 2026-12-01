@@ -1,4 +1,4 @@
-type Kind = 'hit' | 'heal' | 'death' | 'gear';
+type Kind = 'hit' | 'crit' | 'heal' | 'death' | 'gear';
 type Burst = { kind: Kind; x: number; y: number; tick: number; direction: number };
 
 /** Bounded presentation-only pool. Every offset is an integer function of the event's age. */
@@ -42,13 +42,16 @@ export class DungeonEffects {
         if (kind === 'heal') {
           ctx.fillStyle = i % 2 ? '#98dcc2' : '#e2f8cf';
           ctx.fillRect(dx - 2, dy, 5, 1); ctx.fillRect(dx, dy - 2, 1, 5);
+        } else if (kind === 'crit') {
+          ctx.fillStyle = i % 2 ? '#ffc14a' : '#fff3c2';
+          ctx.fillRect(dx, dy, 3 + (i % 2), 2);
         } else {
           ctx.fillStyle = kind === 'death' ? (i % 2 ? '#aaa4ab' : '#6c667a') : (i % 2 ? '#ffcf75' : '#fff5cf');
           ctx.fillRect(dx, dy, kind === 'death' ? 5 - Math.floor(age / 2) : 3, 2);
         }
       }
-      if (kind === 'hit' && age < 3) {
-        ctx.fillStyle = '#fff5d3';
+      if ((kind === 'hit' || kind === 'crit') && age < 3) {
+        ctx.fillStyle = kind === 'crit' ? '#ffd77e' : '#fff5d3';
         for (let i = 0; i < 5; i++) ctx.fillRect(x + direction * (i * 3 - 7), y + 6 - i * 3, 4, 2);
       }
     }

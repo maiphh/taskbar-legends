@@ -6,6 +6,7 @@ import { PixelUI, roundHalfEven } from './pixel-ui';
 import { BODY, loadFonts } from './font';
 import { popupFrame } from './motion';
 import { itemId } from './core/model';
+import { groupCombatLabels } from './core/damage-labels';
 import type { GameEvent, GameState, Unit } from './core/model';
 import { bossHpBar, upgradePopups } from './core/selectors';
 import { ellipsize } from './text-fit';
@@ -295,7 +296,8 @@ export class Renderer {
       const unit = state.party.find(u => u.id === targetId) ?? state.enemies.find(u => u.id === targetId);
       if (unit) {
         const bossHit = data.type === 'hit' && (unit.boss || state.enemies.some(u => u.boss && u.id === data.attackerId));
-        this.bursts.add(data.type, this.position(unit, state), baselineY - (data.type === 'death' ? 8 : 24),
+        const kind = data.type === 'hit' && data.crit ? 'crit' : data.type;
+        this.bursts.add(kind, this.position(unit, state), baselineY - (data.type === 'death' ? 8 : 24),
           event.tick, unit.side === 'hero' ? -1 : 1, Boolean(bossHit));
       }
     });
@@ -472,35 +474,55 @@ export class Renderer {
     }
     this.bursts.draw(ctx, state.tick);
     const lifetime = ticksForSeconds(CONFIG.runtime.damageLabelSeconds), bucket = ticksForSeconds(CONFIG.runtime.damageCoalesceSeconds);
+    const critPopup = CONFIG.combat.crit.popup, critLifetime = lifetime * critPopup.holdMultiplier;
     const labelClock = this.lanePresentationTime(state);
     const statusDisplay = statusEffectsConfig()?.display;
-    const groups = new Map<string, { targetId: string; tick: number; amount: number; heal: boolean; dot: boolean }>();
+    const liveLabels = [];
     for (const event of state.events) {
       const data = event.data;
+      if (data.type !== 'hit' && data.type !== 'heal') continue;
       const ageTicks = event.combatEncounter === state.encounter ? labelClock - (event.combatTick ?? event.tick) : null;
-      if (ageTicks === null || ageTicks > lifetime || (data.type !== 'hit' && data.type !== 'heal')) continue;
+      const isCrit = data.type === 'hit' && Boolean(data.crit);
+      if (ageTicks === null || ageTicks > (isCrit ? critLifetime : lifetime)) continue;
       const eventTick = labelClock - ageTicks;
-      const isDot = data.type === 'hit' && Boolean(data.dot);
-      const key = data.type === 'hit'
-        ? (isDot ? `${data.targetId}:dot:${Math.floor(eventTick / bucket)}` : `${data.targetId}:hit:${Math.floor(eventTick / bucket)}`)
-        : `${data.targetId}:heal:${Math.floor(eventTick / bucket)}`;
-      const old = groups.get(key);
-      const amount = data.type === 'hit' ? data.damage : data.amount;
-      if (old) old.amount += amount; else groups.set(key, { targetId: data.targetId, tick: eventTick, amount, heal: data.type === 'heal', dot: isDot });
+      liveLabels.push({
+        targetId: data.targetId, tick: eventTick, amount: data.type === 'hit' ? data.damage : data.amount,
+        heal: data.type === 'heal', dot: data.type === 'hit' && Boolean(data.dot), crit: isCrit,
+        ...(data.type === 'hit' ? { side: data.side } : {}),
+      });
     }
+    const groups = groupCombatLabels(liveLabels, bucket);
     const counts = new Map<string, number>();
-    for (const group of [...groups.values()].sort((a, b) => b.tick - a.tick)) {
+    // Crits are drawn first and in their own lane so normal hits never hide them (and they never coalesce with normals).
+    for (const group of [...groups].sort((a, b) => Number(b.crit) - Number(a.crit) || b.tick - a.tick)) {
       const count = counts.get(group.targetId) ?? 0; if (count >= CONFIG.runtime.damageLabelMaxPerTarget) continue;
       counts.set(group.targetId, count + 1);
       const unit = units.find(unit => unit.id === group.targetId); if (!unit) continue;
-      const age = labelClock - group.tick, x = this.position(unit, state) - 10 + count * 6;
-      const y = Math.max(arena.top + 1, baselineY - 64 - Math.round(CONFIG.runtime.damageRisePx * age / lifetime) - count * 10);
-      const label = `${group.heal ? '+' : '-'}${group.amount}`;
-      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) this.ui.text(ctx, label, x + (dx ?? 0), y + (dy ?? 0), palette.ink, BODY, true);
-      const color = group.heal
-        ? (statusDisplay?.hotNumber ?? palette.green)
-        : group.dot ? (statusDisplay?.dotNumber ?? '#de7c80') : palette.gold;
-      this.ui.text(ctx, label, x, y, color, BODY, true);
+      const age = labelClock - group.tick, ageMs = age * TICK_MS;
+      const groupLifetime = group.crit ? critLifetime : lifetime;
+      const risePx = CONFIG.runtime.damageRisePx * (group.crit ? critPopup.riseMultiplier : 1);
+      const x = this.position(unit, state) - (group.crit ? 14 : 10) + count * (group.crit ? 10 : 6);
+      const y = Math.max(arena.top + 1, baselineY - (group.crit ? 78 : 64) - Math.round(risePx * age / groupLifetime) - count * (group.crit ? 14 : 10));
+      const label = `${group.heal ? '+' : '-'}${group.amount}${group.crit ? critPopup.suffix : ''}`;
+      const size = group.crit ? critPopup.fontPx : BODY, bold = group.crit ? critPopup.bold : true;
+      const color = group.crit
+        ? (group.side === 'hero' ? critPopup.enemyColor : critPopup.color)
+        : group.heal ? (statusDisplay?.hotNumber ?? palette.green)
+          : group.dot ? (statusDisplay?.dotNumber ?? '#de7c80') : palette.gold;
+      const punch = still ? 0 : Math.max(0, 1 - ageMs / Math.max(1, critPopup.scalePunchMs)) * (critPopup.scalePunchStart - 1);
+      const shake = still ? 0 : Math.round(Math.sin((group.tick + age * 3) * 1.7) * critPopup.shakePx * Math.max(0, 1 - ageMs / Math.max(1, critPopup.shakeMs)));
+      ctx.save();
+      if (punch > 0) {
+        const halfW = this.ui.measureText(label, size, bold) / 2, halfH = size / 2;
+        ctx.translate(x + halfW, y + halfH); ctx.scale(1 + punch, 1 + punch); ctx.translate(-x - halfW, -y - halfH);
+      }
+      if (shake) ctx.translate(shake, 0);
+      const outline: [number, number][] = group.crit
+        ? [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2], [0, 2]]
+        : [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      for (const [dx, dy] of outline) this.ui.text(ctx, label, x + dx, y + dy, palette.ink, size, bold);
+      this.ui.text(ctx, label, x, y, color, size, bold);
+      ctx.restore();
     }
     // STUN / RESIST floating labels from presentation status events.
     for (const event of state.events) {

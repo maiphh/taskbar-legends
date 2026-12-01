@@ -1191,7 +1191,7 @@ export class ManagementView {
         ${button('equip-salvage', `Salvage · ${payout} G`, 'data-action="salvage"', { disabled: !!owner || !!item.locked })}
       `}</div>`;
   }
-  private itemStatLine(item: ManagementSnapshot['inventory'][number]): string { const mult=1+CONFIG.gear.upgrade.mainPerLevel*item.level; const values=[item.stats.hp?`HP +${fmt(item.stats.hp*mult)}`:'',item.stats.atk?`ATK +${fmt(item.stats.atk*mult)}`:'',item.stats.def?`DEF +${fmt(item.stats.def*mult)}`:'',item.stats.hpPct?`HP +${fmt(item.stats.hpPct*mult*100)}%`:'',item.stats.atkPct?`ATK +${fmt(item.stats.atkPct*mult*100)}%`:'',item.stats.speedPct?`SPD +${fmt(item.stats.speedPct*mult*100)}%`:''].filter(Boolean); return values.join(' · '); }
+  private itemStatLine(item: ManagementSnapshot['inventory'][number]): string { const mult=1+CONFIG.gear.upgrade.mainPerLevel*item.level; const values=[item.stats.hp?`HP +${fmt(item.stats.hp*mult)}`:'',item.stats.atk?`ATK +${fmt(item.stats.atk*mult)}`:'',item.stats.def?`DEF +${fmt(item.stats.def*mult)}`:'',item.stats.hpPct?`HP +${fmt(item.stats.hpPct*mult*100)}%`:'',item.stats.atkPct?`ATK +${fmt(item.stats.atkPct*mult*100)}%`:'',item.stats.speedPct?`SPD +${fmt(item.stats.speedPct*mult*100)}%`:'',item.stats.critChance?`CRIT +${fmt(item.stats.critChance*mult*100)}%`:'',item.stats.critDamage?`CRIT DMG +${fmt(item.stats.critDamage*mult*100)}%`:''].filter(Boolean); return values.join(' · '); }
   /** Party (§7.1): preset row, coverage, three 96×88 formation slots, 88×80 roster cards (scroll), inspector with Assign/Lock pinned. */
   private party(state: ManagementSnapshot): [string, string] {
     if (this.partyWorkspace === 'heroes') return this.heroLoadout(state);
@@ -1405,12 +1405,15 @@ export class ManagementView {
     const speed = (ticks: number) => CONFIG.sim.ticksPerSecond / ticks;
     const two = (n: number) => Number(n.toFixed(2)).toLocaleString();
     const plus = (value: string, gear: number) => gear ? `${value} <span class="stat-gear">${gear < 0 ? '- ' : '+ '}${two(Math.abs(gear))}</span>` : value;
+    const plusPct = (value: number, gear: number) => gear ? `${pct(value)} <span class="stat-gear">${gear < 0 ? '- ' : '+ '}${pct(Math.abs(gear))}</span>` : pct(value);
     const heroSpeed = speed(split.hero.ticks), gearSpeed = speed(split.total.ticks) - heroSpeed;
     const rows: [string, string][] = [
       ['HP', plus(fmt(split.hero.hp), split.gear.hp)],
       ['ATK', plus(fmt(split.hero.atk), split.gear.atk)],
       ['DEF', plus(fmt(split.hero.def), split.gear.def)],
       ['Attacks / s', plus(two(heroSpeed), Number(gearSpeed.toFixed(2)))],
+      ['Crit chance', plusPct(split.hero.critChance, split.gear.critChance)],
+      ['Crit damage', plusPct(split.hero.critDamage, split.gear.critDamage)],
       ['Skill potency', pct(parts.potency)],
     ];
     return `<div class="stat-heading"><h3>Stats</h3><span>Hero <span class="stat-gear">+ gear</span></span></div>
@@ -1496,7 +1499,7 @@ export class ManagementView {
     this.selectedGear = item?.id ?? '';
     const slots = visible.map(gear => { const by = this.ownerOf(state, gear.id);
       return `<button type="button" class="px-slot${this.selectedGear === gear.id ? ' px-sel' : ''}" data-rarity="${gear.rarity}" ${control(`gear-${gear.id}`)} data-gear="${gear.id}" aria-pressed="${this.selectedGear === gear.id}" aria-label="${esc(`${gear.rarity} ${gear.slot}, level ${gear.level}${by ? `, on ${heroName(by.id)}` : ''}`)}">${shape(gear.rarity)}${icon(SLOT_ICON[gear.slot] ?? 'chest')}${gear.level ? `<span class="px-count">+${gear.level}</span>` : ''}${gear.locked ? '<i class="px-lock" aria-label="Locked"></i>' : ''}${by ? '<i class="px-worn"></i>' : ''}</button>`; }).join('');
-    const score = (gear: { stats: { hp: number; atk: number; def: number; hpPct: number; atkPct: number; speedPct: number } }) => gear.stats.hp / 8 + gear.stats.atk + gear.stats.def + 100 * (gear.stats.hpPct + gear.stats.atkPct + gear.stats.speedPct);
+    const score = (gear: { stats: { hp: number; atk: number; def: number; hpPct: number; atkPct: number; speedPct: number; critChance?: number; critDamage?: number } }) => gear.stats.hp / 8 + gear.stats.atk + gear.stats.def + 100 * (gear.stats.hpPct + gear.stats.atkPct + gear.stats.speedPct + (gear.stats.critChance ?? 0) + (gear.stats.critDamage ?? 0) * 0.25);
     const pair = choices[0];
     const pending = pair ? `<section class="px-chest" aria-label="Chest choice"><div class="px-heading"><h3>CHEST: PICK 1 OF 2</h3>${choices.length > 1 ? `<span class="px-muted">${choices.length - 1} more waiting</span>` : ''}</div><div class="px-chest-cards">${pair.map((gear, index) => {
       const better = score(gear) >= score(pair[1 - index] ?? gear);
