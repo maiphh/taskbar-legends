@@ -44,17 +44,23 @@ CRIT chance and CRIT damage use the existing "hero + gear" format, e.g. `5% + 4%
 
 ## Popups
 
-Normal hits stay gold, 12px Galmuri11, 0.65s, 32px rise. Crits:
+Normal hits stay gold, 12px Galmuri11, 0.65s, 32px rise. Layout is a per-target lane:
 
-- Galmuri11 Bold, 15px, amber `#ffc14a` (incoming crits on heroes use `#ff785a`) — 1.25× the body size at rest, 1.44× at the punch peak
-- `"!"` suffix and a 2px dark outline
-- 1.5× hold, 1.25× rise, stacked above normal numbers
-- Subtle scale punch 1.15→1.0 over 140ms, growing upward from the glyph foot, and a 2px shake for 200ms (disabled under reduced motion)
-- Anchored just above the target's head / upper body with a slight horizontal offset so the sprite stays visible, including on scale-2 bosses
-- Never coalesced with non-crits
-- A short gold spark (`dungeon-effects` `crit` burst) on the target
+- Newer numbers spawn near the target and push older ones up, while also alternating left/right with a little jitter and fanning out as they rise
+- At most 5 numbers are visible on one target; the oldest fades early when the cap is hit
+- Crits use a priority lane just above the head. Normals sit in a lower lane and are moved if they would overlap a crit
+- Bounding boxes are packed so two live popups on the same target do not overlap
 
-Tunables live under `combat.crit.popup`.
+Crits (Galmuri11 Bold, 15px, amber `#ffc14a`, incoming on heroes `#ff785a`):
+
+- `"!"` suffix, a 3px dark outline, and a 2px drop shadow
+- Scale-in overshoot 1.8× settling to 1.25× over 200ms, growing upward from the glyph foot so the sprite stays visible (including on scale-2 bosses)
+- Brief white flash / outline pulse (~70ms) and a 3px screen shake for ~80ms (two ticks)
+- Slight arc, slower float, and a longer hold (~1.2s) before the fade
+- A gold spark / burst at the impact point
+- Reduced motion drops the punch, flash, shake, and arc; crits stay at the 1.25× settled size
+
+Combat logic and `combat.crit` chance/damage tunables are unchanged. Presentation constants live in `src/core/damage-popups.ts`. There is no crit SFX hook (`crit` is skipped in the audio manifest).
 
 ## `critable` table
 

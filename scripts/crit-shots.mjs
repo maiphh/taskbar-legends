@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import { resolve } from 'node:path';
 
 const shotDir = 'docs/screenshots/crit';
-const videoOut = process.env.CRIT_VIDEO ?? '/workspace/vfx-research/crit-battle.mp4';
+const videoOut = process.env.CRIT_VIDEO ?? '/workspace/vfx-research/crit-battle-v2.mp4';
 const tmpDir = resolve('.grok-run/crit/capture');
 const BG = '0x101c27';
 const chrome = process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/google-chrome';
@@ -183,6 +183,51 @@ async function captureSet(sourceWidth, viewportWidth, prefix) {
 const clip = await captureSet(640, 1280, 'crit-1280');
 await captureSet(960, 960, 'crit-960');
 
+async function stageBurst(page) {
+  found['setup'] = await stageBattle(page, { chance: 1, boss: true });
+  return page.evaluate(() => {
+    const game = window.__game;
+    const live = game.getState();
+    const foe = live.enemies.find(unit => unit.boss) ?? live.enemies[0];
+    const hero = live.party[0];
+    if (!foe || !hero) return false;
+    const now = live.tick;
+    let seq = live.eventSeq;
+    const hits = [
+      { age: 12, amount: 95, crit: true },
+      { age: 10, amount: 31, crit: false },
+      { age: 6, amount: 71, crit: true },
+      { age: 5, amount: 18, crit: false },
+      { age: 1, amount: 48, crit: true },
+      { age: 0, amount: 63, crit: false },
+    ];
+    for (const hit of hits) {
+      const tick = Math.max(0, now - hit.age);
+      live.events.push({
+        seq: ++seq, tick, combatTick: tick, combatEncounter: live.encounter,
+        data: { type: 'hit', attackerId: hero.id, targetId: foe.id, damage: hit.amount, side: 'hero', crit: hit.crit },
+      });
+    }
+    live.eventSeq = seq;
+    foe.hp = Math.max(foe.hp, 2000);
+    game.load(live);
+    game.openPanel(null);
+    document.getElementById('management')?.setAttribute('hidden', '');
+    return true;
+  });
+}
+
+for (const [sourceWidth, viewportWidth, name] of [[640, 1280, 'crit-1280-battle-burst.png'], [960, 960, 'crit-960-battle-burst.png']]) {
+  const { context, page } = await battlePage(false, sourceWidth, { width: viewportWidth, height: 720 });
+  await ready(page, 909);
+  const burstClip = await canvasClip(page, viewportWidth);
+  found[name] = await stageBurst(page);
+  const dest = `${shotDir}/${name}`;
+  await page.screenshot({ path: dest, clip: burstClip });
+  scaleShot(dest);
+  await context.close();
+}
+
 async function statsShot(width, height, name) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   await page.goto(url, { waitUntil: 'networkidle' });
@@ -221,6 +266,13 @@ async function statsShot(width, height, name) {
 await statsShot(1280, 720, 'crit-1280-stats.png');
 await statsShot(960, 640, 'crit-960-stats.png');
 
+if (process.env.CRIT_STILLS_ONLY) {
+  if (vite) { vite.stdout?.destroy(); vite.stderr?.destroy(); vite.kill('SIGTERM'); }
+  const missingEarly = Object.entries(found).filter(([, ok]) => !ok).map(([name]) => name);
+  if (missingEarly.length) console.warn(JSON.stringify({ warning: 'missing label', missing: missingEarly }));
+  console.log(JSON.stringify({ shots: shotDir, video: null, clip, found }, null, 2));
+  process.exit(0);
+}
 const { context: vidCtx, page: vidPage } = await battlePage(true, 640, { width: 1280, height: 720 });
 await ready(vidPage, 808);
 await vidPage.evaluate(async () => {
@@ -241,7 +293,7 @@ await vidPage.evaluate(async () => {
   game.load(state);
   game.input({ type: 'retry' });
   const live = game.getState();
-  for (const hero of live.party) { hero.critChance = 0.45; hero.critDamage = 1.5; hero.mana = 80; }
+  for (const hero of live.party) { hero.critChance = 0.55; hero.critDamage = 1.5; hero.mana = 80; hero.attackTicks = Math.min(hero.attackTicks, 10); hero.gauge = 70; }
   for (const enemy of live.enemies) { enemy.hp = enemy.maxHp = Math.max(enemy.maxHp * 8, 8000); }
   game.load(live);
   game.openPanel(null);

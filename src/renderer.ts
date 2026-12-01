@@ -7,6 +7,7 @@ import { BODY, loadFonts } from './font';
 import { popupFrame } from './motion';
 import { itemId } from './core/model';
 import { groupCombatLabels } from './core/damage-labels';
+import { CRIT_HOLD_MULTIPLIER, layoutCombatPopups } from './core/damage-popups';
 import type { GameEvent, GameState, Unit } from './core/model';
 import { bossHpBar, upgradePopups } from './core/selectors';
 import { ellipsize } from './text-fit';
@@ -314,7 +315,7 @@ export class Renderer {
     ctx.fillStyle = palette.edge; ctx.fillRect(0, coreY, this.width, 1);
     const field = this.field();
     ctx.save(); ctx.beginPath(); ctx.rect(field.x, 0, field.width, height); ctx.clip();
-    ctx.translate(this.bursts.shake(state.tick), 0);
+    ctx.translate(still ? 0 : this.bursts.shake(state.tick), 0);
     this.ui.drawCorridor(ctx, this.width, baselineY - 4, this.marchOffset, still ? 0 : state.tick);
     const bossBar = bossHpBar(state);
     const arena = { top: coreY - 32, bottom: height - (bossBar ? 18 : 0) };
@@ -474,8 +475,9 @@ export class Renderer {
     }
     this.bursts.draw(ctx, state.tick);
     const lifetime = ticksForSeconds(CONFIG.runtime.damageLabelSeconds), bucket = ticksForSeconds(CONFIG.runtime.damageCoalesceSeconds);
-    const critPopup = CONFIG.combat.crit.popup, critLifetime = lifetime * critPopup.holdMultiplier;
-    const labelClock = this.lanePresentationTime(state);
+    const critPopup = CONFIG.combat.crit.popup, critLifetime = lifetime * CRIT_HOLD_MULTIPLIER;
+    // While paused (shot stepping, inspect), labels follow combat time so they don't vanish.
+    const labelClock = this.framePaused ? presentationCombatTime(state) : this.lanePresentationTime(state);
     const statusDisplay = statusEffectsConfig()?.display;
     const liveLabels = [];
     for (const event of state.events) {
@@ -492,52 +494,46 @@ export class Renderer {
       });
     }
     const groups = groupCombatLabels(liveLabels, bucket);
-    const counts = new Map<string, number>();
-    // Crits are drawn first and in their own lane so normal hits never hide them (and they never coalesce with normals).
-    for (const group of [...groups].sort((a, b) => Number(b.crit) - Number(a.crit) || b.tick - a.tick)) {
-      const count = counts.get(group.targetId) ?? 0; if (count >= CONFIG.runtime.damageLabelMaxPerTarget) continue;
-      counts.set(group.targetId, count + 1);
-      const unit = units.find(unit => unit.id === group.targetId); if (!unit) continue;
-      const age = labelClock - group.tick, ageMs = age * TICK_MS;
-      const groupLifetime = group.crit ? critLifetime : lifetime;
-      const risePx = CONFIG.runtime.damageRisePx * (group.crit ? critPopup.riseMultiplier : 1);
-      const label = `${group.heal ? '+' : '-'}${group.amount}${group.crit ? critPopup.suffix : ''}`;
-      const size = group.crit ? critPopup.fontPx : BODY, bold = group.crit ? critPopup.bold : true;
-      const width = this.ui.measureText(label, size, bold);
-      const rise = Math.round(risePx * age / groupLifetime), stack = count * (group.crit ? 12 : 10);
-      let x: number, y: number;
-      if (group.crit) {
-        const body = this.unitBody(state, unit, baselineY, view);
-        const gap = 4, outlinePx = 2;
-        const fallbackH = unit.boss ? view.bossHeight : unit.side === 'hero' ? view.heroHeight : view.enemyHeight;
-        const spriteTop = body.baseline - Math.max(body.above, fallbackH);
-        const barTop = unit.boss ? spriteTop : unitHpBaseY;
-        const clearTop = Math.min(spriteTop, barTop);
-        const yUnclamped = clearTop - size - outlinePx - gap - rise - stack;
-        y = Math.max(arena.top + 1, yUnclamped);
-        const offset = 6 + (yUnclamped < arena.top + 1 ? 10 : 0) + count * 4;
-        x = Math.round(body.x - width / 2 + offset);
-      } else {
-        x = this.position(unit, state) - 10 + count * 6;
-        y = Math.max(arena.top + 1, baselineY - 64 - rise - stack);
-      }
-      x = Math.max(field.x + 2, Math.min(field.x + field.width - Math.ceil(width) - 2, x));
-      const color = group.crit
-        ? (group.side === 'hero' ? critPopup.enemyColor : critPopup.color)
-        : group.heal ? (statusDisplay?.hotNumber ?? palette.green)
-          : group.dot ? (statusDisplay?.dotNumber ?? '#de7c80') : palette.gold;
-      const punch = still ? 0 : Math.max(0, 1 - ageMs / Math.max(1, critPopup.scalePunchMs)) * (critPopup.scalePunchStart - 1);
-      const shake = still ? 0 : Math.round(Math.sin((group.tick + age * 3) * 1.7) * critPopup.shakePx * Math.max(0, 1 - ageMs / Math.max(1, critPopup.shakeMs)));
+    const anchors = new Map<string, { x: number; headTop: number }>();
+    for (const unit of units) {
+      const body = this.unitBody(state, unit, baselineY, view);
+      const fallbackH = unit.boss ? view.bossHeight : unit.side === 'hero' ? view.heroHeight : view.enemyHeight;
+      const spriteTop = body.baseline - Math.max(body.above, fallbackH);
+      const barTop = unit.boss ? spriteTop : unitHpBaseY;
+      anchors.set(unit.id, { x: body.x, headTop: Math.min(spriteTop, barTop) });
+    }
+    const popups = layoutCombatPopups({
+      groups, clock: labelClock, normalLifetime: lifetime,
+      measure: (label, size, bold) => this.ui.measureText(label, size, bold),
+      anchors, field: { x: field.x, width: field.width, minY: Math.max(arena.top + 1, 36), maxY: coreY - 2 },
+      bodyPx: BODY, critFontPx: critPopup.fontPx, critSuffix: critPopup.suffix,
+      risePx: CONFIG.runtime.damageRisePx, tickMs: TICK_MS, reducedMotion: still,
+    });
+    // Normals first so a crit is never painted underneath a later normal.
+    for (const popup of [...popups].sort((a, b) => Number(a.crit) - Number(b.crit))) {
+      if (popup.alpha <= 0) continue;
+      const baseColor = popup.crit
+        ? (popup.side === 'hero' ? critPopup.enemyColor : critPopup.color)
+        : popup.heal ? (statusDisplay?.hotNumber ?? palette.green)
+          : popup.dot ? (statusDisplay?.dotNumber ?? '#de7c80') : palette.gold;
+      const color = popup.flash > 0
+        ? mixHex(baseColor, '#fff7e6', popup.flash)
+        : baseColor;
+      const { x, y, width, size, scale, label, outline, shadow } = popup;
+      const bold = true;
       ctx.save();
-      if (punch > 0) {
-        const halfW = width / 2, foot = y + size;
-        ctx.translate(x + halfW, foot); ctx.scale(1 + punch, 1 + punch); ctx.translate(-x - halfW, -foot);
+      ctx.globalAlpha = popup.alpha;
+      if (scale !== 1) {
+        const footX = x + width / 2, footY = y + size;
+        ctx.translate(footX, footY); ctx.scale(scale, scale); ctx.translate(-footX, -footY);
       }
-      if (shake) ctx.translate(shake, 0);
-      const outline: [number, number][] = group.crit
-        ? [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2], [0, 2]]
-        : [[-1, 0], [1, 0], [0, -1], [0, 1]];
-      for (const [dx, dy] of outline) this.ui.text(ctx, label, x + dx, y + dy, palette.ink, size, bold);
+      if (shadow) this.ui.text(ctx, label, x + shadow, y + shadow, palette.ink, size, bold);
+      const ring: [number, number][] = [];
+      for (let d = outline; d >= 1; d -= 1) {
+        ring.push([-d, 0], [d, 0], [0, -d], [0, d]);
+        if (d >= 2) ring.push([-d, -1], [d, 1], [-1, -d], [1, d]);
+      }
+      for (const [dx, dy] of ring) this.ui.text(ctx, label, x + dx, y + dy, popup.flash > 0.55 ? '#fff7e6' : palette.ink, size, bold);
       this.ui.text(ctx, label, x, y, color, size, bold);
       ctx.restore();
     }
@@ -843,4 +839,14 @@ export class Renderer {
       ctx.restore();
     }
   }
+}
+
+function mixHex(from: string, to: string, t: number): string {
+  const parse = (value: string): [number, number, number] => {
+    const hex = value.replace('#', '');
+    return [Number.parseInt(hex.slice(0, 2), 16), Number.parseInt(hex.slice(2, 4), 16), Number.parseInt(hex.slice(4, 6), 16)];
+  };
+  const a = parse(from), b = parse(to), w = Math.max(0, Math.min(1, t));
+  const ch = (i: number) => Math.round(a[i]! + (b[i]! - a[i]!) * w).toString(16).padStart(2, '0');
+  return `#${ch(0)}${ch(1)}${ch(2)}`;
 }

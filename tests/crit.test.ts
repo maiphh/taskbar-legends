@@ -3,6 +3,7 @@ import { expect, it, describe } from 'vitest';
 import { CONFIG } from '../src/config';
 import { expectedCritMultiplier, resolveCrit, rollCrit } from '../src/core/crit';
 import { combatLabelKey, groupCombatLabels } from '../src/core/damage-labels';
+import { boundsOverlap, critScale, CRIT_SCALE_IN_MS, CRIT_SCALE_PEAK, CRIT_SCALE_SETTLE, layoutCombatPopups, POPUP_MAX_PER_TARGET } from '../src/core/damage-popups';
 import { blankEquipment, heroStats } from '../src/core/economy';
 import { beginEncounter } from '../src/core/combat';
 import { createState, snapshot, step } from '../src/core/game';
@@ -131,6 +132,62 @@ describe('popup tagging', () => {
     const critGroup = groups.find(group => group.crit);
     expect(critGroup).toMatchObject({ amount: 27, kind: 'crit', targetId: 'e1' });
     expect(groups.find(group => !group.crit)).toMatchObject({ amount: 8, kind: 'hit' });
+  });
+});
+
+
+describe('popup layout', () => {
+  const measure = (label: string, size: number): number => Math.ceil(label.length * size * 0.62);
+  const anchors = new Map([['e1', { x: 320, headTop: 78 }]]);
+  const field = { x: 0, width: 640, minY: 36, maxY: 120 };
+  const layoutAt = (groups: ReturnType<typeof groupCombatLabels>, clock: number, reducedMotion = false) => layoutCombatPopups({
+    groups, clock, normalLifetime: 13, measure, anchors, field,
+    bodyPx: 12, critFontPx: 15, critSuffix: '!', risePx: 32, tickMs: 50, reducedMotion,
+  });
+
+  it('keeps a burst of 8 hits on the same target from overlapping by bounding box', () => {
+    const events = Array.from({ length: 8 }, (_, i) => ({
+      targetId: 'e1', tick: 10 + i, amount: 10 + i * 3, crit: i === 2 || i === 5,
+    }));
+    const groups = groupCombatLabels(events, 1);
+    expect(groups).toHaveLength(8);
+    for (const clock of [16, 17, 18, 20, 22]) {
+      const laid = layoutAt(groups, clock).filter(popup => popup.alpha > 0.05);
+      expect(laid.length).toBeGreaterThan(0);
+      expect(laid.length).toBeLessThanOrEqual(POPUP_MAX_PER_TARGET);
+      for (let i = 0; i < laid.length; i += 1) {
+        for (let j = i + 1; j < laid.length; j += 1) {
+          expect(boundsOverlap(laid[i]!.bounds, laid[j]!.bounds), `overlap at clock ${clock}: ${laid[i]!.label} vs ${laid[j]!.label}`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('keeps crits above the head and never lets a normal cover a crit', () => {
+    const groups = groupCombatLabels([
+      { targetId: 'e1', tick: 12, amount: 20, crit: false },
+      { targetId: 'e1', tick: 13, amount: 40, crit: true },
+      { targetId: 'e1', tick: 14, amount: 18, crit: false },
+    ], 1);
+    const laid = layoutAt(groups, 16);
+    const crit = laid.find(popup => popup.crit);
+    expect(crit).toBeDefined();
+    expect(crit!.bounds.bottom).toBeLessThanOrEqual(78 + 2);
+    for (const normal of laid.filter(popup => !popup.crit)) {
+      expect(boundsOverlap(crit!.bounds, normal.bounds)).toBe(false);
+    }
+  });
+
+  it('pops a crit to 1.8× then settles to 1.25×, and skips the motion when reduced', () => {
+    expect(critScale(CRIT_SCALE_IN_MS, false)).toBeCloseTo(CRIT_SCALE_PEAK, 5);
+    expect(critScale(400, false)).toBe(CRIT_SCALE_SETTLE);
+    expect(critScale(20, true)).toBe(CRIT_SCALE_SETTLE);
+    const moving = layoutAt(groupCombatLabels([{ targetId: 'e1', tick: 10, amount: 40, crit: true }], 1), 10.4);
+    const still = layoutAt(groupCombatLabels([{ targetId: 'e1', tick: 10, amount: 40, crit: true }], 1), 10.4, true);
+    expect(moving[0]?.scale).toBeGreaterThan(1.4);
+    expect(still[0]?.scale).toBe(CRIT_SCALE_SETTLE);
+    expect(still[0]?.flash).toBe(0);
+    expect(still[0]?.shakeX).toBe(0);
   });
 });
 
