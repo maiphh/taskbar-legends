@@ -352,6 +352,25 @@ Page quotation:
 
 Note: no separate licence file found; explicit public page CC0 declaration retained as evidence.
 
+UI icons derived from this pack (16×16 crops, no recolour, built by `scripts/merchant-shade-icons.py`):
+
+| Output | Sheet (row, col) | Use |
+| --- | --- | --- |
+| `public/ui/dungeon/insignia.png` slot 0 | pixelquest16-oct-2025-camping.png (0, 0) | Home (tent) and title mark |
+| insignia slot 1 | armours.png (15, 8) | Heroes (gold armour) |
+| insignia slot 3 | weapons.png (4, 2) | Gear (steel sword) |
+| insignia slot 4 | books.png (10, 12) | Recruit (grimoire) |
+| insignia slot 7, `public/ui/icon-ticket.png` | pixelquest16-aug-2025-tavern.png (0, 6) | Normal ticket scroll; Elite is the same scroll with a purple CSS tint |
+| insignia slot 8 | books.png (4, 3) | Quests (red journal) |
+| `public/ui/icon-gold.png` | pixelquest16-aug-2025-tavern.png (0, 5) | Gold (coin stack) |
+| `public/ui/icon-shard.png` | pixelquest16-july-2025-cave.png (1, 1) | Shards (blue crystal) |
+| `public/ui/icon-tome.png` | books.png (8, 10) | Skill Tome (gem book) |
+| `public/ui/icon-role-tank.png` | armours.png (13, 4) | Tank role (plate armour) |
+| `public/ui/icon-role-dps.png` | weapons.png (4, 4) | DPS role (copper sword) |
+| `public/ui/icon-role-support.png` | potions.png (4, 8) | Support role (green potion) |
+
+Formation, Stages and Settings insignia slots and `public/ui/status-icons.png` are unchanged.
+
 ## free-16x16-weapon-rpg-icons
 
 - Source: https://merchant-shade.itch.io/free-16x16-weapon-rpg-icons

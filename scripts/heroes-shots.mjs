@@ -71,8 +71,7 @@ try {
     await page.keyboard.press('Escape');
     await click('open-stars'); await click('star-merge'); await click('star-back');
     await click('open-stats'); await capture('stats');
-    await click('dd-hero-sort'); await click('dd-hero-sort-level');
-    await page.waitForFunction(() => window.__game.getState().heroSort === 'level');
+    assert.equal(await root.locator('.roster-order').textContent(), 'Order: Formation → Power');
     const strip = root.locator('.hero-strip');
     await strip.hover(); await page.mouse.wheel(0, 280);
     await page.waitForFunction(() => document.querySelector('.hero-strip').scrollLeft > 0);
@@ -100,11 +99,13 @@ try {
       await page.evaluate(async () => {
         const game = window.__game, state = game.getState();
         state.roster = state.roster.filter(h => ['mw2','priest','fw','mk2'].includes(h.id));
-        state.heroSort = 'level';
+        state.partyIds = ['fw', 'priest', 'mw2'];
+        state.eliteTickets = 10; state.shards = 120;
         game.load(state); game.openPanel('heroes');
       });
       await page.waitForFunction(() => document.querySelectorAll('.hero-card[data-hero]').length === 4);
-      await click('dd-hero-sort'); await click('dd-hero-sort-rarity');
+      assert.deepEqual(await root.locator('.hero-card[data-hero]').evaluateAll(cards => cards.map(c => c.dataset.hero)), ['fw', 'priest', 'mw2', 'mk2']);
+      await click('hero-mk2');
       await root.locator('.hero-profile[data-hero-frame="legendary"]').waitFor();
       await root.locator('.hero-strip').evaluate(el => el.scrollTo(0, 0));
       await capture('rarity');
@@ -115,6 +116,14 @@ try {
       await root.locator('[data-control="reveal-ok"]').waitFor();
       await page.waitForFunction(() => document.querySelectorAll('#recruit-result-description li').length === 1);
       await capture('summon');
+      await root.locator('nav [data-tab="quests"]').click();
+      await root.locator('nav [data-tab="quests"][aria-current="page"]').waitFor();
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.all([...document.querySelectorAll('#management img')].map(img => img.decode()));
+      });
+      await page.mouse.move(0, 0);
+      await page.screenshot({ path: `${output}/heroes-1280-icons-nav.png` });
     }
     await page.evaluate(() => window.__game.openPanel(null));
     await page.setViewportSize({ width: 480, height: 180 });

@@ -6,13 +6,13 @@ Open **Heroes** and pick a card from the bottom row. Its portrait, level, stars,
 | --- | --- |
 | Items | Weapon, armor and charm slots. Choose a slot to compare, equip, transfer, unequip or upgrade. An upgrade opened from Heroes previews the cost and the current owner's Power gain before confirmation. |
 | Skills | The signature description, current rank, next effects and Tome price. Review training to see the exact gold and Tome payment. Ability details also covers basic attacks and passives. |
-| Stats | HP, ATK, DEF, attack interval, attacks per second and signature potency. The lower row shows how offense, bulk and both multipliers produce Power. |
+| Stats | One line per stat as `hero + gear`, e.g. `ATK 184 + 31`. The hero number already includes base, rarity, level, stars and Anoint; the green `+ N` is what equipped items add and is left out when nothing adds to that stat. Rows: HP, ATK, DEF, attacks per second and skill potency (Tome rank). Power stays in the header. |
 | Star-up / Anoint | Banked copies, spare hero food, Acolytes, merging and Anoint. The existing review shows ingredients and gold before spending. |
 | Release… | Opens the selected bench hero in the Shard Altar to review their payout. Formation and currently deployed heroes stay protected. The altar is also accessible from Recruit. |
 
 The horizontal roster supports the mouse wheel, touch, dragging the cards and a scrollbar. Tab to a card and use Left, Right, Home or End to browse. Enter or Space selects it. Left and Right switch detail tabs when a tab has focus. Role and rarity filters also apply to the unowned recruitment previews at the end of the row.
 
-**In formation** starts with formation slot order. **Rarity** runs from Legendary to Common. **Level** runs highest first. Within a tie, higher Power wins, then the displayed name in ascending order. Opening Heroes or choosing a new sort selects the first matching owned hero. The save stores the order. Existing accounts start with In formation.
+The roster has one fixed order, shown as **Order: Formation → Power**: formation heroes first in slot order (F1, F2, F3), then everyone else by Power, highest first; equal Power falls back to the displayed name. Opening Heroes selects the first matching owned hero. There is no sort setting any more; saves written while the earlier sort dropdown existed still load and the old `heroSort` field is dropped on load.
 
 ## Rarity frames
 
@@ -38,7 +38,7 @@ Power     = round((offense + bulk) × roleWeight × skillMult)
 
 The `power` block in `src/design-config.json` holds all six weights, including the reference interval and role map. Tank, warrior, ranger and mage use 1.0. Support uses 1.65 as a proxy for healing. Skill potency comes from the existing Tome rank table. At rank 4, potency is 1.40 and the Power multiplier is 1.20.
 
-Stats attributes each increase in order. Start with the hero's own base and rarity, apply level, add stars, add Anoint, then equip gear. Each column subtracts the previous step's rounded final stats, so the displayed changes add up exactly. The Tome column accounts for signature potency. Banked copies contribute when spent.
+The Stats tab splits each final stat into the hero's own value (computed with no gear equipped) and the gear difference, so `hero + gear` always equals the final stat Power uses. Tome ranks show up as skill potency. Banked copies contribute when spent.
 
 Rare has a hero in each of the five catalog roles. At level 1, one star and no gear, Priest scores 457 against a four-role average of 461. The other Rare heroes range from 301 to 622, a wider spread than ±20%. Bringing all five inside that band would require changing additional weights or the formula.
 
@@ -66,3 +66,7 @@ Run `npx tsx scripts/hero-power-table.ts` from the repository root to regenerate
 ¹ Attack interval in simulation ticks.
 
 <!-- end-hero-power-samples -->
+
+## Icons
+
+Navigation, wallet and role icons use Merchant-Shade's CC0 16×16 icons (`scripts/merchant-shade-icons.py`): Home tent, Heroes gold armour, Gear steel sword, Recruit grimoire, Quests red journal (own insignia slot), gold coin stack, Normal ticket scroll and purple Elite scroll, blue crystal shards, gem-book Tome, and Tank plate armour / DPS copper sword / Support green potion roles. Roster cards, the hero header, formation and the canvas summon result all draw the same role PNGs. Formation, Stages, Settings and the status icons are unchanged. Credits are in `docs/asset-licenses.md` and `CREDITS.md`.

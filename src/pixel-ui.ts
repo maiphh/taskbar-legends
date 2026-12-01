@@ -16,7 +16,7 @@ import { welcomeLayout } from './welcome-layout';
 import { ellipsize } from './text-fit';
 import { heroFrameFile } from './management/rarity-frame';
 import { raritySchema } from './config';
-import { drawRoleIcon } from './management/role-icons';
+import { drawRoleIcon, roleIconName } from './management/role-icons';
 
 export type PanelTab = 'heroes' | 'gear' | 'recruit';
 export interface Rect { x: number; y: number; width: number; height: number }
@@ -133,17 +133,19 @@ export class PixelUI {
   private async load(): Promise<void> {
     try {
       await loadFonts();
-      const files = [...raritySchema.options.map(heroFrameFile), 'dungeon/panel.png', 'dungeon/button.png', 'dungeon/hover.png', 'dungeon/pressed.png', 'dungeon/disabled.png', 'icon-sword.png', 'icon-armor.png', 'icon-chest.png', 'icon-potion.png', 'icon-gold.png', 'dungeon/insignia.png', 'dungeon/corridor.png', 'dungeon/summoning-hall.png'];
+      const files = [...raritySchema.options.map(heroFrameFile), 'dungeon/panel.png', 'dungeon/button.png', 'dungeon/hover.png', 'dungeon/pressed.png', 'dungeon/disabled.png', 'icon-sword.png', 'icon-armor.png', 'icon-chest.png', 'icon-potion.png', 'icon-gold.png', 'icon-role-tank.png', 'icon-role-dps.png', 'icon-role-support.png', 'dungeon/insignia.png', 'dungeon/corridor.png', 'dungeon/summoning-hall.png'];
       await Promise.all(files.map(async file => { const image = new Image(); image.src = new URL(file, rootUrl()).href; await image.decode(); this.images.set(file, image); }));
       this.readyFlag = true;
     } catch (error) { this.errors.push(String(error)); }
   }
   private drawManagementRole(ctx: CanvasRenderingContext2D, role: string, x: number, y: number): void {
-    // Integer-pixel plate + authored sword/shield/plus glyphs (no PNG load for roles).
+    // Integer-pixel plate + the shared role PNG (same file as the management DOM); authored glyph only until it loads.
     const left = Math.round(x), top = Math.round(y);
     ctx.fillStyle = '#17212d'; ctx.fillRect(left, top, 18, 18);
     ctx.fillStyle = '#101820'; ctx.fillRect(left + 1, top + 1, 16, 16);
-    drawRoleIcon(ctx, role, left + 1, top + 1, 1);
+    const image = this.images.get(`icon-role-${roleIconName(role)}.png`);
+    if (image) ctx.drawImage(image, left + 1, top + 1, 16, 16);
+    else drawRoleIcon(ctx, role, left + 1, top + 1, 1);
   }
   setPanel(tab: PanelTab | null): void {
     if (tab) { this.onPanelRequest(tab); return; }
