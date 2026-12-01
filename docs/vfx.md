@@ -2,7 +2,9 @@
 
 Presentation-only combat effects. Game logic still owns timing: damage, heals and statuses apply at the action's existing `impactTick`. Config `castTimeTicks` is an optional override for playback only; when omitted, playback uses the live action's start→impact so the same skill can stay in sync on heroes with different clip lengths. Offline simulation, fast-forward catch-up and headless sims never construct the renderer VFX layer, and `collectCombatVfx` is a pure read — calling it does not change results.
 
-Sheets are the Foundry 1.2.0 **lit** tier, drawn with nearest-neighbour scaling. Re-import with `python3 scripts/import-pvfx.py` (source unpack at `/workspace/vfx-research/pvfx-foundry/unpacked/`). Licence: CC0-1.0; credit appreciated: “VFX from PVFX Foundry by Pixel VFX Studio.” See `CREDITS.md` and `public/assets/vfx/PVFX-Foundry-LICENSE.txt`.
+The per-use-case catalog — every hero skill, optional enemy special, and buff or debuff, with a key-frame strip composited on the unit — is in [vfx-catalog.md](vfx-catalog.md). Images live in [`vfx/`](vfx/).
+
+Sheets are the Foundry 1.2.0 **lit** tier, drawn with nearest-neighbour scaling. Re-import with `python3 scripts/import-pvfx.py` (source unpack at `/workspace/vfx-research/pvfx-foundry/unpacked/`). Rebuild catalog previews with `python3 scripts/render-vfx-catalog.py`. Licence: CC0-1.0; credit appreciated: “VFX from PVFX Foundry by Pixel VFX Studio.” See `CREDITS.md` and `public/assets/vfx/PVFX-Foundry-LICENSE.txt`.
 
 Playback: frames `0..impactFrame` occupy exactly `castTimeMs` (so `impactFrame` is on screen at `castTime`); remaining frames play at the sheet's native `frameMs` and fade over 120ms without delaying the next attack. Status auras loop at native speed for the logic duration and stop on expiry or cleanse. Concurrent oneshots are capped (default 16); the oldest are dropped first. Auras are not capped.
 
