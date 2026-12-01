@@ -20,22 +20,10 @@ export function displayPower(state: Inventory, hero: OwnedHero) {
   return powerParts(hero, heroStats(state, hero)).total;
 }
 
-/** Each step reuses final-stat rounding, so the differences sum exactly to the equipped total. */
-export function statSources(state: Inventory, hero: OwnedHero) {
-  const naked = { ...hero, equipment: blankEquipment() };
-  const stages = [
-    ['Base + rarity', { ...naked, level: 1, stars: 1, anointRank: 0 }],
-    ['Level', { ...naked, stars: 1, anointRank: 0 }],
-    ['Stars', { ...naked, anointRank: 0 }],
-    ['Anoint', naked],
-    ['Gear', hero],
-  ] as const;
-  let previous = { maxHp: 0, atk: 0, def: 0, attackTicks: 0 };
-  return stages.map(([source, subject]) => {
-    const current = heroStats(state, subject);
-    const row = { source, hp: current.maxHp - previous.maxHp, atk: current.atk - previous.atk,
-      def: current.def - previous.def, ticks: current.attackTicks - previous.attackTicks };
-    previous = current;
-    return row;
-  });
+/** Hero-only stats (base, rarity, level, stars, Anoint) and what equipped gear adds on top; the two parts sum to the final stats. */
+export function heroGearStats(state: Inventory, hero: OwnedHero) {
+  const naked = heroStats(state, { ...hero, equipment: blankEquipment() }), full = heroStats(state, hero);
+  const pick = (s: typeof full) => ({ hp: s.maxHp, atk: s.atk, def: s.def, ticks: s.attackTicks });
+  const base = pick(naked), total = pick(full);
+  return { hero: base, gear: { hp: total.hp - base.hp, atk: total.atk - base.atk, def: total.def - base.def, ticks: total.ticks - base.ticks }, total };
 }

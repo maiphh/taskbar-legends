@@ -1,5 +1,4 @@
-import { CONFIG, type Rarity } from '../config';
-import type { HeroSort } from '../core/model';
+import type { Rarity } from '../config';
 
 export const heroTabs = ['items', 'skills', 'stats'] as const;
 export type HeroTab = typeof heroTabs[number];
@@ -13,13 +12,11 @@ export function adjacentTab(tab: HeroTab, key: string): HeroTab {
 }
 
 interface RosterEntry { id: string; name: string; rarity: Rarity; level: number; power: number }
-export function sortedHeroes<T extends RosterEntry>(entries: T[], party: string[], sort: HeroSort): T[] {
+/** One fixed order: formation heroes first (in slot order), then everyone else by Power, ties by displayed name. */
+export function sortedHeroes<T extends RosterEntry>(entries: T[], party: string[]): T[] {
   const position = (id: string) => party.includes(id) ? party.indexOf(id) : party.length;
-  return [...entries].sort((a, b) => {
-    const primary = sort === 'formation' ? position(a.id) - position(b.id)
-      : sort === 'level' ? b.level - a.level : CONFIG.rarity.order.indexOf(b.rarity) - CONFIG.rarity.order.indexOf(a.rarity);
-    return primary || b.power - a.power || a.name.localeCompare(b.name, 'en') || a.id.localeCompare(b.id, 'en');
-  });
+  return [...entries].sort((a, b) =>
+    position(a.id) - position(b.id) || b.power - a.power || a.name.localeCompare(b.name, 'en') || a.id.localeCompare(b.id, 'en'));
 }
 
 export function selectedEntry<T extends { id: string }>(entries: T[], selected: string) {

@@ -24,8 +24,7 @@ import { shouldRunManagementAnimation } from './animation';
 import { adjacentTab, heroTabs, selectedEntry, sortedHeroes, type HeroTab } from './hero-model';
 import { rosterScroll, syncRosterRail } from './roster-scroll';
 import { heroFrameStyle } from './rarity-frame';
-import { displayPower, powerParts, statSources } from '../core/power';
-import { heroSortSchema } from '../core/model';
+import { displayPower, heroGearStats, powerParts } from '../core/power';
 import { roleIconName } from './role-icons';
 
 export interface ManagementClient {
@@ -384,10 +383,6 @@ export class ManagementView {
     this.snapshotValue = next;
     const hero = next.roster.find(h => h.id === this.selectedHero);
     const old = previous?.roster.find(h => h.id === this.selectedHero);
-    if (previous && previous.heroSort !== next.heroSort && this.tab === 'heroes' && !this.equipOpen && !this.starPanel && !this.skillReview) {
-      this.selectedHero = '';
-      this.main.querySelector('.hero-strip')?.scrollTo(0, 0);
-    }
     if (!previous || !hero || !old) return;
     const delta = powerParts(hero, next.heroStats[hero.id]!).total - powerParts(old, previous.heroStats[old.id]!).total;
     if (!delta) return;
@@ -892,13 +887,7 @@ export class ManagementView {
     else if (name === 'altar-rarity') this.altarFilter = value;
     else if (name === 'hero-role') this.heroRoleFilter = value;
     else if (name === 'hero-rarity') this.heroRarityFilter = value;
-    else if (name === 'hero-sort') {
-      const sort = heroSortSchema.parse(value);
-      if (this.snapshotValue?.heroSort !== sort) {
-        void this.command({ type: 'sortHeroes', sort });
-        return;
-      }
-    } else if (name === 'party-preset') { if (value === 'balanced' || value === 'fastFarm' || value === 'bossSustain') void this.command({ type: 'autoParty', preset: value }); this.contentKey = ''; this.renderContent(); return; }
+    else if (name === 'party-preset') { if (value === 'balanced' || value === 'fastFarm' || value === 'bossSustain') void this.command({ type: 'autoParty', preset: value }); this.contentKey = ''; this.renderContent(); return; }
     else if (name === 'placement' && this.compactPrefs) {
       this.compactPrefs = { ...this.compactPrefs, placement: value === 'snapped' ? 'snapped' : 'free', ...(value === 'snapped' ? { snapEdge: 'bottom' as const } : {}) };
       if (value !== 'snapped') delete this.compactPrefs.snapEdge; void this.settingRequest(this.client.setCompactPrefs(this.compactPrefs));
@@ -1412,18 +1401,21 @@ export class ManagementView {
   }
 
   private heroStatsTab(state: ManagementSnapshot, hero: LoadoutHero): string {
-    const stats = state.heroStats[hero.id]!, parts = powerParts(hero, stats);
-    const sources = statSources(state, hero);
-    const number = (n: number) => Number(n.toFixed(2)).toLocaleString();
-    const rows = ([
-      ['HP', 'hp', stats.maxHp], ['ATK', 'atk', stats.atk], ['DEF', 'def', stats.def],
-      ['Interval (ticks)', 'ticks', stats.attackTicks],
-    ] as const).map(([name, key, final]) => `<tr><th scope="row">${name}</th>${sources.map((s, i) =>
-      `<td>${s[key] === 0 ? '—' : (i > 0 && s[key] > 0 ? '+' : '') + fmt(s[key])}</td>`).join('')}<td>—</td><td>${fmt(final)}</td></tr>`).join('');
-    return `<div class="stat-heading"><h3>Final stats</h3><span>${number(CONFIG.sim.ticksPerSecond / stats.attackTicks)} attacks/s</span></div>
-      <table class="hero-stats"><thead><tr><th>Stat</th>${sources.map(s => `<th>${s.source}</th>`).join('')}<th>Tome</th><th>Final</th></tr></thead>
-      <tbody>${rows}<tr><th scope="row">Skill potency</th><td>100%</td><td>—</td><td>—</td><td>—</td><td>—</td><td>${parts.potency > 1 ? '+' + pct(parts.potency - 1) : '—'}</td><td>${pct(parts.potency)}</td></tr></tbody></table>
-      <dl class="power-parts">${[['Offense',fmt(Math.round(parts.offense))],['Bulk',fmt(Math.round(parts.bulk))],['Role','×'+number(parts.roleWeight)],['Skill','×'+number(parts.skillMult)],['Power',fmt(parts.total)]].map(([label,value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+    const parts = powerParts(hero, state.heroStats[hero.id]!), split = heroGearStats(state, hero);
+    const speed = (ticks: number) => CONFIG.sim.ticksPerSecond / ticks;
+    const two = (n: number) => Number(n.toFixed(2)).toLocaleString();
+    const plus = (value: string, gear: number) => gear ? `${value} <span class="stat-gear">${gear < 0 ? '- ' : '+ '}${two(Math.abs(gear))}</span>` : value;
+    const heroSpeed = speed(split.hero.ticks), gearSpeed = speed(split.total.ticks) - heroSpeed;
+    const rows: [string, string][] = [
+      ['HP', plus(fmt(split.hero.hp), split.gear.hp)],
+      ['ATK', plus(fmt(split.hero.atk), split.gear.atk)],
+      ['DEF', plus(fmt(split.hero.def), split.gear.def)],
+      ['Attacks / s', plus(two(heroSpeed), Number(gearSpeed.toFixed(2)))],
+      ['Skill potency', pct(parts.potency)],
+    ];
+    return `<div class="stat-heading"><h3>Stats</h3><span>Hero <span class="stat-gear">+ gear</span></span></div>
+      <dl class="hero-stats">${rows.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>
+      <p class="stat-note">Hero stats include base, rarity, level, stars and Anoint. Tome ranks raise skill potency. <span class="stat-gear">+ N</span> is from equipped items.</p>`;
   }
 
   private rosterCard({ hero, rarity, power, name }: HeroEntry, party: string[]): string {
@@ -1462,7 +1454,7 @@ export class ManagementView {
       && (this.heroRarityFilter === 'all' || heroConfig(id).rarity === this.heroRarityFilter);
     const entries = state.roster.map(hero => ({ id: hero.id, hero, level: hero.level, name: shortName(hero.id),
       rarity: heroConfig(hero.id).rarity, power: powerParts(hero, state.heroStats[hero.id]!).total }));
-    const sorted = sortedHeroes(entries.filter(entry => matches(entry.id)), state.partyIds, state.heroSort);
+    const sorted = sortedHeroes(entries.filter(entry => matches(entry.id)), state.partyIds);
     const total = entries.reduce((sum, e) => sum + (state.partyIds.includes(e.id) ? e.power : 0), 0);
     const entry = selectedEntry(sorted, this.selectedHero);
     this.selectedHero = entry?.id ?? '';
@@ -1470,14 +1462,13 @@ export class ManagementView {
     const locked = CONFIG.heroes.filter(h => matches(h.id) && !state.roster.some(owned => owned.id === h.id)).map(h =>
       `<button type="button" class="hero-card locked-card" ${heroFrameStyle(h.rarity)} data-locked-hero="${h.id}" ${control('locked-'+h.id)}>
        <span class="card-scene"><small>${title(h.rarity)}</small>${this.portrait(h.id,this.portraitScale(h.id,76,52))}</span><span class="card-name">${esc(shortName(h.id))}</span><span>How to recruit</span></button>`).join('');
-    const sort = this.dropdown('hero-sort','Sort', [{value:'formation',label:'In formation'},{value:'rarity',label:'Rarity'},{value:'level',label:'Level'}],state.heroSort,142);
     const filters = this.dropdown('hero-role','Role',[{value:'all',label:'All roles'}, ...['tank','dps','support'].map(value => ({value,label:title(value)}))],this.heroRoleFilter,110)
       + this.dropdown('hero-rarity','Rarity',[{value:'all',label:'All rarities'}, ...raritySchema.options.map(value => ({value,label:title(value)}))],this.heroRarityFilter,120);
     const help = "Power is a quick estimate from final stats: attack × speed, HP and defence, boosted by skill rank. Higher is generally stronger; it doesn't change combat.";
     const detail = entry ? this.heroDossier(state, entry) : '<p>No owned heroes match these filters.</p>';
     const book = `<section class="hero-book"><header class="book-heading"><h2>Heroes</h2>${this.detailsOpener === 'formation' ? button('details-close','Back to Formation','data-details-close') : ''}
       <span>Formation Power <b>${fmt(total)}</b></span>${button('hero-power-help','?',`data-help-toggle data-help="${esc(help)}"`,{aria:'About Power'})}</header>
-      ${detail}<div class="roster-toolbar"><h3>Roster</h3><small>${state.roster.length} / ${CONFIG.heroes.length} owned</small>${filters}<span>Sort</span>${sort}</div>
+      ${detail}<div class="roster-toolbar"><h3>Roster</h3><small>${state.roster.length} / ${CONFIG.heroes.length} owned</small>${filters}<span class="roster-order" title="Formation heroes first, then highest Power">Order: Formation → Power</span></div>
       <div class="hero-shelf"><section class="hero-strip" data-scroll="hero-strip" aria-label="Hero roster" data-control="roster-strip" tabindex="0">${cards}${locked}</section><input class="roster-rail" aria-label="Scroll hero roster" data-control="roster-rail" type="range" min="0" max="100" value="0"></div></section>`;
     if (this.skillReview && entry) return [`<div inert class="hero-backdrop">${book}</div>${this.skillScreen(state, entry.hero, true)}`, ''];
     return [book, ''];

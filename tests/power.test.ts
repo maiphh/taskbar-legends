@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { blankEquipment, heroStats } from '../src/core/economy';
 import { createState } from '../src/core/game';
-import { displayPower, powerParts, statSources } from '../src/core/power';
+import { displayPower, heroGearStats, powerParts } from '../src/core/power';
 
 it('scores rounded final stats and Tome potency without changing state or consuming RNG', () => {
   const state = createState(31), hero = state.roster.find(h => h.id === 'mw1')!;
@@ -28,8 +28,10 @@ it('increases with gear, gear upgrades, level, stars, Anoint and each skill rank
   }
   for (let rank = 1; rank <= 4; rank++) { hero.skillRank = rank; scores.push(score()); }
   expect(scores.slice(1).every((value, i) => value > scores[i]!)).toBe(true);
-  const rows = statSources(state, hero);
+  const split = heroGearStats(state, hero);
   const stats = heroStats(state, hero);
+  expect(split.gear.atk).toBeGreaterThan(0);
   for (const [key, final] of [['hp', stats.maxHp], ['atk', stats.atk], ['def', stats.def], ['ticks', stats.attackTicks]] as const)
-    expect(rows.reduce((sum, row) => sum + row[key], 0)).toBe(final);
+    expect(split.hero[key] + split.gear[key]).toBe(final);
+  expect(heroGearStats(state, { ...hero, equipment: blankEquipment() }).gear).toEqual({ hp: 0, atk: 0, def: 0, ticks: 0 });
 });

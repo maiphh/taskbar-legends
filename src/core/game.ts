@@ -26,7 +26,7 @@ export function createState(seed = 1, options: { starterGear?: boolean } = {}): 
     quests: newQuestState(), eliteTickets: 0, elite: { pulls: 0, foundLegendary: false, pity: 0, newHero: 0 },
     tickets: CONFIG.rewards.startingTickets, pity: 0, highestCleared: 0, progress: { kind: 'PUSHING', stage: 1 },
     phase: { kind: 'battle' }, wave: 1, encounter: 0, stageStartedTick: 0, attemptPower: 0,
-    combatRules: 'party-v2', heroSort: 'formation', partyPreset: 'balanced', roster, partyIds: ['mw2', 'mw1', 'priest'],
+    combatRules: 'party-v2', partyPreset: 'balanced', roster, partyIds: ['mw2', 'mw1', 'priest'],
     halls: { best: { embers: [], hexes: [] } }, materials: emptyMaterials(),
     inventory: [], nextGearId: 1, party: [], enemies: [], retryFailures: 0, economyRevision: 0,
     stats: { clears: 0, losses: 0, retries: 0, bossFailures: 0, goldEarned: 0, pulls: 0, chests: 0, offlineClears: 0, offlineSeconds: 0 },
