@@ -1193,13 +1193,13 @@ export class ManagementView {
     const payout = fmt(salvageGold(item));
     const pips = { common: 1, rare: 2, epic: 3, legendary: 4 }[item.rarity];
     const powerDelta = result ? powerParts(hero, result.after).total - powerParts(hero, result.before).total : 0;
-    return `<div class="gear-preview"><span class="gear-glyph" data-rarity="${item.rarity}">${icon(SLOT_ICON[item.slot]!)}</span>
+    return `<div class="gear-detail-scroll"><div class="gear-preview"><span class="gear-glyph" data-rarity="${item.rarity}">${icon(SLOT_ICON[item.slot]!)}</span>
       <div><b>${rarityText(item.rarity, itemTitle(item))} +${item.level}/${CONFIG.gear.upgrade.maxLevel}</b><small>${'◆'.repeat(pips)} · ${source}${item.locked ? ' · Locked' : ''}</small></div></div>
       <strong class="gear-main-stat">${this.itemStatLine(item).split(' · ')[0]}</strong><p class="px-muted">${this.itemStatLine(item).split(' · ').slice(1).join(' · ')}</p>
       <p class="gear-power-delta">${result ? `Power ${powerDelta >= 0 ? '+' : ''}${fmt(powerDelta)} vs this hero’s current ${title(item.slot)}` : 'Calculating Power…'}</p>
       <p class="gear-compare-caption">On ${esc(shortName(hero.id))} · ${current ? esc(itemTitle(current)) + ' +' + current.level : 'Empty slot'}</p>
       <table class="gear-deltas px-equip-deltas"><thead><tr><th>Stat</th><th>Now</th><th>With item</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table>
-      ${result ? `<p class="gear-utility">Basic DPS ${result.delta.basicDps >= 0 ? '+' : ''}${result.delta.basicDps.toFixed(2)} · Party utility ${result.partyUtilityGain >= 0 ? '+' : ''}${result.partyUtilityGain.toFixed(2)}</p>` : ''}
+      ${result ? `<p class="gear-utility">Basic DPS ${result.delta.basicDps >= 0 ? '+' : ''}${result.delta.basicDps.toFixed(2)} · Party utility ${result.partyUtilityGain >= 0 ? '+' : ''}${result.partyUtilityGain.toFixed(2)}</p>` : ''}</div>
       <div class="gear-actions">${review ? `<p>Salvage ${esc(itemTitle(item))} +${item.level} for ${payout} gold?</p>
         ${button('salvage-cancel', 'Cancel', 'data-action="cancel-salvage"')}${button('salvage-confirm', 'Confirm salvage', 'data-action="confirm-salvage"')}` : `
         ${button('equip-apply', worn ? 'Unequip' : owner ? 'Transfer & equip' : 'Equip', `data-action="${worn ? 'unequip' : 'equip-selected'}"`, { primary: true, className: 'gear-apply' })}
@@ -1457,7 +1457,7 @@ export class ManagementView {
         <div class="hero-gear-actions">${button('quick-equip', 'Use best', 'data-action="quick-equip"', { aria: 'Use best free gear for this hero. Does not take gear from other heroes.' })}
         ${button('unequip-all', 'Unequip all', 'data-action="unequip-all"', { disabled: equipped === 0 })}
         ${button('hero-stash', `Bag ${state.inventory.length}/${CONFIG.gear.inventoryCap}`, 'data-gear-page="stash"', { icon: 'chest' })}${button('hero-upgrades', 'Enhance list', 'data-gear-page="upgrades"')}</div>
-        <p class="px-muted">Use best chooses the highest Power from free items and this hero’s gear. Worn gear stays with other heroes. Equipped items count toward the bag cap.</p></section></div>`;
+        <p class="px-muted">Uses free items and this hero’s gear only.</p></section></div>`;
     const xpNeeded = Math.round(CONFIG.growth.xpToNext.a * hero.level ** CONFIG.growth.xpToNext.p);
     return `<section class="hero-detail"><article class="hero-profile" ${heroFrameStyle(rarity)}>
       <div class="hero-stage"><span class="hero-tier">${title(rarity)}</span>
