@@ -37,7 +37,7 @@ export function spawnWave(state: GameState): void {
       const boss = kind.startsWith('boss');
       const unit: Unit = { id: `enemy-${state.encounter}-${state.wave}-${slot}`, sourceId: kind, side: 'enemy',
         hp: Math.round(definition.hp * mult), maxHp: Math.round(definition.hp * mult), atk: Math.round(definition.atk * mult), def: Math.round(definition.def * mult),
-        attackTicks: definition.attackTicks, range: definition.range, x: CONFIG.sim.enemySpawnX + slot * CONFIG.sim.enemySpawnSpacingPx,
+        spd: definition.spd, range: definition.range, x: CONFIG.sim.enemySpawnX + slot * CONFIG.sim.enemySpawnSpacingPx,
         slot, cooldown: CONFIG.combat.firstAttackDelayTicks, boss, attacks: 0,
         critChance: boss ? crit.bossChance : crit.enemyBaseChance, critDamage: boss ? crit.bossDamage : crit.enemyBaseDamage,
         shield: 0, shieldUntilTick: 0, bornTick: state.tick };

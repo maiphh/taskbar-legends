@@ -5,7 +5,7 @@ import type { GameState, HallId } from './model';
 import { getPartyEnemyDefinition, partyWaveKinds } from './party-enemies';
 import { getPartyHeroDefinitions } from './party-definitions';
 
-export interface FarmHeroProof { id: string; skillRank?: number; maxHp: number; atk: number; def: number; attackTicks: number; critChance?: number; critDamage?: number }
+export interface FarmHeroProof { id: string; skillRank?: number; maxHp: number; atk: number; def: number; spd?: number; critChance?: number; critDamage?: number }
 export interface EncounterFarmContext {
   encounter: number; stage: number; hall?: HallId; startedTick: number; rulesSignature: string; heroes: FarmHeroProof[];
 }
@@ -19,7 +19,7 @@ export interface OfflineFarmContext {
 
 // Bump when targeting, movement, gauge, timing, statuses, or resolver semantics change outside the fingerprinted data below.
 // Offline/farm-proof does not model own-turn statuses; online clear times may shift with statusEffects on.
-const PARTY_FARM_RESOLVER_REVISION = 'party-v2-farm-proof-resolver-2';
+const PARTY_FARM_RESOLVER_REVISION = 'party-v2-farm-proof-resolver-3';
 const enemyIds = ['grunt', 'archer', 'brute', 'boss_ch1', 'boss_ch2', 'assassin', 'bomber'] as const;
 function stableHash(value: string): string {
   let hash = 0x811c9dc5;
@@ -31,8 +31,6 @@ export function currentFarmRulesSignature(hall?: HallId): string {
     const original = 'enemies' in wave ? wave.enemies : [wave.boss, ...wave.adds];
     return partyWaveKinds(value.index, index + 1, original, value.isBoss);
   }) }));
-  // Keep the legacy campaign fingerprint across this content-only balance bump.
-  // Encounter mechanics are fingerprinted below and by PARTY_FARM_RESOLVER_REVISION.
   const fingerprint = { revision: PARTY_FARM_RESOLVER_REVISION, version: '1.5.0', ...(hall ? { hall: CONFIG.halls[hall], timeoutSec: CONFIG.halls.timeoutSec } : {}), combat: CONFIG.combat, sim: CONFIG.sim,
     enemies: CONFIG.enemies, statusEffects: CONFIG.statusEffects, waves, party: getPartyHeroDefinitions(),
     enemySpecials: enemyIds.map(id => getPartyEnemyDefinition(id)) };
@@ -40,11 +38,11 @@ export function currentFarmRulesSignature(hall?: HallId): string {
 }
 export const PARTY_FARM_RULES_SIGNATURE = currentFarmRulesSignature();
 
-function proofStats(id: string, stats: { skillRank?: number } & Pick<ReturnType<typeof heroStats>, 'maxHp' | 'atk' | 'def' | 'attackTicks'> & Partial<Pick<ReturnType<typeof heroStats>, 'critChance' | 'critDamage'>>): FarmHeroProof {
+function proofStats(id: string, stats: { skillRank?: number } & Pick<ReturnType<typeof heroStats>, 'maxHp' | 'atk' | 'def' | 'spd'> & Partial<Pick<ReturnType<typeof heroStats>, 'critChance' | 'critDamage'>>): FarmHeroProof {
   return {
     id,
     ...(stats.skillRank ? { skillRank: stats.skillRank } : {}),
-    maxHp: stats.maxHp, atk: stats.atk, def: stats.def, attackTicks: stats.attackTicks,
+    maxHp: stats.maxHp, atk: stats.atk, def: stats.def, spd: stats.spd,
     ...(stats.critChance !== undefined ? { critChance: stats.critChance } : {}),
     ...(stats.critDamage !== undefined ? { critDamage: stats.critDamage } : {}),
   };
@@ -55,7 +53,7 @@ export function captureEncounterFarmContext(state: GameState): EncounterFarmCont
   if (state.party.length !== CONFIG.sim.partySize) throw new Error('Cannot capture a farm proof without the spawned party');
   const hall = activeHall(state.progress)?.hall;
   return { ...(hall ? { hall } : {}), encounter: state.encounter, stage: state.progress.stage, startedTick: state.stageStartedTick, rulesSignature: currentFarmRulesSignature(hall),
-    heroes: [...state.party].sort((a, b) => a.slot - b.slot).map(unit => proofStats(unit.sourceId, unit)) };
+    heroes: [...state.party].sort((a, b) => a.slot - b.slot).map(unit => proofStats(unit.sourceId, { ...unit, spd: unit.spd! })) };
 }
 
 function sameStartingFormation(a: StageFarmProof, b: EncounterFarmContext): boolean {
@@ -90,7 +88,7 @@ function compatible(proof: StageFarmProof, state: GameState, signature: string):
     if (!id || !stored || id !== stored.id) return false;
     const hero = getOwned(state, id), stats = heroStats(state, hero);
     if ((hero.skillRank ?? 0) < (stored.skillRank ?? 0)) return false;
-    if (stats.maxHp < stored.maxHp || stats.atk < stored.atk || stats.def < stored.def || stats.attackTicks > stored.attackTicks
+    if (stored.spd === undefined || stats.maxHp < stored.maxHp || stats.atk < stored.atk || stats.def < stored.def || stats.spd < stored.spd
       || stats.critChance < (stored.critChance ?? 0) || stats.critDamage < (stored.critDamage ?? 0)) return false;
   }
   return true;

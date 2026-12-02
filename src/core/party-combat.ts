@@ -6,15 +6,16 @@ import { combatTime } from './clock';
 import { emit, goldChange } from './events';
 import { rollCrit } from './crit';
 import { applyPartyEffect, effectiveAttack, effectiveDamageReduction, effectiveDefense, effectActive, prunePartyEffects } from './party-effects';
-import { getPartyHeroDefinition } from './party-definitions';
+import { baseHeroSpd, getPartyHeroDefinition } from './party-definitions';
 import { getPartyEnemyDefinition } from './party-enemies';
 import { encounterKillReward } from './rewards';
 import {
   applyHeroSupportStatuses, applyOnHitStatuses, beginStatusTurn, breakStatusesOnHit, cleanseUnit, clearUnitStatuses,
   completeStatusTurn, finishStatusTurn, markStatusTurn, statusSystemOn, unitHasStatus,
 } from './status-effects';
-import { spendTurn, type GaugeUnit } from './turn/action-bar';
-import { canAct, fillMultiplier, onTurnStart, statusDef, type RunningStatus } from './turn/statuses';
+import { autoChooseSkill } from './turn/skills';
+import { advanceTurnMeter, effectiveSpd, spendTurn, type GaugeUnit } from './turn/action-bar';
+import { canAct, onTurnStart, statusDef, type RunningStatus } from './turn/statuses';
 import { actionBoundaries, createActionTimeline, hasUnfinishedPresentation } from './turn/animation-timing';
 import type { GameEvent, GameState, PartyProjectile, Unit } from './model';
 
@@ -54,17 +55,12 @@ export const ENEMY_MARCH_LIMIT_PX = marchLimitPx();
 
 export type SkillDelivery = 'leap' | 'cast';
 
-/** Turn gauge speed from role and basic style. Not pixel movement speed. */
+function permanentSpd(unit: Unit): number {
+  return unit.spd ?? (unit.side === 'hero' ? baseHeroSpd(unit.sourceId) : getPartyEnemyDefinition(unit.sourceId).spd);
+}
+
 export function turnSpd(unit: Unit): number {
-  if (unit.side === 'enemy') {
-    if (unit.sourceId === 'assassin') return 110;
-    const style = getPartyEnemyDefinition(unit.sourceId).basicStyle;
-    return style === 'projectile' ? 100 : 95;
-  }
-  const hero = getPartyHeroDefinition(unit.sourceId);
-  if (hero.role === 'tank') return 90;
-  if (hero.role === 'support') return 115;
-  return hero.basic.style === 'melee' ? 100 : 105;
+  return effectiveSpd(permanentSpd(unit), unit.statuses ?? []);
 }
 
 export interface Body { x: number; radius: number }
@@ -79,7 +75,7 @@ export function combatEventAge(state: GameState, event: GameEvent): number | nul
   if (event.combatEncounter !== state.encounter) return null;
   return presentationCombatTime(state) - (event.combatTick ?? event.tick);
 }
-export function partyUnitFields(unit: Unit): Pick<Unit, 'radius' | 'speed' | 'range' | 'facing' | 'targetId' | 'moving' | 'action' | 'mana'> {
+export function partyUnitFields(unit: Unit): Pick<Unit, 'radius' | 'speed' | 'range' | 'facing' | 'targetId' | 'moving' | 'action'> {
   const role = unit.side === 'hero' ? getPartyHeroDefinition(unit.sourceId).role : null;
   const radius = unit.side === 'hero' && role === 'tank' ? PARTY_V2.radius.tank : PARTY_V2.radius.normal;
   const enemyDefinition = unit.side === 'enemy' ? getPartyEnemyDefinition(unit.sourceId) : undefined;
@@ -87,7 +83,7 @@ export function partyUnitFields(unit: Unit): Pick<Unit, 'radius' | 'speed' | 'ra
     ? enemyDefinition!.speed
     : role === 'tank' ? PARTY_V2.speed.tank : role === 'dps' && getPartyHeroDefinition(unit.sourceId).tags.includes('melee') ? PARTY_V2.speed.melee : role === 'support' ? PARTY_V2.speed.support : PARTY_V2.speed.ranged;
   const range = unit.side === 'enemy' ? enemyDefinition!.range : getPartyHeroDefinition(unit.sourceId).basic.range;
-  return { radius, speed, range, facing: unit.side === 'hero' ? 1 : -1, targetId: null, moving: false, mana: 0, action: { state: 'idle' } };
+  return { radius, speed, range, facing: unit.side === 'hero' ? 1 : -1, targetId: null, moving: false, action: { state: 'idle' } };
 }
 
 type ActionKind = 'attack' | 'heal';
@@ -95,7 +91,7 @@ type PickedTarget = { target: Unit; kind: ActionKind; abilityId?: string };
 type Impact = { source: Unit; target: Unit; targetId: string; kind: ActionKind; abilityId?: string; reason?: 'target' | 'range' | 'facing' | 'unneeded' };
 type EffectKind = 'atkBonus' | 'atkReduction' | 'defReduction' | 'damageReduction';
 type DamageIntent = { source: Unit; target: Unit; coefficient: number; snapAtk?: number; abilityId: string; basic: boolean; projectileId?: string; interceptable: boolean; primary: boolean; critable: boolean };
-type PendingHeal = { source: Unit; target: Unit; amount: number; effect?: { group: string; kind: EffectKind; magnitude: number; durationTicks: number }; requiresHit?: { sourceId: string; targetId: string }; cooldownId?: string; cooldownTicks?: number; impact?: Impact; basic?: boolean };
+type PendingHeal = { source: Unit; target: Unit; amount: number; effect?: { group: string; kind: EffectKind; magnitude: number; durationTurns: number }; requiresHit?: { sourceId: string; targetId: string }; ability?: Pick<ReturnType<typeof rankedActive>, 'id' | 'cooldownTurns'>; impact?: Impact; basic?: boolean };
 
 function compareId(a: Unit, b: Unit): number { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; }
 function living(units: readonly Unit[]): Unit[] { return units.filter(unit => unit.hp > 0).sort(compareId); }
@@ -119,18 +115,31 @@ function unitStatuses(unit: Unit): RunningStatus[] {
   return (unit.statuses ??= []) as RunningStatus[];
 }
 function toGaugeUnit(unit: Unit): GaugeUnit & { ref: Unit } {
-  if (unit.gauge === undefined) unit.gauge = 0;
   return {
     id: unit.id,
     side: unit.side === 'hero' ? 'party' : 'enemy',
     slot: unit.slot,
-    gauge: unit.gauge,
-    spd: turnSpd(unit),
+    gauge: unit.gauge ?? 0,
+    spd: permanentSpd(unit),
     hp: unit.hp,
-    statuses: unitStatuses(unit),
+    statuses: unit.statuses ?? [],
     ref: unit,
   };
 }
+/** Forecast from a snapshot. Future impacts, deaths and speed changes cause the strip to refresh. */
+export function previewTurnOrder(state: Pick<GameState, 'party' | 'enemies'>, count: number): Unit[] {
+  const units = [...state.party, ...state.enemies].filter(unit => unit.hp > 0).map(toGaugeUnit);
+  const order: Unit[] = [];
+  while (order.length < count) {
+    const actor = advanceTurnMeter(units);
+    if (actor) {
+      order.push(actor.ref);
+      spendTurn(actor);
+    } else if (units.every(unit => unit.statuses.some(status => statusDef(status.id)?.locksGauge))) break;
+  }
+  return order;
+}
+
 function syncGauge(wrapper: GaugeUnit & { ref: Unit }): void {
   wrapper.ref.gauge = wrapper.gauge;
 }
@@ -157,7 +166,7 @@ function releaseStalePresentations(state: GameState, units: readonly Unit[], now
       if (finishedRecovery) unit.action = { state: 'idle' };
       else if (presentationOverdue(action.startTick, end, now) && !(keepResolvable && due)) {
         unit.action = { state: 'idle' };
-        if (statusSystemOn()) finishStatusTurn(state, unit, now);
+        finishStatusTurn(state, unit, now);
         emit(state, { type: 'presentationForced', unitId: unit.id, kind: 'action' }, now);
       }
     }
@@ -166,7 +175,7 @@ function releaseStalePresentations(state: GameState, units: readonly Unit[], now
     const due = Number.isFinite(special.impactTick) && special.impactTick <= now;
     if (presentationOverdue(special.startTick, special.impactTick, now) && !(keepResolvable && due)) {
       delete unit.specialAction;
-      if (statusSystemOn()) finishStatusTurn(state, unit, now);
+      finishStatusTurn(state, unit, now);
       emit(state, { type: 'presentationForced', unitId: unit.id, kind: 'special' }, now);
     }
   }
@@ -188,16 +197,16 @@ function hurtAlly(state: GameState, threshold = 0.9): Unit | undefined {
   return living(state.party).filter(ally => ally.hp / ally.maxHp < threshold).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || compareId(a, b))[0];
 }
 function attackTarget(state: GameState, source: Unit): Unit | undefined { return existingTarget(state, source) ?? nearest(source, living(targetPool(state, source, 'attack'))); }
-function setCooldown(unit: Unit, id: string, readyAt: number): void { (unit.partyCooldowns ??= {})[id] = readyAt; }
-function cooldownReady(unit: Unit, id: string, now: number): boolean { return (unit.partyCooldowns?.[id] ?? 0) <= now; }
+function setCooldown(unit: Unit, id: string, turns: number): void { (unit.cooldowns ??= {})[id] = turns; }
+
 function threatened(state: GameState, unit: Unit): boolean {
   return living(state.enemies).some(enemy => enemy.targetId === unit.id || distance(enemy, unit) <= enemy.range + radius(unit));
 }
 function supportTarget(state: GameState): Unit | undefined {
-  return living(state.party).sort((a, b) => effectiveAttack(state, b) / b.attackTicks - effectiveAttack(state, a) / a.attackTicks || compareId(a, b))[0];
+  return living(state.party).sort((a, b) => effectiveAttack(state, b) * turnSpd(b) - effectiveAttack(state, a) * turnSpd(a) || compareId(a, b))[0];
 }
 function chooseActive(state: GameState, source: Unit, target: Unit | undefined): PickedTarget | undefined {
-  const def = partyDef(source); if (!def || (source.mana ?? 0) < manaCost(def)) return undefined;
+  const def = partyDef(source); if (!def) return undefined;
   const active = def.active;
   const enemy = target;
   let picked: PickedTarget | undefined;
@@ -227,14 +236,14 @@ function chooseActive(state: GameState, source: Unit, target: Unit | undefined):
   }
   return picked;
 }
-function manaCost(def: NonNullable<ReturnType<typeof partyDef>>): number {
-  return def.active.manaCost ?? 60;
-}
 function chooseTarget(state: GameState, source: Unit): PickedTarget | undefined {
   if (source.side === 'hero') {
     const def = getPartyHeroDefinition(source.sourceId), target = attackTarget(state, source);
-    const active = chooseActive(state, source, target);
-    if (active) return active;
+    const ready = autoChooseSkill<{ id: string }>([def.active], source.cooldowns ?? {}, def.basic);
+    if (ready === def.active) {
+      const picked = chooseActive(state, source, target);
+      if (picked) return picked;
+    }
     if (def.basic.style === 'heal') {
       const hurt = hurtAlly(state, 0.9);
       if (hurt) return { target: hurt, kind: 'heal', abilityId: def.basic.id };
@@ -283,8 +292,8 @@ function startEnemySpecial(state: GameState, source: Unit, now: number): boolean
   }
   if (!target) return false;
   if (special.kind === 'localArea') {
-    if (!cooldownReady(source, special.abilityId, now)) return false;
-    setCooldown(source, special.abilityId, now + special.cooldownTicks);
+    if ((source.cooldowns?.[special.abilityId] ?? 0) > 0) return false;
+    setCooldown(source, special.abilityId, special.cooldownTurns);
   } else if (special.kind === 'bossLocal' || special.kind === 'bossGlobal') {
     const successful = source.procCounters?.basicSuccess ?? 0, used = source.procCounters?.bossPattern ?? 0;
     if (successful < (used + 1) * (echo?.cleaveEvery ?? special.every)) return false;
@@ -323,7 +332,7 @@ function advanceEnemySpecials(state: GameState, now: number): { busy: Set<string
       const targets = action.global ? living(state.party) : living(state.party).filter(target => Math.abs(target.x - action.centerX) <= action.radius + radius(target));
       for (const target of targets.sort(compareId)) damage.push({ source, target, coefficient, abilityId: action.abilityId, basic: false, interceptable: !action.global, primary: target.id === action.targetId, critable: isCritableAbility(source, action.abilityId, false) });
       delete source.specialAction;
-      if (statusSystemOn()) finishStatusTurn(state, source, now);
+      finishStatusTurn(state, source, now);
       continue;
     }
     if (action.state === 'assassinDash') {
@@ -332,7 +341,7 @@ function advanceEnemySpecials(state: GameState, now: number): { busy: Set<string
       delete source.specialAction;
       source.moving = false;
       if (!target) {
-        if (statusSystemOn()) finishStatusTurn(state, source, now);
+        finishStatusTurn(state, source, now);
         continue;
       }
       source.facing = aimDirection(source, target);
@@ -346,7 +355,7 @@ function advanceEnemySpecials(state: GameState, now: number): { busy: Set<string
     if (!target) {
       delete source.specialAction;
       source.moving = false;
-      if (statusSystemOn()) finishStatusTurn(state, source, now);
+      finishStatusTurn(state, source, now);
       continue;
     }
     if (action.state === 'assassinMark') {
@@ -354,7 +363,7 @@ function advanceEnemySpecials(state: GameState, now: number): { busy: Set<string
       const enemy = getPartyEnemyDefinition(source.sourceId), special = enemy.special;
       if (!special || special.kind !== 'assassin') {
         delete source.specialAction;
-        if (statusSystemOn()) finishStatusTurn(state, source, now);
+        finishStatusTurn(state, source, now);
         continue;
       }
       delete source.specialAction;
@@ -385,7 +394,7 @@ function miss(state: GameState, impact: Impact, reason: Impact['reason']): void 
   const action = impact.source.action;
   if (action?.state === 'windup') {
     recover(impact.source, action, { side: action.targetSide ?? impact.target.side, slot: action.targetSlot ?? impact.target.slot }, action.targetCount ?? 1);
-    if (statusSystemOn()) completeStatusTurn(state, impact.source, now);
+    completeStatusTurn(state, impact.source, now);
   }
 }
 function rewardDeath(state: GameState, target: Unit): void {
@@ -393,17 +402,18 @@ function rewardDeath(state: GameState, target: Unit): void {
   const reward = encounterKillReward(state, target.sourceId);
   goldChange(state, reward.gold, 'kill'); grantXp(state, reward.xp);
 }
-function applyEffect(state: GameState, source: Unit, target: Unit, effect: { group: string; kind: EffectKind; magnitude: number; durationTicks: number; stackPolicy?: 'strongestRefresh' | 'sourceAura' }, now: number, emitIfChanged = true): void {
-  const value = { id: `${effect.group}:${target.id}`, sourceId: source.id, targetId: target.id, group: effect.group, kind: effect.kind, magnitude: effect.magnitude, appliedAtTick: now, expiresAtTick: now + effect.durationTicks, stackPolicy: effect.stackPolicy ?? 'strongestRefresh' } as const;
+function applyEffect(state: GameState, source: Unit, target: Unit, effect: { group: string; kind: EffectKind; magnitude: number; durationTurns: number; stackPolicy?: 'strongestRefresh' | 'sourceAura' }, now: number, emitIfChanged = true): void {
+  const value = { id: `${effect.group}:${target.id}`, sourceId: source.id, targetId: target.id, group: effect.group, kind: effect.kind, magnitude: effect.magnitude, appliedAtTick: now, expiresAtTick: now, turnsLeft: effect.durationTurns, stackPolicy: effect.stackPolicy ?? 'strongestRefresh' } as const;
   applyPartyEffect(state, { ...value });
-  if (emitIfChanged) emit(state, { type: 'effect', sourceId: source.id, targetId: target.id, effectId: effect.group, group: effect.group, expiresAtTick: now + effect.durationTicks }, now);
+  if (emitIfChanged) emit(state, { type: 'effect', sourceId: source.id, targetId: target.id, effectId: effect.group, group: effect.group, expiresAtTick: now }, now);
 }
-export function applyPartyShield(state: GameState, source: Unit, target: Unit, amount: number, durationTicks: number, now: number): void {
-  const active = target.shieldUntilTick > now, previous = active ? target.shield : 0;
+export function applyPartyShield(state: GameState, source: Unit, target: Unit, amount: number, durationTurns: number, now: number): void {
+  const active = (target.shieldTurns ?? 0) > 0 || target.shieldUntilTick > now, previous = active ? target.shield : 0;
   const nextAmount = Math.round(amount);
   if (!active || nextAmount > previous) target.shieldProviderId = source.id;
   target.shield = Math.max(previous, nextAmount);
-  target.shieldUntilTick = Math.max(active ? target.shieldUntilTick : 0, now + durationTicks);
+  target.shieldTurns = Math.max(target.shieldTurns ?? 0, durationTurns);
+  target.shieldAppliedAtTick = now;
   emit(state, { type: 'skill', unitId: source.id, skill: 'shield' }, now);
 }
 function heal(state: GameState, source: Unit, target: Unit, amount: number, now: number): number {
@@ -418,36 +428,21 @@ function commitAbility(state: GameState, impact: Impact, now: number): boolean {
   const ability = rankedActive(source.sourceId, source.skillRank); if (ability.id !== id) return false;
   const target = impact.target;
   switch (ability.kind) {
-    case 'shield': applyPartyShield(state, source, source, source.maxHp * (ability.shieldFraction ?? 0), ability.durationTicks ?? 0, now); break;
-    case 'selfHeal': heal(state, source, source, source.maxHp * (ability.healCoefficient ?? 0), now); break;
-    case 'burstHeal': {
-      const healed = heal(state, source, target, effectiveAttack(state, source) * (ability.healCoefficient ?? 0), now);
-      if (healed > 0) {
-        if (statusSystemOn()) {
-          cleanseUnit(state, source, target, ability.id, now);
-          applyHeroSupportStatuses(state, source, target, ability.id, now, { healed: true });
-        } else {
-          applyEffect(state, source, target, { group: 'healing-guard', kind: 'damageReduction', magnitude: 0.1, durationTicks: ticksForSeconds(2) }, now);
-        }
-      }
-      if (!healed) return false; break;
-    }
+    case 'shield': applyPartyShield(state, source, source, source.maxHp * (ability.shieldFraction ?? 0), ability.durationTurns ?? 0, now); break;
     case 'buff':
       if (statusSystemOn()) applyHeroSupportStatuses(state, source, target, ability.id, now, { potency: rankPotency(source.skillRank) });
-      else applyEffect(state, source, target, { group: 'party-atk-buff', kind: 'atkBonus', magnitude: ability.atkBonus ?? 0, durationTicks: ability.durationTicks ?? 0 }, now);
+      else applyEffect(state, source, target, { group: 'party-atk-buff', kind: 'atkBonus', magnitude: ability.atkBonus ?? 0, durationTurns: ability.durationTurns ?? 0 }, now);
       break;
     case 'weaken':
       if (statusSystemOn()) applyHeroSupportStatuses(state, source, target, ability.id, now, { potency: rankPotency(source.skillRank) });
       else {
-        applyEffect(state, source, target, { group: 'enemy-atk-weaken', kind: 'atkReduction', magnitude: ability.atkReduction ?? 0, durationTicks: ability.durationTicks ?? 0 }, now);
-        applyEffect(state, source, target, { group: 'enemy-def-weaken', kind: 'defReduction', magnitude: ability.defReduction ?? 0, durationTicks: ability.durationTicks ?? 0 }, now);
+        applyEffect(state, source, target, { group: 'enemy-atk-weaken', kind: 'atkReduction', magnitude: ability.atkReduction ?? 0, durationTurns: ability.durationTurns ?? 0 }, now);
+        applyEffect(state, source, target, { group: 'enemy-def-weaken', kind: 'defReduction', magnitude: ability.defReduction ?? 0, durationTurns: ability.durationTurns ?? 0 }, now);
       }
       break;
-    case 'selfSustain': return false;
-    case 'cleave': case 'projectile': case 'fireball': case 'singleBurst': return false;
-    case 'intercept': return false;
+    default: return false;
   }
-  source.mana = 0; emit(state, { type: 'skill', unitId: source.id, skill: ability.id }, now); return true;
+  setCooldown(source, ability.id, ability.cooldownTurns); emit(state, { type: 'skill', unitId: source.id, skill: ability.id }, now); return true;
 }
 function isCritableAbility(source: Unit, abilityId: string, basic: boolean): boolean {
   const def = partyDef(source);
@@ -485,7 +480,7 @@ function applyDamageBatch(state: GameState, intents: DamageIntent[], now: number
   for (const intent of ordered) {
     const target = intent.target;
     if (target.hp <= 0 && !hpLeft.has(target.id)) continue;
-    if (!shieldLeft.has(target.id)) { shieldLeft.set(target.id, target.shieldUntilTick > now ? target.shield : 0); hpLeft.set(target.id, target.hp); initialHp.set(target.id, target.hp); }
+    if (!shieldLeft.has(target.id)) { shieldLeft.set(target.id, (target.shieldTurns ?? 0) > 0 || target.shieldUntilTick > now ? target.shield : 0); hpLeft.set(target.id, target.hp); initialHp.set(target.id, target.hp); }
     const base = damageAmount(state, intent.source, target, intent.coefficient, intent.snapAtk);
     const { critChance, critDamage } = unitCritStats(intent.source);
     const { amount, crit } = rollCrit(state, base, intent.critable, critChance, critDamage);
@@ -514,20 +509,11 @@ function applyDamageBatch(state: GameState, intents: DamageIntent[], now: number
 function successfulBasic(result: DamageResult): void {
   const { intent } = result, source = intent.source;
   source.procCounters ??= {}; source.procCounters.basicSuccess = (source.procCounters.basicSuccess ?? 0) + 1;
-  const def = partyDef(source); if (!def) return;
-  source.mana = Math.min(manaCost(def), (source.mana ?? 0) + 20);
-}
-function basicCoefficient(source: Unit, target: Unit): number {
-  const def = partyDef(source); if (!def) return 1;
-  if (source.action && source.side === 'hero') return def.basic.coefficient;
-  void target;
-  return def.basic.coefficient;
 }
 function prepareAttack(state: GameState, impact: Impact, now: number, damage: DamageIntent[], heals: PendingHeal[]): void {
   const source = impact.source, target = impact.target, def = partyDef(source), active = def?.active, id = impact.abilityId ?? def?.basic.id ?? 'enemy-basic';
   const ability = active?.id === id ? rankedActive(source.sourceId, source.skillRank) : undefined, basic = !ability;
-  if (ability && ['shield', 'buff', 'weaken'].includes(ability.kind)) { commitAbility(state, impact, now); return; }
-  const baseCoefficient = basic ? (def?.basic.style === 'heal' ? def?.basic.fallbackCoefficient ?? 0.7 : basicCoefficient(source, target)) : ability?.coefficient ?? 1;
+  const baseCoefficient = basic ? (def?.basic.style === 'heal' ? def?.basic.fallbackCoefficient ?? 0.7 : def?.basic.coefficient ?? 1) : ability?.coefficient ?? 1;
   if (ability?.kind === 'selfSustain') heals.push({ source, target: source, amount: source.maxHp * (ability.healCoefficient ?? 0), requiresHit: { sourceId: source.id, targetId: target.id } });
   const add = (victim: Unit, coefficient: number, primary: boolean, interceptable = true): void => {
     damage.push({ source, target: victim, coefficient, abilityId: id, basic, interceptable, primary, critable: isCritableAbility(source, id, basic) });
@@ -544,7 +530,7 @@ function prepareAttack(state: GameState, impact: Impact, now: number, damage: Da
       add(secondary, ability.secondaryCoefficient ?? 0, false, false);
     }
   }
-  if (ability) { source.mana = 0; emit(state, { type: 'skill', unitId: source.id, skill: ability.id }, now); }
+  if (ability) { setCooldown(source, ability.id, ability.cooldownTurns); emit(state, { type: 'skill', unitId: source.id, skill: ability.id }, now); }
 }
 function advanceProjectiles(state: GameState, now: number): { damage: DamageIntent[]; consumed: Set<string> } {
   const damage: DamageIntent[] = [], consumed = new Set<string>(), keep: PartyProjectile[] = [];
@@ -591,16 +577,12 @@ export function cancelPartyEncounterEffects(state: GameState): void {
 }
 
 function beginActorTurn(state: GameState, unit: Unit, now: number): void {
-  const wrapper = toGaugeUnit(unit);
-  spendTurn(wrapper);
-  syncGauge(wrapper);
   if (statusSystemOn()) {
     if (!beginStatusTurn(state, unit, now)) {
       unit.action = { state: 'idle' };
       unit.moving = false;
       return;
     }
-    markStatusTurn(unit);
   } else {
     const statuses = unitStatuses(unit);
     if (!canAct(statuses)) {
@@ -612,6 +594,7 @@ function beginActorTurn(state: GameState, unit: Unit, now: number): void {
       return;
     }
   }
+  markStatusTurn(unit);
   if (startEnemySpecial(state, unit, now)) {
     unit.moving = false;
     return;
@@ -620,14 +603,14 @@ function beginActorTurn(state: GameState, unit: Unit, now: number): void {
   if (!choice) {
     unit.targetId = null;
     unit.action = { state: 'idle' };
-    if (statusSystemOn()) finishStatusTurn(state, unit, now);
+    finishStatusTurn(state, unit, now);
     return;
   }
   const target = targetPool(state, unit, choice.kind).find(item => item.id === choice.target.id && item.hp > 0);
   if (!target) {
     unit.targetId = null;
     unit.action = { state: 'idle' };
-    if (statusSystemOn()) finishStatusTurn(state, unit, now);
+    finishStatusTurn(state, unit, now);
     return;
   }
   const direction = Math.sign(target.x - unit.x);
@@ -653,11 +636,6 @@ function resolveDueImpacts(state: GameState, startUnits: Unit[], now: number, sp
       due.push({ source, target: target ?? source, targetId: action.targetId, kind: action.kind, abilityId: action.abilityId, reason: 'target' });
       continue;
     }
-    const def = partyDef(source);
-    if (def && action.abilityId === def.active.id && (source.mana ?? 0) < manaCost(def)) {
-      due.push({ source, target, targetId: action.targetId, kind: action.kind, abilityId: action.abilityId, reason: 'unneeded' });
-      continue;
-    }
     due.push({ source, target, targetId: target.id, kind: action.kind, abilityId: action.abilityId });
   }
   for (const impact of due) if (impact.reason) miss(state, impact, impact.reason);
@@ -677,24 +655,21 @@ function resolveDueImpacts(state: GameState, startUnits: Unit[], now: number, sp
     if (impact.kind === 'heal') {
       const def = partyDef(impact.source), basic = !impact.abilityId || impact.abilityId === def?.basic.id;
       const ability = def && !basic && def.active.id === impact.abilityId ? rankedActive(impact.source.sourceId, impact.source.skillRank) : undefined;
-      if (ability?.kind === 'shield') { commitAbility(state, impact, now); continue; }
       if (basic) {
         const coefficient = def?.basic.coefficient ?? 1.2;
         heals.push({ source: impact.source, target: impact.target, amount: effectiveAttack(state, impact.source) * coefficient, impact, basic: true });
       } else if (ability?.kind === 'selfHeal') {
-        heals.push({ source: impact.source, target: impact.source, amount: impact.source.maxHp * (ability.healCoefficient ?? 0), impact, cooldownId: ability.id, cooldownTicks: ability.cooldownTicks });
+        heals.push({ source: impact.source, target: impact.source, amount: impact.source.maxHp * (ability.healCoefficient ?? 0), impact, ability });
       } else if (ability?.kind === 'burstHeal') {
         heals.push({ source: impact.source, target: impact.target, amount: effectiveAttack(state, impact.source) * (ability.healCoefficient ?? 0), impact,
-          effect: { group: 'healing-guard', kind: 'damageReduction', magnitude: 0.1, durationTicks: ticksForSeconds(2) }, cooldownId: ability.id, cooldownTicks: ability.cooldownTicks });
+          effect: { group: 'healing-guard', kind: 'damageReduction', magnitude: 0.1, durationTurns: def?.passive.durationTurns ?? CONFIG.combat.turns.legacyGuardTurns }, ability });
       } else miss(state, impact, 'unneeded');
     } else prepareAttack(state, impact, now, damage, heals);
   }
   const projectileImpacts = advanceProjectiles(state, now); damage.push(...projectileImpacts.damage);
-  const results = applyDamageBatch(state, damage, now), successfulHits = new Set<string>(), tankDamage = new Set<string>();
+  const results = applyDamageBatch(state, damage, now), successfulHits = new Set<string>();
   for (const result of results) {
     if (result.total > 0) successfulHits.add(`${result.intent.source.id}/${result.intent.target.id}`);
-    const victim = result.intent.target;
-    if (result.hpDamage > 0 && victim.side === 'hero' && isTank(victim) && result.intent.source.side === 'enemy') tankDamage.add(victim.id);
     if (result.intent.basic && result.intent.primary && result.total > 0) successfulBasic(result);
   }
   if (statusSystemOn()) {
@@ -706,31 +681,25 @@ function resolveDueImpacts(state: GameState, startUnits: Unit[], now: number, sp
       applyOnHitStatuses(state, source, target, abilityId, primary, now, { delivery });
     }
   }
-  for (const id of tankDamage) { const tank = state.party.find(unit => unit.id === id); if (tank) tank.mana = Math.min(manaCost(partyDef(tank)!), (tank.mana ?? 0) + 5); }
-  for (const impact of valid) {
-    if (impact.abilityId) {
-      const def = partyDef(impact.source), active = def?.active;
-      if (active?.id === impact.abilityId && active.kind === 'projectile' && (impact.source.partyCooldowns?.[active.id] ?? 0) <= now) setCooldown(impact.source, active.id, now + active.cooldownTicks);
-    }
-  }
   prunePartyEffects(state);
   const missedHeals = new Set<Impact>();
   for (const entry of heals) {
     if (entry.requiresHit && !successfulHits.has(`${entry.requiresHit.sourceId}/${entry.requiresHit.targetId}`)) continue;
     const actual = heal(state, entry.source, entry.target, entry.amount, now);
     if (actual > 0) {
-      if (statusSystemOn() && entry.cooldownId === 'priest-burst-heal') {
-        cleanseUnit(state, entry.source, entry.target, entry.cooldownId, now);
-        applyHeroSupportStatuses(state, entry.source, entry.target, entry.cooldownId, now, { healed: true });
-      } else if (statusSystemOn() && entry.cooldownId === 'bruiser-heal') {
-        applyHeroSupportStatuses(state, entry.source, entry.target, entry.cooldownId, now, { healed: true });
+      if (statusSystemOn() && entry.ability?.id === 'priest-burst-heal') {
+        cleanseUnit(state, entry.source, entry.target, entry.ability.id, now);
+        applyHeroSupportStatuses(state, entry.source, entry.target, entry.ability.id, now, { healed: true });
+      } else if (statusSystemOn() && entry.ability?.id === 'bruiser-heal') {
+        applyHeroSupportStatuses(state, entry.source, entry.target, entry.ability.id, now, { healed: true });
       } else if (entry.effect) {
         applyEffect(state, entry.source, entry.target, entry.effect, now);
       }
-      if (entry.cooldownId) {
-        entry.source.mana = 0;
+      if (entry.ability) {
+        setCooldown(entry.source, entry.ability.id, entry.ability.cooldownTurns);
+        emit(state, { type: 'skill', unitId: entry.source.id, skill: entry.ability.id }, now);
       }
-      if (entry.basic) { entry.source.attacks += 1; entry.source.mana = Math.min(manaCost(partyDef(entry.source)!), (entry.source.mana ?? 0) + 20); }
+      if (entry.basic) entry.source.attacks += 1;
     } else if (entry.impact) missedHeals.add(entry.impact);
   }
   for (const impact of missedHeals) emit(state, { type: 'miss', unitId: impact.source.id, targetId: impact.targetId, kind: 'heal', reason: 'unneeded' }, now);
@@ -739,8 +708,8 @@ function resolveDueImpacts(state: GameState, startUnits: Unit[], now: number, sp
     if (action?.state === 'windup') {
       const anchor = { side: action.targetSide ?? impact.target.side, slot: action.targetSlot ?? impact.target.slot };
       recover(impact.source, action, anchor, action.targetCount ?? Math.max(1, state.enemies.length));
-      if (statusSystemOn()) completeStatusTurn(state, impact.source, now);
-      else {
+      completeStatusTurn(state, impact.source, now);
+      if (!statusSystemOn()) {
         const turned = onTurnStart({ id: impact.source.id, hp: impact.source.hp, maxHp: impact.source.maxHp, statuses: unitStatuses(impact.source) });
         impact.source.hp = turned.unit.hp;
         impact.source.statuses = turned.unit.statuses;
@@ -765,7 +734,7 @@ export function partyCombatTick(state: GameState, allowNewActions = true): void 
   }
   // March may delay the next turn. It must not delay a hit, a telegraph, or a recovery that is already due.
   prunePartyEffects(state);
-  for (const unit of startUnits) if (unit.shieldUntilTick <= now) { unit.shield = 0; delete unit.shieldProviderId; }
+  for (const unit of startUnits) if (!unit.shieldTurns && unit.shieldUntilTick <= now) { unit.shield = 0; delete unit.shieldProviderId; }
   releaseStalePresentations(state, startUnits, now, true);
   const specials = advanceEnemySpecials(state, now);
   resolveDueImpacts(state, startUnits, now, specials.damage);
@@ -782,19 +751,11 @@ export function partyCombatTick(state: GameState, allowNewActions = true): void 
 
   if (!allowNewActions) return;
 
-  let actor: Unit | undefined;
-  for (const unit of startUnits) {
-    if (unit.hp <= 0) continue;
-    const statuses = unitStatuses(unit);
-    if (!statuses.some(status => statusDef(status.id)?.locksGauge)) {
-      unit.gauge = (unit.gauge ?? 0) + Math.round(turnSpd(unit) * 7 * fillMultiplier(statuses));
-    }
-    if (presentationBusy(unit) || (unit.gauge ?? 0) < 10000) continue;
-    if (!actor || (unit.gauge ?? 0) > (actor.gauge ?? 0)
-      || ((unit.gauge ?? 0) === (actor.gauge ?? 0) && unit.side === 'hero' && actor.side === 'enemy')
-      || ((unit.gauge ?? 0) === (actor.gauge ?? 0) && unit.side === actor.side && unit.slot < actor.slot)) actor = unit;
-  }
-  if (actor) beginActorTurn(state, actor, now);
+  const meters = startUnits.map(toGaugeUnit);
+  const actor = advanceTurnMeter(meters);
+  if (actor) spendTurn(actor);
+  for (const meter of meters) syncGauge(meter);
+  if (actor) beginActorTurn(state, actor.ref, now);
 
   if (state.party.every(hero => hero.hp <= 0)) cancelPartyEncounterEffects(state);
 }

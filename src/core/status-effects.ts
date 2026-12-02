@@ -1,4 +1,5 @@
 import { statusEffectsConfig, statusEffectsEnabled } from '../config';
+import { tickCooldowns } from './turn/action-bar';
 import { grantXp } from './economy';
 import { emit, goldChange } from './events';
 import { getPartyEnemyDefinition } from './party-enemies';
@@ -15,27 +16,17 @@ import {
 } from './turn/statuses';
 import type { GameState, Unit } from './model';
 
-/**
- * Units whose beginActorTurn opened a status turn that has not ended yet.
- * WeakSet keys on the unit object so parallel sims with the same unit ids stay isolated.
- */
-const openStatusTurns = new WeakSet<Unit>();
-
 export function markStatusTurn(unit: Unit): void {
-  if (!statusSystemOn()) return;
-  openStatusTurns.add(unit);
+  unit.openTurn = true;
 }
 
-/** End a marked non-windup turn (area special, no-target). No-op if nothing was marked. */
 export function finishStatusTurn(state: GameState, unit: Unit, now: number): void {
-  if (!openStatusTurns.has(unit)) return;
-  openStatusTurns.delete(unit);
-  endStatusTurn(state, unit, now);
+  if (unit.openTurn) completeStatusTurn(state, unit, now);
 }
 
-/** End statuses for a windup/miss recovery. Always ticks; clears a mark if present. */
 export function completeStatusTurn(state: GameState, unit: Unit, now: number): void {
-  openStatusTurns.delete(unit);
+  delete unit.openTurn;
+  if (unit.cooldowns) unit.cooldowns = tickCooldowns(unit.cooldowns, []);
   endStatusTurn(state, unit, now);
 }
 
@@ -63,7 +54,7 @@ export function clearUnitStatuses(...groups: Array<readonly Unit[] | Unit[] | un
     if (!group) continue;
     for (const unit of group) {
       unit.statuses = [];
-      openStatusTurns.delete(unit);
+      delete unit.openTurn;
     }
   }
 }
@@ -148,7 +139,7 @@ export function breakStatusesOnHit(state: GameState, target: Unit, now: number):
 
 function applyDotThroughShield(state: GameState, sourceId: string, unit: Unit, amount: number, now: number): void {
   if (amount <= 0 || unit.hp <= 0) return;
-  const absorbed = unit.shieldUntilTick > now ? Math.min(unit.shield, amount) : 0;
+  const absorbed = (unit.shieldTurns ?? 0) > 0 || unit.shieldUntilTick > now ? Math.min(unit.shield, amount) : 0;
   if (absorbed > 0) {
     const providerId = unit.shieldProviderId;
     unit.shield -= absorbed;
@@ -219,6 +210,13 @@ export function beginStatusTurn(state: GameState, unit: Unit, now: number): bool
 }
 
 export function endStatusTurn(state: GameState, unit: Unit, now: number): void {
+  if (unit.shieldTurns && unit.shieldAppliedAtTick !== now && --unit.shieldTurns === 0) {
+    unit.shield = 0;
+    delete unit.shieldProviderId;
+  }
+  for (const effect of state.partyEffects ?? []) {
+    if (effect.targetId === unit.id && effect.turnsLeft && (effect.sourceId !== unit.id || effect.appliedAtTick !== now)) effect.turnsLeft--;
+  }
   if (!statusSystemOn()) return;
   const before = list(unit);
   const after = turnEndStatuses(before, unit.id);
@@ -251,7 +249,7 @@ function effectDefaults(statusId: string): { turns: number; magnitude: number } 
 
 function applySpec(state: GameState, source: Unit, target: Unit, spec: ApplySpec, now: number, potency = 1): void {
   const defaults = effectDefaults(spec.status);
-  addUnitStatus(state, source, target, spec.status, spec.turns ?? defaults.turns, (spec.magnitude ?? defaults.magnitude) * potency, now, {
+  addUnitStatus(state, source, target, spec.status, spec.turns ?? defaults.turns, (spec.magnitude ?? defaults.magnitude) * (spec.status === 'spdUp' ? 1 : potency), now, {
     display: spec.display,
     selfApplied: source.id === target.id,
   });
