@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/config';
-import { autoEquip, autoParty, equip, heroStats, partyBasicDpsForStats, partyGearUtilityGain, realizedBasicCycleTicks, togglePartyLock } from '../src/core/economy';
+import { autoEquip, autoParty, equip, heroStats, partyBasicDpsForStats, partyGearUtilityGain, basicFillSteps, togglePartyLock } from '../src/core/economy';
 import { createState, input } from '../src/core/game';
 import { getPartyHeroDefinition } from '../src/core/party-definitions';
 import type { GameState, Gear, ItemId } from '../src/core/model';
@@ -80,21 +80,16 @@ describe('party-v2 presets, locks, and wearer-aware equipment', () => {
     expect(state.roster.find(hero => hero.equipment.weapon === weapon.id)?.id).not.toBe('wiz');
   });
 
-  it('keeps actual attack intervals clamped and uses the six-tick action floor for synthetic intervals', () => {
+  it('lets a speed charm move its wearer into a faster AP fill bracket', () => {
     const state = createState(803), hero = state.roster.find(value => value.id === 'mw1')!;
-    const charm = gear(state, 'charm', { hp: 0, atk: 0, def: 0, hpPct: 0, atkPct: 0, speedPct: 5 });
+    const charm = gear(state, 'charm', { hp: 0, atk: 0, def: 0, hpPct: 0, atkPct: 0, speedPct: 0.06 });
+    const before = heroStats(state, hero);
     state.inventory.push(charm); equip(state, hero.id, charm.id);
-    expect(heroStats(state, hero).attackTicks).toBe(CONFIG.runtime.minAttackIntervalTicks);
-    expect(realizedBasicCycleTicks({ attackTicks: 4 })).toBe(6);
-    expect(realizedBasicCycleTicks({ attackTicks: 2 })).toBe(6);
-    const slower = createState(804), slowerHero = slower.roster.find(value => value.id === 'mw1')!;
-    const slowerCharm = gear(slower, 'charm', { hp: 0, atk: 0, def: 0, hpPct: 0, atkPct: 0, speedPct: 2 });
-    slower.inventory.push(slowerCharm); equip(slower, slowerHero.id, slowerCharm.id);
-    expect(heroStats(slower, slowerHero).attackTicks).toBe(CONFIG.runtime.minAttackIntervalTicks);
-    expect(realizedBasicCycleTicks(heroStats(slower, slowerHero))).toBe(realizedBasicCycleTicks(heroStats(state, hero)));
-    const authority = new ManagementAuthority(state);
-    const dps = authority.snapshot().heroStats[hero.id]!.atk * CONFIG.sim.ticksPerSecond / realizedBasicCycleTicks(authority.snapshot().heroStats[hero.id]!);
-    expect(dps).toBeLessThanOrEqual(authority.snapshot().heroStats[hero.id]!.atk * CONFIG.sim.ticksPerSecond / 6);
+    const stats = heroStats(state, hero);
+    expect(before.spd).toBe(100);
+    expect(stats.spd).toBe(106);
+    expect(basicFillSteps(stats)).toBeLessThanOrEqual(basicFillSteps(before));
+    expect(new ManagementAuthority(state).snapshot().heroStats[hero.id]!.spd).toBe(106);
   });
 
   it('applies the current default preset and preserves the explicit party format', () => {

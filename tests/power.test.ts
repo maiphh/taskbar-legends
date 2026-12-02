@@ -11,12 +11,12 @@ it('scores rounded final stats and Tome potency without changing state or consum
   const parts = powerParts(hero, stats);
   expect(stats.critChance).toBe(0.06);
   expect(stats.critDamage).toBe(1.5);
-  expect(parts.offense).toBe(stats.atk * (12 / stats.attackTicks) * 10 * expectedCritMultiplier(stats.critChance, stats.critDamage));
-  expect(parts).toMatchObject({ bulk: 280, potency: 1, skillMult: 1, roleWeight: 1, total: 671 });
-  expect(displayPower(state, hero)).toBe(671);
-  expect(displayPower(state, { ...hero, skillRank: 4 })).toBe(806);
-  expect(displayPower(state, { ...hero, equipment: blankEquipment() })).toBe(507);
-  expect(displayPower(state, { ...hero, id: 'priest', equipment: blankEquipment() })).toBe(459);
+  expect(parts.offense).toBe(stats.atk * (stats.spd / 165) * 10 * expectedCritMultiplier(stats.critChance, stats.critDamage));
+  expect(parts).toMatchObject({ bulk: 280, potency: 1, skillMult: 1, roleWeight: 1, total: 517 });
+  expect(displayPower(state, hero)).toBe(517);
+  expect(displayPower(state, { ...hero, skillRank: 4 })).toBe(621);
+  expect(displayPower(state, { ...hero, equipment: blankEquipment() })).toBe(417);
+  expect(displayPower(state, { ...hero, id: 'priest', equipment: blankEquipment() })).toBe(530);
   expect(state).toEqual(before);
 });
 
@@ -35,7 +35,7 @@ it('increases with gear, gear upgrades, level, stars, Anoint and each skill rank
   const split = heroGearStats(state, hero);
   const stats = heroStats(state, hero);
   expect(split.gear.atk).toBeGreaterThan(0);
-  for (const [key, final] of [['hp', stats.maxHp], ['atk', stats.atk], ['def', stats.def], ['ticks', stats.attackTicks], ['critChance', stats.critChance], ['critDamage', stats.critDamage]] as const)
+  for (const [key, final] of [['hp', stats.maxHp], ['atk', stats.atk], ['def', stats.def], ['spd', stats.spd], ['critChance', stats.critChance], ['critDamage', stats.critDamage]] as const)
     expect(split.hero[key] + split.gear[key]).toBeCloseTo(final, 10);
-  expect(heroGearStats(state, { ...hero, equipment: blankEquipment() }).gear).toEqual({ hp: 0, atk: 0, def: 0, ticks: 0, critChance: 0, critDamage: 0 });
+  expect(heroGearStats(state, { ...hero, equipment: blankEquipment() }).gear).toEqual({ hp: 0, atk: 0, def: 0, spd: 0, critChance: 0, critDamage: 0 });
 });

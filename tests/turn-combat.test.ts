@@ -1,3 +1,4 @@
+import { CONFIG } from '../src/config';
 import { describe, expect, it } from 'vitest';
 import {
   STATUS_CATALOG,
@@ -206,7 +207,7 @@ describe('action bar gauge', () => {
     expect(gaugeRatio(-1)).toBe(0);
   });
 
-  it('fills with round(spd * 7 * fillMultiplier), keeps overflow, and picks party before enemies then lower slot', () => {
+  it('fills with configured SPD gain, resets after acting, and picks party before enemies then lower slot', () => {
     const units: GaugeUnit[] = [
       { id: 'e0', side: 'enemy', slot: 0, gauge: 9990, spd: 100, hp: 1, statuses: [] },
       { id: 'p1', side: 'party', slot: 1, gauge: 9990, spd: 100, hp: 1, statuses: [] },
@@ -214,14 +215,14 @@ describe('action bar gauge', () => {
       { id: 'dead', side: 'party', slot: 2, gauge: 20000, spd: 200, hp: 0, statuses: [] },
     ];
     fillGauges(units);
-    expect(units.find(u => u.id === 'p0')?.gauge).toBe(9990 + Math.round(100 * 7));
+    expect(units.find(u => u.id === 'p0')?.gauge).toBe(9990 + Math.round(100 * CONFIG.combat.turns.fillPerSpd));
     expect(units.find(u => u.id === 'dead')?.gauge).toBe(20000);
 
     const boosted: GaugeUnit[] = [
       { id: 'fast', side: 'party', slot: 0, gauge: 0, spd: 100, hp: 1, statuses: [status({ id: 'spdUp', targetId: 'fast', magnitude: 0.3 })] },
     ];
     fillGauges(boosted);
-    expect(boosted[0]?.gauge).toBe(Math.round(100 * 7 * 1.3));
+    expect(boosted[0]?.gauge).toBe(Math.round(100 * CONFIG.combat.turns.fillPerSpd * 1.3));
 
     const tied = fillGauges([
       { id: 'e', side: 'enemy' as const, slot: 0, gauge: 10000, spd: 0, hp: 1, statuses: [] },
@@ -236,18 +237,18 @@ describe('action bar gauge', () => {
     ];
     expect(nextActor(overflow)?.id).toBe('a');
     spendTurn(overflow[0]!);
-    expect(overflow[0]?.gauge).toBe(5000);
+    expect(overflow[0]?.gauge).toBe(0);
     expect(nextActor(overflow)?.id).toBe('b');
     expect(nextActor([{ id: 'x', side: 'party' as const, slot: 0, gauge: 9999, spd: 0, hp: 1, statuses: [] }])).toBeNull();
   });
 
-  it('treats a bonus turn as another nextActor check without filling', () => {
+  it('discards even a full extra bar instead of granting a bonus turn', () => {
     const units: GaugeUnit[] = [
       { id: 'a', side: 'party', slot: 0, gauge: 20000, spd: 50, hp: 1, statuses: [] },
       { id: 'b', side: 'enemy', slot: 0, gauge: 5000, spd: 50, hp: 1, statuses: [] },
     ];
     spendTurn(units[0]!);
-    expect(nextActor(units)?.id).toBe('a');
+    expect(nextActor(units)).toBeNull();
     expect(units[1]?.gauge).toBe(5000);
   });
 
@@ -258,7 +259,7 @@ describe('action bar gauge', () => {
     ];
     fillGauges(units);
     expect(units[0]?.gauge).toBe(0);
-    expect(units[1]?.gauge).toBe(Math.round(100 * 7));
+    expect(units[1]?.gauge).toBe(Math.round(100 * CONFIG.combat.turns.fillPerSpd));
   });
 });
 
@@ -449,8 +450,8 @@ describe('skills', () => {
     const basic = { ...strike, id: 'basic', basic: true as const };
     const a = { ...buffSkill, id: 'a' };
     const b = { ...buffSkill, id: 'b' };
-    expect(autoChooseSkill([basic, a, b], { a: 1, b: 0 }).id).toBe('b');
-    expect(autoChooseSkill([basic, a, b], { a: 0, b: 0 }).id).toBe('a');
-    expect(autoChooseSkill([basic, a, b], { a: 2, b: 3 }).id).toBe('basic');
+    expect(autoChooseSkill([a, b], { a: 1, b: 0 }, basic).id).toBe('b');
+    expect(autoChooseSkill([a, b], { a: 0, b: 0 }, basic).id).toBe('a');
+    expect(autoChooseSkill([a, b], { a: 2, b: 3 }, basic).id).toBe('basic');
   });
 });

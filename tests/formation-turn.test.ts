@@ -114,10 +114,9 @@ describe('formation turns', () => {
     enemy.hp = 10000;
     enemy.maxHp = 10000;
     const beforeHp = enemy.hp;
-    const beforeGauge = tank.gauge ?? 0;
     step(state);
-    // fillGauges runs before the actor spends, so overflow remains after spendTurn.
-    expect(tank.gauge ?? 0).toBe(beforeGauge + Math.round(turnSpd(tank) * 7) - 10000);
+    // A skipped turn spends the full bar too. The old model carried overflow.
+    expect(tank.gauge ?? 0).toBe(0);
     expect(tank.action).toMatchObject({ state: 'idle' });
     expect(state.events.some(event => event.data.type === 'hit' && event.data.attackerId === tank.id)).toBe(false);
     expect(enemy.hp).toBe(beforeHp);

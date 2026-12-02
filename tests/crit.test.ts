@@ -198,7 +198,7 @@ describe('Power term and save compatibility', () => {
     const hero = state.roster.find(h => h.id === 'mw1')!;
     const stats = heroStats(state, hero);
     const parts = powerParts(hero, stats);
-    expect(parts.offense).toBe(stats.atk * (CONFIG.power.refIntervalTicks / stats.attackTicks) * CONFIG.power.atkWeight * expectedCritMultiplier(stats.critChance, stats.critDamage));
+    expect(parts.offense).toBe(stats.atk * (stats.spd / CONFIG.power.refSpd) * CONFIG.power.atkWeight * expectedCritMultiplier(stats.critChance, stats.critDamage));
     expect(displayPower(state, hero)).toBe(parts.total);
     expect(state.rng).toBe(rng);
   });
@@ -210,7 +210,7 @@ describe('Power term and save compatibility', () => {
       expect(item.stats?.critDamage).toBeUndefined();
     }
     const state = decodeSave(raw).state;
-    expect(state.balance).toBe('1.13.0');
+    expect(state.balance).toBe('1.14.0');
     const hero = state.roster[0];
     if (!hero) throw new Error('fixture roster');
     const stats = heroStats(state, { ...hero, equipment: blankEquipment() });

@@ -23,7 +23,7 @@ function hold(unit: Unit): void {
 
 describe('statusEffects config', () => {
   it('enables the own-turn status system in the current balance', () => {
-    expect(CONFIG.version).toBe('1.13.0');
+    expect(CONFIG.version).toBe('1.14.0');
     expect(statusEffectsEnabled()).toBe(true);
     expect(CONFIG.statusEffects?.effects.dot).toMatchObject({ maxStacks: 3, bossScale: 0.5, magnitude: 0.04 });
     expect(CONFIG.statusEffects?.apply.enemies.boss_ch1?.[0]).toMatchObject({
@@ -106,14 +106,14 @@ describe('combat status wiring', () => {
     banner.statuses = []; melee.statuses = []; priest.statuses = []; enemy.statuses = [];
     enemy.hp = enemy.maxHp = 100_000; enemy.def = 0;
 
-    banner.mana = 60; banner.gauge = 0; banner.action = {
+    banner.gauge = 0; banner.action = {
       state: 'windup', kind: 'heal', targetId: melee.id, startTick: 0, impactTick: 5, abilityId: 'banner-buff', delivery: 'cast',
     };
     for (let i = 0; i < 5; i += 1) { state.tick += 1; partyCombatTick(state); }
     expect(unitHasStatus(melee, 'atkUp')).toBe(true);
     expect(effectiveAttack(state, melee)).toBeCloseTo(melee.atk * 1.15);
 
-    melee.mana = 60; melee.statuses = []; melee.action = {
+    melee.statuses = []; melee.action = {
       state: 'windup', kind: 'attack', targetId: enemy.id, startTick: state.tick, impactTick: state.tick + 1,
       abilityId: 'cleave', delivery: 'leap',
     };
@@ -395,7 +395,7 @@ describe('combat status wiring', () => {
 
     // Bruiser self-heal HoT skips turn-end tick on apply turn (stays at 2 turns).
     bruiser.statuses = [];
-    bruiser.mana = 60;
+
     bruiser.hp = 400;
     bruiser.action = {
       state: 'windup', kind: 'heal', targetId: bruiser.id,

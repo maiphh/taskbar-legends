@@ -75,7 +75,7 @@ function cast(heroId: string, rank: number) {
   spawnParty(s);
   const source = s.party[0]!, enemy = s.enemies[0]!, active = getPartyHeroDefinition(heroId).active;
   enemy.hp = enemy.maxHp = 100000; enemy.def = 0;
-  source.atk = 1000; source.maxHp = 10000; source.hp = 1000; source.mana = 100;
+  source.atk = 1000; source.maxHp = 10000; source.hp = 1000;
   const heal = ['shield', 'selfHeal', 'burstHeal', 'buff'].includes(active.kind);
   source.action = { state: 'windup', kind: heal ? 'heal' : 'attack', targetId: heal ? source.id : enemy.id, abilityId: active.id, startTick: 0, impactTick: 1 };
   step(s);
