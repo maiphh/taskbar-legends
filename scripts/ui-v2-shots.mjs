@@ -81,7 +81,7 @@ try {
     await page.locator('#management [data-view="heroes"] [data-hero="mw1"]').click();
     await page.locator('#management .px-v2-detail [data-loadout-slot="charm"]').click();
     await page.locator(`#management [data-view="equip"] [data-equip-item="${await page.evaluate(() => window.__uiShotItems.weakerCharm)}"]`).click();
-    await page.waitForFunction(() => document.querySelector('#management [data-view="equip"] .px-equip-deltas')?.innerText.includes('ATK interval'));
+    await page.waitForFunction(() => document.querySelector('#management [data-view="equip"] .px-equip-deltas')?.innerText.includes('SPD'));
     await page.screenshot({ path: `artifacts/ui-v2/equip-speed-loss-${width}.png` });
     await page.locator('#management [data-view="equip"] [data-equip-back]').click();
     await page.locator('#management [data-details-close]').click();

@@ -1,5 +1,7 @@
 # Phase 3 contract: roles and enemy counterplay
 
+The combat timing in this historical document has been superseded by the [1.14.0 formation turn rules](turns.md).
+
 Prepared by orchestrator. Start only after Phase 2 review passes. This extends the party-v2 preview; legacy definitions, saves, and outcomes stay unchanged. The values below are explicit prototype starting values, not certified final progression balance. Record adjustments with fixture evidence and a mechanics version.
 
 ## Definitions and roster

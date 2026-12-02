@@ -29,10 +29,10 @@ try {
     const source = state.enemies[0]; if (!source) throw new Error('enemy fixture missing');
     Object.assign(tank, { x: 140, action: { state: 'recovery', kind: 'attack', targetId: tank.id, startTick: 0, impactTick: 0, readyTick: Number.MAX_SAFE_INTEGER }, speed: 0 });
     for (const unit of state.party) if (unit !== tank) Object.assign(unit, { x: unit.sourceId === 'mw1' ? 95 : 50, action: { state: 'recovery', kind: 'attack', targetId: unit.id, startTick: 0, impactTick: 0, readyTick: Number.MAX_SAFE_INTEGER }, speed: 0 });
-    const assassin = { ...source, id: 'enemy-assassin-browser', sourceId: 'assassin', hp: 65, maxHp: 65, atk: 60, def: 5, attackTicks: 24, range: 12, x: 650, slot: 0, boss: false,
-      radius: 10, speed: 110, facing: -1, targetId: null, moving: false, action: { state: 'idle' }, specialAction: undefined, partyCooldowns: {}, procCounters: {} };
-    const archer = { ...source, id: 'enemy-archer-browser', sourceId: 'archer', hp: 500, maxHp: 500, atk: 24, def: 0, attackTicks: 24, range: 260, x: 820, slot: 1, boss: false,
-      radius: 10, speed: 55, facing: -1, targetId: tank.id, moving: false, action: { state: 'windup', kind: 'attack', targetId: tank.id, startTick: state.tick, impactTick: state.tick + 200 }, specialAction: undefined, partyCooldowns: {}, procCounters: {} };
+    const assassin = { ...source, id: 'enemy-assassin-browser', sourceId: 'assassin', hp: 65, maxHp: 65, atk: 60, def: 5, spd: 110, range: 12, x: 650, slot: 0, boss: false,
+      radius: 10, speed: 110, facing: -1, targetId: null, moving: false, action: { state: 'idle' }, specialAction: undefined, cooldowns: {}, procCounters: {} };
+    const archer = { ...source, id: 'enemy-archer-browser', sourceId: 'archer', hp: 500, maxHp: 500, atk: 24, def: 0, spd: 100, range: 260, x: 820, slot: 1, boss: false,
+      radius: 10, speed: 55, facing: -1, targetId: tank.id, moving: false, action: { state: 'windup', kind: 'attack', targetId: tank.id, startTick: state.tick, impactTick: state.tick + 200 }, specialAction: undefined, cooldowns: {}, procCounters: {} };
     state.enemies = [assassin, archer]; state.projectiles = []; state.partyEffects = []; state.nextProjectileId = 0;
     state.progress = { kind: 'PUSHING', stage: 12 }; state.highestCleared = 11; state.phase = { kind: 'battle' };
     state.events = []; state.eventSeq = 0; state.eventCounts = {};
@@ -103,8 +103,8 @@ try {
     Object.assign(melee, { x: 180, hp: melee.maxHp }); Object.assign(priest, { x: 100, hp: priest.maxHp });
     for (const unit of state.party) Object.assign(unit, { speed: 0, action: { state: 'recovery', kind: 'attack', targetId: unit.id, startTick: 0, impactTick: 0, readyTick: Number.MAX_SAFE_INTEGER }, moving: false });
     const base = state.enemies[0]; if (!base) throw new Error('bomber fixture missing');
-    const bomber = { ...base, id: 'enemy-bomber-browser', sourceId: 'bomber', hp: 90, maxHp: 90, atk: 45, def: 5, attackTicks: 30, range: 200, x: 300,
-      radius: 10, speed: 50, facing: -1, targetId: tank.id, moving: false, action: { state: 'idle' }, partyCooldowns: { 'bomber-blast': 120 }, procCounters: {},
+    const bomber = { ...base, id: 'enemy-bomber-browser', sourceId: 'bomber', hp: 90, maxHp: 90, atk: 45, def: 5, spd: 100, range: 200, x: 300,
+      radius: 10, speed: 50, facing: -1, targetId: tank.id, moving: false, action: { state: 'idle' }, cooldowns: { 'bomber-blast': 120 }, procCounters: {},
       specialAction: { state: 'areaMark', targetId: tank.id, centerX: 220, radius: 48, startTick: state.tick, impactTick: state.tick + 20, abilityId: 'bomber-blast' } };
     state.enemies = [bomber]; state.events = []; state.eventSeq = 0; state.eventCounts = {}; state.projectiles = []; state.partyEffects = [];
     window.__game.load(state);
@@ -119,7 +119,7 @@ try {
   await page.evaluate(() => {
     const state = window.__game.getState(), ranger = state.party.find(unit => unit.sourceId === 'mw2'), target = state.enemies[0];
     if (!ranger || !target) throw new Error('ranged contact fixture missing');
-    Object.assign(ranger, { sourceId: 'hu1', x: 140, atk: 100, range: 260, facing: 1, partyCooldowns: { 'ranged-burst': Number.MAX_SAFE_INTEGER },
+    Object.assign(ranger, { sourceId: 'hu1', x: 140, atk: 100, range: 260, facing: 1, cooldowns: { 'ranged-burst': Number.MAX_SAFE_INTEGER },
       action: { state: 'idle' }, targetId: null, moving: false });
     for (const unit of state.party) if (unit !== ranger) { unit.hp = 0; }
     Object.assign(target, { sourceId: 'grunt', x: 400, hp: 10000, maxHp: 10000, def: 0, shield: 0, shieldUntilTick: 0,
@@ -157,7 +157,7 @@ try {
   const debuffActive = await page.evaluate(async () => {
     const state = window.__game.getState(), caster = state.party.find(unit => unit.id === 'hero-mw2'), enemy = state.enemies[0];
     if (!caster || !enemy) throw new Error('visible debuff fixture is missing its caster or enemy');
-    caster.sourceId = 'ew1'; caster.hp = caster.maxHp; caster.partyCooldowns = { weaken: state.tick + 60 };
+    caster.sourceId = 'ew1'; caster.hp = caster.maxHp; caster.cooldowns = { weaken: state.tick + 60 };
     for (const unit of state.party) Object.assign(unit, { speed: 0, action: { state: 'recovery', kind: 'attack', targetId: unit.id, startTick: 0, impactTick: 0, readyTick: Number.MAX_SAFE_INTEGER }, moving: false });
     Object.assign(enemy, { hp: 10000, maxHp: 10000, atk: 50, def: 100, action: { state: 'recovery', kind: 'attack', targetId: enemy.id, startTick: 0, impactTick: 0, readyTick: Number.MAX_SAFE_INTEGER }, speed: 0 });
     state.projectiles = []; state.partyEffects = []; state.events = []; state.eventSeq = 0; state.eventCounts = {};

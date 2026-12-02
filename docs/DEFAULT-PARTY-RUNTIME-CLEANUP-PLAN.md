@@ -1,5 +1,7 @@
 # Default compact party runtime and removal of deprecated gameplay
 
+The combat timing in this historical document has been superseded by the [1.14.0 formation turn rules](turns.md).
+
 Date: 2026-11-16. Base: main `c6926e0`. No repository `AGENTS.md` was found. This is a focused runtime cleanup, not an asset/history purge.
 
 ## Outcome

@@ -58,7 +58,7 @@ await page.evaluate(() => {
   const notice = document.getElementById('notice');
   if (notice) notice.textContent = '';
   const live = game.getState();
-  for (const hero of live.party) { hero.mana = 80; hero.gauge = 50; }
+  for (const hero of live.party) { hero.gauge = 50; }
   const tick = live.tick;
   const stamp = (unit, statuses) => {
     if (!unit) return;

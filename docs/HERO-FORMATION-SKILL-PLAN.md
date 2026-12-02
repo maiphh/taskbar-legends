@@ -1,5 +1,7 @@
 # Hero management, formation, and signature skill prototype
 
+The combat timing in this historical document has been superseded by the [1.14.0 formation turn rules](turns.md).
+
 Date: 2026-11-14. Implementation plan against the existing staged turn-combat work on `feat/enhancement`.
 
 ## Scope and evidence

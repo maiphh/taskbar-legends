@@ -6,7 +6,7 @@ Open **Heroes** and pick a card from the bottom row. Its portrait, level, stars,
 | --- | --- |
 | Items | Weapon, armor and charm slots. Choose a slot to compare, equip, transfer, unequip or upgrade. An upgrade opened from Heroes previews the cost and the current owner's Power gain before confirmation. |
 | Skills | The signature description, current rank, next effects and Tome price. Review training to see the exact gold and Tome payment. Ability details also covers basic attacks and passives. |
-| Stats | One line per stat as `hero + gear`, e.g. `ATK 184 + 31`. The hero number already includes base, rarity, level, stars and Anoint; the green `+ N` is what equipped items add and is left out when nothing adds to that stat. Rows: HP, ATK, DEF, attacks per second and skill potency (Tome rank). Power stays in the header. |
+| Stats | One line per stat as `hero + gear`, e.g. `ATK 184 + 31`. The hero number already includes base, rarity, level, stars and Anoint; the green `+ N` is what equipped items add and is left out when nothing adds to that stat. Rows: HP, ATK, DEF, SPD, crit chance, crit damage and skill potency (Tome rank). Power stays in the header. |
 | Star-up / Anoint | Banked copies, spare hero food, Acolytes, merging and Anoint. The existing review shows ingredients and gold before spending. |
 | Release… | Opens the selected bench hero in the Shard Altar to review their payout. Formation and currently deployed heroes stay protected. The altar is also accessible from Recruit. |
 
@@ -30,17 +30,17 @@ The rarity name accompanies each frame. The system and game reduced-motion setti
 Power estimates the strength of one hero using their rounded final stats. Combat progression and party presets continue to use their existing calculations.
 
 ```text
-offense   = ATK × (12 / attackIntervalTicks) × 10
+offense   = ATK × (SPD / 165) × 10 × (1 + critChance × (critDamage − 1))
 bulk      = HP × 1 + DEF × 4
 skillMult = 1 + 0.5 × (skillPotency − 1)
 Power     = round((offense + bulk) × roleWeight × skillMult)
 ```
 
-The `power` block in `src/design-config.json` holds all six weights, including the reference interval and role map. Tank, warrior, ranger and mage use 1.0. Support uses 1.65 as a proxy for healing. Skill potency comes from the existing Tome rank table. At rank 4, potency is 1.40 and the Power multiplier is 1.20.
+The `power` block in `src/design-config.json` holds all six weights, including the reference SPD and role map. Tank, warrior, ranger and mage use 1.0. Support uses 1.65 as a proxy for healing. Skill potency comes from the existing Tome rank table. At rank 4, potency is 1.40 and the Power multiplier is 1.20.
 
 The Stats tab splits each final stat into the hero's own value (computed with no gear equipped) and the gear difference, so `hero + gear` always equals the final stat Power uses. Tome ranks show up as skill potency. Banked copies contribute when spent.
 
-Rare has a hero in each of the five catalog roles. At level 1, one star and no gear, Priest scores 457 against a four-role average of 461. The other Rare heroes range from 301 to 622, a wider spread than ±20%. Bringing all five inside that band would require changing additional weights or the formula.
+Gear that raises SPD improves both Power and turn frequency. [Formation turn rules](turns.md)
 
 ## Power samples
 
@@ -48,22 +48,20 @@ Run `npx tsx scripts/hero-power-table.ts` from the repository root to regenerate
 
 <!-- hero-power-samples -->
 
-| Hero | Rarity · role | Level | Stars | Anoint | Gear | Tome rank | HP / ATK / DEF | Interval¹ | Power |
+| Hero | Rarity · role | Level | Stars | Anoint | Gear | Tome rank | HP / ATK / DEF | SPD | Power |
 | --- | --- | ---: | ---: | ---: | --- | ---: | --- | ---: | ---: |
-| Medieval Warrior 1 | common · warrior | 1 | 1 | 0 | — | 0 | 200 / 22 / 20 | 12 | 500 |
-| Hero Knight 1 | rare · tank | 1 | 1 | 0 | — | 0 | 299 / 21 / 35 | 22 | 554 |
-| Martial Hero 2 | rare · warrior | 1 | 1 | 0 | — | 0 | 230 / 25 / 23 | 10 | 622 |
-| Huntress 2 | rare · ranger | 1 | 1 | 0 | — | 0 | 161 / 21 / 12 | 16 | 367 |
-| Evil Wizard 1 | rare · mage | 1 | 1 | 0 | — | 0 | 173 / 16 / 12 | 24 | 301 |
-| Priest | rare · support | 1 | 1 | 0 | — | 0 | 173 / 14 / 12 | 30 | 457 |
-| Fantasy Warrior | epic · warrior | 1 | 1 | 0 | — | 0 | 333 / 27 / 41 | 22 | 644 |
-| Medieval King 2 | legendary · tank | 1 | 1 | 0 | — | 0 | 480 / 26 / 64 | 24 | 866 |
-| Fantasy Warrior | epic · warrior | 25 | 6 | 0 | — | 0 | 1814 / 145 / 220 | 22 | 3485 |
-| Fantasy Warrior | epic · warrior | 25 | 6 | 0 | Starter weapon (+16 ATK) | 0 | 1814 / 161 / 220 | 22 | 3572 |
-| Fantasy Warrior | epic · warrior | 25 | 6 | 1 | Starter weapon (+16 ATK) | 0 | 1905 / 169 / 231 | 22 | 3751 |
-| Fantasy Warrior | epic · warrior | 25 | 6 | 1 | Starter weapon (+16 ATK) | 4 | 1905 / 169 / 231 | 22 | 4501 |
-
-¹ Attack interval in simulation ticks.
+| Medieval Warrior 1 | common · warrior | 1 | 1 | 0 | — | 0 | 200 / 22 / 20 | 100 | 417 |
+| Hero Knight 1 | rare · tank | 1 | 1 | 0 | — | 0 | 299 / 21 / 35 | 90 | 556 |
+| Martial Hero 2 | rare · warrior | 1 | 1 | 0 | — | 0 | 230 / 25 / 23 | 100 | 478 |
+| Huntress 2 | rare · ranger | 1 | 1 | 0 | — | 0 | 161 / 21 / 12 | 105 | 347 |
+| Evil Wizard 1 | rare · mage | 1 | 1 | 0 | — | 0 | 173 / 16 / 12 | 115 | 336 |
+| Priest | rare · support | 1 | 1 | 0 | — | 0 | 173 / 14 / 12 | 115 | 530 |
+| Fantasy Warrior | epic · warrior | 1 | 1 | 0 | — | 0 | 333 / 27 / 41 | 100 | 666 |
+| Medieval King 2 | legendary · tank | 1 | 1 | 0 | — | 0 | 480 / 26 / 64 | 90 | 881 |
+| Fantasy Warrior | epic · warrior | 25 | 6 | 0 | — | 0 | 1814 / 145 / 220 | 100 | 3599 |
+| Fantasy Warrior | epic · warrior | 25 | 6 | 0 | Starter weapon (+16 ATK) | 0 | 1814 / 161 / 220 | 100 | 3699 |
+| Fantasy Warrior | epic · warrior | 25 | 6 | 1 | Starter weapon (+16 ATK) | 0 | 1905 / 169 / 231 | 100 | 3884 |
+| Fantasy Warrior | epic · warrior | 25 | 6 | 1 | Starter weapon (+16 ATK) | 4 | 1905 / 169 / 231 | 100 | 4661 |
 
 <!-- end-hero-power-samples -->
 

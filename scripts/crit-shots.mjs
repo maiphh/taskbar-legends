@@ -123,7 +123,6 @@ async function stageBattle(page, { chance, boss = true }) {
     for (const hero of live.party) {
       hero.critChance = critChance;
       hero.critDamage = 1.5;
-      hero.mana = 80;
       hero.gauge = 50;
     }
     for (const enemy of live.enemies) { enemy.critChance = 0; enemy.hp = enemy.maxHp = Math.max(enemy.maxHp, 4000); }
@@ -293,7 +292,7 @@ await vidPage.evaluate(async () => {
   game.load(state);
   game.input({ type: 'retry' });
   const live = game.getState();
-  for (const hero of live.party) { hero.critChance = 0.55; hero.critDamage = 1.5; hero.mana = 80; hero.attackTicks = Math.min(hero.attackTicks, 10); hero.gauge = 70; }
+  for (const hero of live.party) { hero.critChance = 0.55; hero.critDamage = 1.5; hero.gauge = 70; }
   for (const enemy of live.enemies) { enemy.hp = enemy.maxHp = Math.max(enemy.maxHp * 8, 8000); }
   game.load(live);
   game.openPanel(null);

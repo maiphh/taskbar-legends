@@ -1,5 +1,7 @@
 # Compact party redesign implementation log
 
+The combat timing in this historical document has been superseded by the [1.14.0 formation turn rules](turns.md).
+
 Date: 2026-11-10. Current phase: 3 in progress; Phases 0–2 passed review. The proposal in `COMPACT-PARTY-REDESIGN-PLAN.md` remains the design authority; this log records implementation and validation evidence. Historical JSON artifacts remain unchanged.
 
 ## Baseline captured before implementation
