@@ -1,5 +1,5 @@
 {
-  "version": "1.14.1",
+  "version": "1.15.0",
   "power": {
     "refSpd": 165, "atkWeight": 10, "hpWeight": 1, "defWeight": 4, "skillWeight": 0.5,
     "roleWeight": { "tank": 1, "warrior": 1, "ranger": 1, "mage": 1, "support": 1.65 }
@@ -1256,10 +1256,11 @@
     "mainFormula": "round(base * scalingPerStage^(dropStage-1) * rarityMult * roll)",
     "charmFormula": "uniform(min,max) * rarityMult, rounded to 0.001",
     "upgrade": {
-      "maxLevel": 10,
+      "maxLevel": 15,
       "mainPerLevel": 0.1,
-      "costBase": 90,
+      "costBase": 95,
       "costExp": 1.4,
+      "successRate": [1, 1, 1, 1, 1, 1, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.56, 0.53, 0.5],
       "costFormula": "round(costBase * scalingPerStage^(dropStage-1) * rarityMult * level^costExp)"
     },
     "speedPctRule": "attackIntervalTicks = max(8, round(base / (1 + speedPct)))",

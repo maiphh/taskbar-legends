@@ -239,8 +239,8 @@ describe('economy and policy', () => {
   it('caps inventory and upgrades, spends exact gold, and gacha is serialized', () => {
     const state = fixtureState(); for (let i = 0; i < 60; i += 1) chest(state, 2);
     expect(state.inventory).toHaveLength(50); const item = state.inventory[0]; if (!item) throw new Error('Fixture');
-    state.gold = 100000; const cost = upgradeCost(item); upgrade(state, item.id); expect(state.gold).toBe(100000 - cost);
-    for (let i = 0; i < 15; i += 1) upgrade(state, item.id); expect(item.level).toBe(10);
+    state.gold = 10_000_000; const cost = upgradeCost(item); upgrade(state, item.id); expect(state.gold).toBe(10_000_000 - cost);
+    for (let i = 0; i < 200; i += 1) upgrade(state, item.id); expect(item.level).toBe(15);
     pull(state); expect(load(snapshot(state))).toEqual(state);
   });
   it('reference policy is deterministic across economy and offline sessions', () => {

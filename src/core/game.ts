@@ -5,7 +5,7 @@ import { applyHeroRite } from './hero-progression';
 import { CONFIG, stageConfig, stageTimeoutSec, ticksForSeconds } from '../config';
 import { beginEncounter, combatTick, spawnWave } from './combat';
 import { cancelPartyEncounterEffects, expireFriendlyDeadTargetProjectiles, hasPendingActionPresentation, hasPendingHostileImpact } from './party-combat';
-import { autoEquip, autoParty, blankEquipment, chest, chooseChest, equip, farmChestRoll, grantXp, partyPower, pull, setLocked, setParty, upgrade, togglePartyLock } from './economy';
+import { autoEnhance, autoEquip, autoParty, blankEquipment, chest, chooseChest, enhance, equip, farmChestRoll, grantXp, partyPower, pull, quickEquip, setLocked, setParty, togglePartyLock, unequipAll, ENHANCE_SEED_XOR } from './economy';
 import { emit, goldChange } from './events';
 import { cloneState, emptyMaterials, gearTemplateId, itemId, parseState } from './model';
 import type { Action, GameState, HallId } from './model';
@@ -22,7 +22,7 @@ export function createState(seed = 1, options: { starterGear?: boolean } = {}): 
   const roster = starters.map(hero => ({ id: hero.id, level: 1, xp: 0, stars: 1, equipment: blankEquipment() }));
   for (const id of ['mw1', 'priest']) if (!roster.some(hero => hero.id === id)) roster.push({ id, level: 1, xp: 0, stars: 1, equipment: blankEquipment() });
   const state: GameState = {
-    version: 2, balance: CONFIG.version, tick: 0, rng: normalized, seed: normalized, shards: 0, gold: 0,
+    version: 2, balance: CONFIG.version, tick: 0, rng: normalized, seed: normalized, enhanceRng: (normalized ^ ENHANCE_SEED_XOR) >>> 0, shards: 0, gold: 0,
     quests: newQuestState(), eliteTickets: 0, elite: { pulls: 0, foundLegendary: false, pity: 0, newHero: 0 },
     tickets: CONFIG.rewards.startingTickets, pity: 0, highestCleared: 0, progress: { kind: 'PUSHING', stage: 1 },
     phase: { kind: 'battle' }, wave: 1, encounter: 0, stageStartedTick: 0, attemptPower: 0,
@@ -216,7 +216,10 @@ export function input(state: GameState, action: Action): void {
     case 'autoEquip': autoEquip(state); powerRetry(state); return;
     case 'autoParty': autoParty(state, action.preset); powerRetry(state); return;
     case 'lockHero': togglePartyLock(state, action.heroId, action.locked); return;
-    case 'upgrade': upgrade(state, action.gearId); powerRetry(state); return;
+    case 'upgrade': enhance(state, action.gearId); powerRetry(state); return;
+    case 'autoEnhance': autoEnhance(state, action.gearId, action.target); powerRetry(state); return;
+    case 'quickEquip': quickEquip(state, action.heroId); powerRetry(state); return;
+    case 'unequipAll': unequipAll(state, action.heroId); powerRetry(state); return;
     case 'equip': equip(state, action.heroId, action.gearId); powerRetry(state); return;
     case 'party': setParty(state, action.heroIds); powerRetry(state); return;
     case 'chooseChest': chooseChest(state, action.keep); powerRetry(state); return;
