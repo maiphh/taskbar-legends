@@ -11,7 +11,7 @@ import { altarReason, releasePayout, type AltarAction } from '../core/shard-alta
 import { rankedActive, skillRankReason } from '../core/skill-tomes';
 import { skillEffects } from './skill-model';
 import { rankName, starRequest } from './star-model';
-import type { HallId, HeroRite, RankSkill, TicketType } from '../core/model';
+import type { Gear, HallId, HeroRite, RankSkill, TicketType } from '../core/model';
 import { campaignPresentation } from '../core/selectors';
 import { getPartyHeroDefinition } from '../core/party-definitions';
 import type { GameState } from '../core/model';
@@ -95,6 +95,9 @@ type HeroEntry = { hero: LoadoutHero; id: string; level: number; name: string; r
 const title = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
 const itemTitle = (item: GearItem) => `${title(item.rarity)} ${item.slot}`;
 const SLOT_ICON: Record<string, string> = { weapon: 'sword', armor: 'armor', charm: 'potion' };
+const plural = (count: number, one: string, many = one + 's'): string => `${count} ${count === 1 ? one : many}`;
+/** Whether an item carries the stat shown on a comparison row, so unrelated rows can be hidden. */
+const itemTouches = (item: Gear, label: string): boolean => label === 'HP' ? item.stats.hp > 0 || item.stats.hpPct > 0 : label === 'ATK' ? item.stats.atk > 0 || item.stats.atkPct > 0 : label === 'DEF' ? item.stats.def > 0 : label === 'SPD' ? item.stats.speedPct > 0 : false;
 const PRESETS = [{ value: 'balanced', label: 'Balanced' }, { value: 'fastFarm', label: 'Fast farm' }, { value: 'bossSustain', label: 'Boss sustain' }] as const;
 const MENU = CONFIG.ui.compactMenu, SLIDER = MENU.widgets.slider, VOLUME_STEP = SLIDER.volume.step;
 const BUS_DEFAULTS = audioManifest.defaultVolumes;
@@ -202,6 +205,8 @@ export class ManagementView {
   private enhanceTarget = 3;
   private enhanceResult: ManagementSnapshot['lastAutoEnhance'] = undefined;
   private enhanceFeedback = '';
+  private gearNote = '';
+  private gearNoteHero = '';
   private enhanceFeedbackTimer = 0;
   private showAbilities = false;
   private readonly rosterPanning: () => boolean;
@@ -453,7 +458,7 @@ export class ManagementView {
     this.nav.innerHTML = html; this.nav.dataset.html = html; this.renderGuide();
     if (focused) this.nav.querySelector<HTMLButtonElement>(`[data-tab="${focused}"]`)?.focus({ preventScroll: true });
   }
-  private renderStatus(): void { this.status.textContent = this.message; this.status.dataset.quiet = String(this.message === 'Updated.'); }
+  private renderStatus(): void { this.status.textContent = this.message; this.status.dataset.quiet = String(this.message === 'Updated.' || (this.gearNote !== '' && this.message === this.gearNote)); }
   private async settingRequest(operation: Promise<unknown>): Promise<void> {
     const generation = this.generation;
     try { await operation; }
@@ -467,7 +472,9 @@ export class ManagementView {
       if (this.isNewer(reply.snapshot, this.snapshotValue)) this.acceptSnapshot(reply.snapshot);
       else await this.refresh(generation);
       if (!this.isLive(generation)) return null;
-      this.message = reply.accepted ? action.type === 'quickEquip' ? `${reply.snapshot.lastQuickEquip?.changed ?? 0} items changed, Power ${reply.snapshot.lastQuickEquip?.powerDelta && reply.snapshot.lastQuickEquip.powerDelta > 0 ? '+' : ''}${reply.snapshot.lastQuickEquip?.powerDelta ?? 0}` : action.type === 'unequipAll' ? 'All equipped items moved to the bag.' : action.type === 'upgrade' ? (reply.snapshot.lastEnhance?.success ? 'Enhancement success!' : 'Enhancement failed. Gold spent; level unchanged.') : 'Updated.' : reply.reason ?? 'Action rejected. State refreshed.';
+      this.message = reply.accepted ? action.type === 'quickEquip' ? `${plural(reply.snapshot.lastQuickEquip?.changed ?? 0, 'item')} changed, Power ${reply.snapshot.lastQuickEquip?.powerDelta && reply.snapshot.lastQuickEquip.powerDelta > 0 ? '+' : ''}${reply.snapshot.lastQuickEquip?.powerDelta ?? 0}` : action.type === 'unequipAll' ? 'All equipped items moved to the bag.' : action.type === 'upgrade' ? (reply.snapshot.lastEnhance?.success ? 'Enhancement success!' : 'Enhancement failed. Gold spent; level unchanged.') : 'Updated.' : reply.reason ?? 'Action rejected. State refreshed.';
+      const gearAction = reply.accepted && (action.type === 'quickEquip' || action.type === 'unequipAll');
+      this.gearNote = gearAction ? this.message : ''; this.gearNoteHero = gearAction ? this.selectedHero : '';
       if (reply.accepted && action.type === 'upgrade') {
         this.enhanceFeedback = this.message;
         window.clearTimeout(this.enhanceFeedbackTimer);
@@ -1168,7 +1175,7 @@ export class ManagementView {
     const targets = ENHANCE_TARGETS.map(target => button(`enhance-target-${target}`, `+${target}`, `data-action="enhance-target" data-value="${target}"`, { selected: this.enhanceTarget === target, disabled: target <= item.level })).join('');
     const picker = this.enhancePicker ? `<div class="gear-modal-shade"><section class="gear-panel gear-enhance-modal" role="dialog" aria-modal="true" aria-label="Select desired enhancement level" tabindex="-1"><h3>SELECT DESIRED ENHANCEMENT LEVEL</h3><div class="gear-targets">${targets}</div><p>Estimated cost including failures: <b>${fmt(expectedEnhanceCost(item, this.enhanceTarget))} G</b></p><p>Gold available: ${fmt(state.gold)} G</p><footer>${button('enhance-cancel', 'Cancel', 'data-action="enhance-cancel"')}${button('enhance-auto', 'Auto Enhance', 'data-action="enhance-auto"', { primary: true, disabled: this.enhanceTarget <= item.level })}</footer></section></div>` : '';
     const result = this.enhanceResult;
-    const summary = result ? `<div class="gear-modal-shade"><section class="gear-panel gear-enhance-modal" role="dialog" aria-modal="true" aria-label="Enhancement result" tabindex="-1"><h3>ENHANCEMENT RESULT</h3><p>+${result.from} → +${result.to}</p><p>${result.attempts} attempts · ${result.successes} successes · ${result.failures} failures</p><p>${fmt(result.goldSpent)} gold spent</p><p>${result.stop === 'target' ? 'Reached target' : result.stop === 'gold' ? 'Stopped: out of gold' : result.stop === 'max' ? 'Stopped: maximum level' : 'Stopped: safety limit'}</p>${button('enhance-result-close', 'Close', 'data-action="enhance-result-close"', { primary: true })}</section></div>` : '';
+    const summary = result ? `<div class="gear-modal-shade"><section class="gear-panel gear-enhance-modal" role="dialog" aria-modal="true" aria-label="Enhancement result" tabindex="-1"><h3>ENHANCEMENT RESULT</h3><p>+${result.from} → +${result.to}</p><p>${plural(result.attempts, 'attempt')} · ${plural(result.successes, 'success', 'successes')} · ${plural(result.failures, 'failure')}</p><p>${fmt(result.goldSpent)} gold spent</p><p>${result.stop === 'target' ? 'Reached target' : result.stop === 'gold' ? 'Stopped: out of gold' : result.stop === 'max' ? 'Stopped: maximum level' : 'Stopped: safety limit'}</p>${button('enhance-result-close', 'Close', 'data-action="enhance-result-close"', { primary: true })}</section></div>` : '';
     const book = this.heroLoadout(state)[0];
     return [`<div class="hero-gear-underlay" inert>${book}</div><section class="gear-enhance-screen gear-panel" aria-label="Equipment enhancement" tabindex="-1">
       <header>${button('enhance-back', '‹ Items', 'data-action="enhance-back"')}<h2>Equipment Enhancement</h2><span>Gold ${fmt(state.gold)}</span></header>
@@ -1184,7 +1191,7 @@ export class ManagementView {
     const worn = current?.id === item.id;
     const result = this.comparison;
     const rows = result ? ([['Power', powerParts(hero, result.before).total, powerParts(hero, result.after).total], ['HP', result.before.maxHp, result.after.maxHp], ['ATK', result.before.atk, result.after.atk],
-      ['DEF', result.before.def, result.after.def], ['SPD', result.before.spd, result.after.spd]] as const).map(([label, before, after]) => {
+      ['DEF', result.before.def, result.after.def], ['SPD', result.before.spd, result.after.spd]] as const).filter(([label, before, after], index) => index === 0 || after !== before || itemTouches(item, label)).map(([label, before, after]) => {
       const delta = after - before;
       return `<tr><th scope="row">${label}</th><td>${fmt(before)}</td><td>${fmt(after)}</td><td class="${delta > 0 ? 'px-green' : delta < 0 ? 'px-red' : 'px-muted'}">${delta ? (delta > 0 ? '+' : '') + fmt(delta) : '—'}</td></tr>`;
     }).join('') : '';
@@ -1457,7 +1464,7 @@ export class ManagementView {
         <div class="hero-gear-actions">${button('quick-equip', 'Use best', 'data-action="quick-equip"', { aria: 'Use best free gear for this hero. Does not take gear from other heroes.' })}
         ${button('unequip-all', 'Unequip all', 'data-action="unequip-all"', { disabled: equipped === 0 })}
         ${button('hero-stash', `Bag ${state.inventory.length}/${CONFIG.gear.inventoryCap}`, 'data-gear-page="stash"', { icon: 'chest' })}${button('hero-upgrades', 'Enhance list', 'data-gear-page="upgrades"')}</div>
-        <p class="px-muted">Uses free items and this hero’s gear only.</p></section></div>`;
+        ${this.gearNote && this.gearNoteHero === hero.id ? `<p class="px-green" role="status">${esc(this.gearNote)}</p>` : '<p class="px-muted">Uses free items and this hero’s gear only.</p>'}</section></div>`;
     const xpNeeded = Math.round(CONFIG.growth.xpToNext.a * hero.level ** CONFIG.growth.xpToNext.p);
     return `<section class="hero-detail"><article class="hero-profile" ${heroFrameStyle(rarity)}>
       <div class="hero-stage"><span class="hero-tier">${title(rarity)}</span>
