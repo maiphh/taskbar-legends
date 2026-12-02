@@ -86,10 +86,10 @@ describe('party-v2 presets, locks, and wearer-aware equipment', () => {
     const before = heroStats(state, hero);
     state.inventory.push(charm); equip(state, hero.id, charm.id);
     const stats = heroStats(state, hero);
-    expect(before.spd).toBe(100);
-    expect(stats.spd).toBe(106);
+    expect(before.spd).toBe(98);
+    expect(stats.spd).toBe(104);
     expect(basicFillSteps(stats)).toBeLessThanOrEqual(basicFillSteps(before));
-    expect(new ManagementAuthority(state).snapshot().heroStats[hero.id]!.spd).toBe(106);
+    expect(new ManagementAuthority(state).snapshot().heroStats[hero.id]!.spd).toBe(104);
   });
 
   it('applies the current default preset and preserves the explicit party format', () => {

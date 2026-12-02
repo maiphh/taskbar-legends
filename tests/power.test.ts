@@ -12,10 +12,10 @@ it('scores rounded final stats and Tome potency without changing state or consum
   expect(stats.critChance).toBe(0.06);
   expect(stats.critDamage).toBe(1.5);
   expect(parts.offense).toBe(stats.atk * (stats.spd / 165) * 10 * expectedCritMultiplier(stats.critChance, stats.critDamage));
-  expect(parts).toMatchObject({ bulk: 280, potency: 1, skillMult: 1, roleWeight: 1, total: 517 });
-  expect(displayPower(state, hero)).toBe(517);
-  expect(displayPower(state, { ...hero, skillRank: 4 })).toBe(621);
-  expect(displayPower(state, { ...hero, equipment: blankEquipment() })).toBe(417);
+  expect(parts).toMatchObject({ bulk: 280, potency: 1, skillMult: 1, roleWeight: 1, total: 512 });
+  expect(displayPower(state, hero)).toBe(512);
+  expect(displayPower(state, { ...hero, skillRank: 4 })).toBe(615);
+  expect(displayPower(state, { ...hero, equipment: blankEquipment() })).toBe(415);
   expect(displayPower(state, { ...hero, id: 'priest', equipment: blankEquipment() })).toBe(530);
   expect(state).toEqual(before);
 });

@@ -31,7 +31,7 @@ describe('versioned party hero definitions', () => {
     const original = heroConfig('wiz'), currentStats = heroStats(current, hero);
     const growth = CONFIG.rarity.statMult[original.rarity] * (1 + CONFIG.growth.perLevel * (hero.level - 1)) * (1 + CONFIG.growth.perStar * (hero.stars - 1));
     const profile = getPartyHeroDefinition('wiz').familyStats;
-    expect(currentStats).toMatchObject({ maxHp: Math.round(profile.hp * (original.mod.hp ?? 1) * growth), atk: Math.round(profile.atk * (original.mod.atk ?? 1) * growth), def: Math.round(profile.def * (original.mod.def ?? 1) * growth), spd: 105, range: 260 });
+    expect(currentStats).toMatchObject({ maxHp: Math.round(profile.hp * (original.mod.hp ?? 1) * growth), atk: Math.round(profile.atk * (original.mod.atk ?? 1) * growth), def: Math.round(profile.def * (original.mod.def ?? 1) * growth), spd: 104, range: 260 });
     expect(heroStats(current, { id: 'hu2', level: 1, xp: 0, stars: 1, equipment: { weapon: null, armor: null, charm: null } }).range).toBe(320);
   });
 

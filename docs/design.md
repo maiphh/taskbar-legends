@@ -1,6 +1,6 @@
 # Taskbar Legends: v1.1 design spec
 
-All numbers live in `../config.json`. This doc explains the rules and the checks; if the two disagree, the config wins and this doc gets fixed. Every rule below has a check the headless sim can run (marked **Test**). Balance version: **1.1.0**. Section 10 contains measured results, not a claim that every target passes. The authoritative file is `/workspace/game-assets/idle-battler/design/config.json`; the runtime copy is `/workspace/taskbar-legends/src/design-config.json` (byte-identical). The original v1 rules are archived in `docs/design-v1.md`. Formation combat uses the [1.14.0 speed and skill rules](turns.md).
+All numbers live in `../config.json`. This doc explains the rules and the checks; if the two disagree, the config wins and this doc gets fixed. Every rule below has a check the headless sim can run (marked **Test**). Balance version: **1.1.0**. Section 10 contains measured results, not a claim that every target passes. The authoritative file is `/workspace/game-assets/idle-battler/design/config.json`; the runtime copy is `/workspace/taskbar-legends/src/design-config.json` (byte-identical). The original v1 rules are archived in `docs/design-v1.md`. Formation combat uses the [1.14.1 speed and skill rules](turns.md).
 
 ## 1. Core loop
 The party of 3 fights waves automatically. Kills and clears pay gold and XP; clears sometimes drop a gear chest or a summon ticket. The player pulls heroes with tickets, equips and upgrades gear with gold, then the party pushes the next stage. Chapter bosses wait for the player.
@@ -120,7 +120,7 @@ The full-batch runs use six open hours a day and six capped eight-hour offline r
 - **Test:** the same seed and inputs produce a byte-identical state JSON at every tick.
 
 ## 3. Heroes
-Formation heroes use family profiles for HP, ATK and DEF. Their base SPD is 90 for tanks, 115 for supports, 100 for melee damage dealers and 105 for ranged or magic damage dealers. Heroes → Stats shows the permanent hero and gear contributions. Each hero has a basic attack and a signature with an owner-turn cooldown. [Full roster and cooldowns](turns.md#cooldown-conversion)
+Formation heroes use family profiles for HP, ATK and DEF. Each hero has its own base SPD by character (82 for Medieval King 2 up to 116 for Medieval King 1); heavy shield tanks are slowest. [SPD table](turns.md#spd-and-action-points) Heroes → Stats shows the permanent hero and gear contributions. Each hero has a basic attack and a signature with an owner-turn cooldown. [Full roster and cooldowns](turns.md#cooldown-conversion)
 
 Roster: 18 heroes. Common (6): Medieval Warrior 1, 2, 3, Huntress 1, Martial Hero 1, Wizard. Rare (5): Hero Knight 1, Martial Hero 2, Huntress 2, Evil Wizard 1, Priest. Epic (4): Hero Knight 2, Medieval King 1, Fantasy Warrior, Evil Wizard 2. Legendary (3): Medieval King 2, Martial Hero 3, Evil Wizard 3. Roles and small per-hero tweaks (`mod`) are in `heroes`. The Priest is the only Support, at Rare, so most players get a healer early.
 

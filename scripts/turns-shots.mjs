@@ -72,7 +72,7 @@ async function stats(page) {
   const root = page.locator('#management');
   await root.locator('[data-control="open-stats"]').click();
   const spd = root.locator('.hero-stats div').filter({ has: page.getByText('SPD', { exact: true }) });
-  if (!(await spd.innerText()).includes('100 + 6')) throw new Error('Incorrect SPD split in Stats tab');
+  if (!(await spd.innerText()).includes('98 + 6')) throw new Error('Incorrect SPD split in Stats tab');
   await page.mouse.move(0, 0);
 }
 

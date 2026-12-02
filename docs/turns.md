@@ -1,6 +1,6 @@
 # Speed, turn order and skills
 
-In balance 1.14.0, SPD determines how often a unit acts. On each turn, a hero uses a ready signature if it has a useful target. Otherwise it uses its basic attack (A1). A faster hero also gets its signature back sooner because its own turns arrive sooner.
+In balance 1.14.1, SPD determines how often a unit acts. On each turn, a hero uses a ready signature if it has a useful target. Otherwise it uses its basic attack (A1). A faster hero also gets its signature back sooner because its own turns arrive sooner.
 
 ## Reading the lane
 
@@ -10,17 +10,39 @@ On a hero portrait, a green pip means the signature is off cooldown. A number sh
 
 ## SPD and action points
 
-| Unit | Base SPD |
-| --- | ---: |
-| Support hero | 115 |
-| Ranged or magic damage hero | 105 |
-| Melee damage hero | 100 |
-| Tank hero | 90 |
-| Assassin | 110 |
-| Archer or bomber | 100 |
-| Grunt, brute, Gorm or Nyx | 95 |
+Each hero has its own base SPD, set in `combat.turns.heroSpd` by character rather than by role. Heavy shield tanks are the slowest, bruisers and cleavers sit in the middle, and duelists, rangers, buffers and healers are quicker. Heroes in the same role can differ.
 
-Equipment currently supplies percentage SPD through charms. Each upgrade level adds 15% of the charm's rolled bonus. A 6% speed charm on a 100-SPD hero gives **100 + 6** in Heroes → Stats.
+| Hero | Role | Kit | Base SPD |
+| --- | --- | --- | ---: |
+| Medieval King 2 (mk2) | Tank | Heavy guardian shield | 82 |
+| Hero Knight 2 (hk2) | Tank | Wide guardian shield | 86 |
+| Medieval Warrior 2 (mw2) | Tank | Guardian shield | 90 |
+| Hero Knight 1 (hk1) | Tank | Self-healing bruiser | 92 |
+| Fantasy Warrior (fw) | Warrior | Bruiser, self-sustain | 94 |
+| Medieval Warrior 3 (mw3) | Warrior | Wide cleave | 95 |
+| Medieval Warrior 1 (mw1) | Warrior | Cleave | 98 |
+| Evil Wizard 2 (ew2) | Mage | Wide fireball | 98 |
+| Martial Hero 3 (mh3) | Warrior | Heavy single burst | 102 |
+| Wizard (wiz) | Mage | Fireball | 104 |
+| Huntress 2 (hu2) | Ranger | Long-range shot | 104 |
+| Martial Hero 1 (mh1) | Warrior | Duelist burst | 106 |
+| Huntress 1 (hu1) | Ranger | Ranged burst | 110 |
+| Evil Wizard 3 (ew3) | Mage | Defense break | 110 |
+| Evil Wizard 1 (ew1) | Mage | Weaken | 112 |
+| Martial Hero 2 (mh2) | Warrior | Quick burst | 112 |
+| Priest (priest) | Support | Healer | 115 |
+| Medieval King 1 (mk1) | Warrior | Rally buffer | 116 |
+
+Enemies and bosses already have their own entries in `combat.turns.enemySpd`:
+
+| Enemy | Base SPD |
+| --- | ---: |
+| Assassin | 110 |
+| Archer, bomber | 100 |
+| Grunt, brute | 95 |
+| Gorm (boss_ch1), Nyx (boss_ch2) | 95 |
+
+Equipment currently supplies percentage SPD through charms. Each upgrade level adds 15% of the charm's rolled bonus. A 6% speed charm on Medieval Warrior 1 (98 SPD) gives **98 + 6** in Heroes → Stats.
 
 ```text
 geared SPD = round(base SPD × (1 + total equipped speed bonus))
@@ -76,16 +98,18 @@ Save v2 accepts 1.13.0 combat units. Loading reconstructs missing SPD from the s
 
 ## Seven-day economy
 
-Seed 1, reference policy, default rules. The farm-clear row is the range of the final ten samples. The baseline comes from the supplied 1.13.0 reference run.
+Seed 1, reference policy, default rules. The farm-clear row is the range of the final ten samples.
 
-| Metric | 1.13.0 | 1.14.0 |
-| --- | ---: | ---: |
-| Gold earned | 3,508,998 | 3,547,501 (+1.10%) |
-| Final stage | Hexes F1 | Hexes F1 |
-| Highest cleared | 2-10 | 2-10 |
-| Party power | 5,168 | 4,690 |
-| Farm clear seconds | ~105–111 | 85.65–103.90 |
-| Losses | 45 | 59 |
-| Boss failures | 7 | 10 |
+| Metric | 1.13.0 | 1.14.0 (role SPD) | 1.14.1 (character SPD) |
+| --- | ---: | ---: | ---: |
+| Gold earned | 3,508,998 | 3,547,501 | 3,542,304 (−0.15% vs 1.14.0) |
+| Final stage | Hexes F1 | Hexes F1 | Hexes F1 |
+| Highest cleared | 2-10 | 2-10 | 2-10 |
+| Party power | 5,168 | 4,690 | 4,507 |
+| Farm clear seconds | ~105–111 | 85.65–103.90 | 93.75–103.70 |
+| Losses | 45 | 59 | 40 |
+| Boss failures | 7 | 10 | 9 |
 
-Run `npx tsx scripts/sim.ts --policy reference --days 7` to reproduce the measurement. The reference run at a multiplier of 6.25 earned 4,034,547 gold, and at 5 it earned 3,070,232. Both cleared 2-10. The shipped multiplier of 5.6 brought gold closer to baseline while keeping the 2:1 turn ratio.
+Run `npx tsx scripts/sim.ts --policy reference --days 7` to reproduce the measurement. The fill multiplier stays at 5.6 (6.25 earned 4,034,547 gold and 5 earned 3,070,232 under 1.14.0).
+
+The starter party (mw2, wiz, priest) is very sensitive to its own speeds. A first pass with mw2 88, wiz 100 and priest 114 left the reference player stuck on 2-4 for all seven days (335,700 gold). Setting the starters to 90 / 104 / 115 restores the 2-10 clear. Single-seed results swing a lot: on seed 2 the 1.14.1 values earned 3,855,508 gold with 53 losses and 9 boss failures, against 3,996,635, 44 and 12 with role SPD.

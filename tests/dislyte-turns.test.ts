@@ -6,6 +6,7 @@ import { partyCombatTick, previewTurnOrder, turnSpd } from '../src/core/party-co
 import { advanceTurnMeter, nextActor, spendTurn, type GaugeUnit } from '../src/core/turn/action-bar';
 import { settleVisibleFrame } from '../src/frame-budget';
 import { offlineFarmContext } from '../src/core/farm-proof';
+import { baseHeroSpd, getPartyHeroDefinition } from '../src/core/party-definitions';
 
 const meter = (id: string, side: GaugeUnit['side'], spd: number, slot = 0): GaugeUnit =>
   ({ id, side, slot, spd, hp: 1, gauge: 0, statuses: [] });
@@ -103,5 +104,16 @@ describe('speed-driven turns', () => {
     expect(snapshot(live)).toBe(snapshot(fast));
     expect(offlineFarmContext(live)).toMatchObject({ earned: true });
     expect(offlineFarmContext(live)).toEqual(offlineFarmContext(resumed));
+  });
+
+  it('gives every hero its own configured base SPD, with heavy shield tanks slowest', () => {
+    const spd = Object.fromEntries(CONFIG.heroes.map(hero => [hero.id, baseHeroSpd(hero.id)]));
+    expect(Object.keys(spd).sort()).toEqual(Object.keys(CONFIG.combat.turns.heroSpd).sort());
+    expect(spd).toMatchObject({ mk2: 82, hk2: 86, mw2: 90, hk1: 92, wiz: 104, priest: 115, mk1: 116 });
+    const tanks = CONFIG.heroes.filter(hero => getPartyHeroDefinition(hero.id).role === 'tank').map(hero => spd[hero.id]!);
+    expect(new Set(tanks).size).toBeGreaterThan(1);
+    expect(Math.max(...tanks)).toBeLessThan(Math.min(...CONFIG.heroes.filter(hero => getPartyHeroDefinition(hero.id).role === 'support').map(hero => spd[hero.id]!)));
+    const state = createState(405);
+    for (const unit of state.party) expect(turnSpd(unit)).toBe(baseHeroSpd(unit.sourceId));
   });
 });

@@ -120,7 +120,7 @@ export function partyBasicDamageCoefficient(definition: PartyHeroDefinition): nu
 }
 
 export function baseHeroSpd(id: string): number {
-  const hero = getPartyHeroDefinition(id);
-  const bases = CONFIG.combat.turns.heroSpd;
-  return hero.role === 'dps' ? bases[hero.basic.style === 'melee' ? 'melee' : 'ranged'] : bases[hero.role];
+  const spd = (CONFIG.combat.turns.heroSpd as Record<string, number>)[getPartyHeroDefinition(id).id];
+  if (spd === undefined) throw new Error(`Missing base SPD for hero ${id}`);
+  return spd;
 }
