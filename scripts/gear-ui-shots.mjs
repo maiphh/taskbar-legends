@@ -1,4 +1,4 @@
-/* global window, document, process */
+/* global window, document, process, console, HTMLElement, getComputedStyle, localStorage */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
