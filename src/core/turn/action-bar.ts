@@ -1,3 +1,4 @@
+import { CONFIG } from '../../config';
 import { canAct, fillMultiplier, statusDef, type RunningStatus } from './statuses';
 
 export type GaugeUnit = {
@@ -10,10 +11,14 @@ export type GaugeUnit = {
   statuses: RunningStatus[];
 };
 
-const FULL_GAUGE = 10000;
+const { threshold, fillPerSpd } = CONFIG.combat.turns;
 
 export function gaugeRatio(gauge: number | undefined): number {
-  return Math.max(0, Math.min(1, (gauge ?? 0) / FULL_GAUGE));
+  return Math.max(0, Math.min(1, (gauge ?? 0) / threshold));
+}
+
+export function effectiveSpd(spd: number, statuses: RunningStatus[]): number {
+  return statuses.length ? Math.round(spd * fillMultiplier(statuses)) : spd;
 }
 
 export function fillGauges<T extends GaugeUnit>(units: T[]): T[] {
@@ -21,24 +26,31 @@ export function fillGauges<T extends GaugeUnit>(units: T[]): T[] {
     if (unit.hp <= 0) continue;
     const mine = unit.statuses.filter(status => status.targetId === unit.id);
     if (mine.some(status => statusDef(status.id)?.locksGauge)) continue;
-    unit.gauge += Math.round(unit.spd * 7 * fillMultiplier(mine));
+    unit.gauge += Math.round(effectiveSpd(unit.spd, mine) * fillPerSpd);
   }
   return units;
 }
 
 export function nextActor<T extends GaugeUnit>(units: T[]): T | null {
-  const ready = units.filter(unit => unit.hp > 0 && unit.gauge >= FULL_GAUGE);
+  const ready = units.filter(unit => unit.hp > 0 && unit.gauge >= threshold);
   if (ready.length === 0) return null;
   ready.sort((a, b) => {
     if (b.gauge !== a.gauge) return b.gauge - a.gauge;
+    const speedDifference = effectiveSpd(b.spd, b.statuses) - effectiveSpd(a.spd, a.statuses);
+    if (speedDifference) return speedDifference;
     if (a.side !== b.side) return a.side === 'party' ? -1 : 1;
     return a.slot - b.slot;
   });
   return ready[0] ?? null;
 }
 
+/** Drain actors already at threshold before advancing another fill step. */
+export function advanceTurnMeter<T extends GaugeUnit>(units: T[]): T | null {
+  return nextActor(units) ?? nextActor(fillGauges(units));
+}
+
 export function spendTurn(unit: GaugeUnit): void {
-  unit.gauge -= FULL_GAUGE;
+  unit.gauge = 0;
 }
 
 /** Subtract 1 from each positive cooldown unless the unit cannot act and a status freezes cooldowns. */

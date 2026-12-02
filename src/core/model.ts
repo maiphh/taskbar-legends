@@ -1,15 +1,17 @@
+import { heroStats } from './economy';
 import { questStateSchema } from './quests';
 import { z } from 'zod';
 import { CONFIG, V14_DESIGN, altarOfferSchema, heroConfig, raritySchema, slotSchema, stageConfig } from '../config';
-import { isPartyEnemyId } from './party-enemies';
+import { getPartyEnemyDefinition, isPartyEnemyId } from './party-enemies';
 
 const natural = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const positive = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const stageNumber = positive.max(CONFIG.stages.length);
 const finite = z.number().finite();
 const skillRank = natural.max(CONFIG.skillTomes.ranks.length).optional(); // Absent in older saves and on untrained heroes.
-const farmHeroStatsSchema = z.object({ id: z.string().min(1), skillRank, maxHp: positive, atk: positive, def: natural, attackTicks: positive,
-  critChance: finite.nonnegative().max(1).optional(), critDamage: finite.nonnegative().optional() }).strict();
+const farmHeroStatsSchema = z.object({ id: z.string().min(1), skillRank, maxHp: positive, atk: positive, def: natural, spd: positive.optional(), attackTicks: positive.optional(),
+  critChance: finite.nonnegative().max(1).optional(), critDamage: finite.nonnegative().optional() }).strict()
+  .refine(hero => hero.spd !== undefined || hero.attackTicks !== undefined, 'Missing farm speed stat');
 const farmHeroesSchema = z.array(farmHeroStatsSchema).length(CONFIG.sim.partySize).superRefine((heroes, context) => {
   if (new Set(heroes.map(hero => hero.id)).size !== heroes.length || heroes.some(hero => !CONFIG.heroes.some(definition => definition.id === hero.id)))
     context.addIssue({ code: 'custom', message: 'Farm formation hero ids must be known and distinct' });
@@ -55,13 +57,15 @@ export const gearV1Schema = z.object({ id: positive, ...gearFields }).strict();
 export type Gear = z.infer<typeof gearSchema>;
 const unitSchema = z.object({
   id: z.string(), sourceId: z.string(), side: z.enum(['hero', 'enemy']),
-  hp: natural, maxHp: positive, atk: positive, def: natural, cooldown: natural, attackTicks: positive,
+  hp: natural, maxHp: positive, atk: positive, def: natural, cooldown: natural, spd: positive.optional(), attackTicks: positive.optional(),
   range: finite.nonnegative(), x: finite, slot: natural, boss: z.boolean(), attacks: natural,
   critChance: finite.nonnegative().max(1).optional(), critDamage: finite.nonnegative().optional(),
   shield: natural, shieldUntilTick: natural, shieldProviderId: z.string().optional(), bornTick: natural, nativeBornTick: natural.optional(),
   radius: finite.nonnegative().optional(), speed: finite.nonnegative().optional(), facing: z.union([z.literal(-1), z.literal(1)]).optional(),
   targetId: z.string().nullable().optional(), moving: z.boolean().optional(),
   skillRank, gauge: natural.optional(),
+  openTurn: z.literal(true).optional(), shieldTurns: natural.optional(), shieldAppliedAtTick: natural.optional(),
+  cooldowns: z.record(z.string(), natural).optional(),
   mana: natural.max(100).optional(),
   statuses: z.array(z.object({
     id: z.string().min(1), sourceId: z.string().min(1), targetId: z.string().min(1),
@@ -81,9 +85,15 @@ const unitSchema = z.object({
     z.object({ state: z.literal('windup'), kind: z.enum(['attack', 'heal']), targetId: z.string(), targetSide: z.enum(['hero', 'enemy']).optional(), targetSlot: natural.optional(), targetCount: natural.optional(), startTick: natural, impactTick: natural, contactTick: natural.optional(), attackEndTick: natural.optional(), returnEndTick: natural.optional(), readyTick: natural.optional(), abilityId: z.string().optional(), centerX: finite.optional(), radius: finite.nonnegative().optional(), interceptable: z.boolean().optional(), delivery: z.enum(['leap', 'cast']).optional() }).strict(),
     z.object({ state: z.literal('recovery'), kind: z.enum(['attack', 'heal']), targetId: z.string(), targetSide: z.enum(['hero', 'enemy']).optional(), targetSlot: natural.optional(), targetCount: natural.optional(), startTick: natural, impactTick: natural, contactTick: natural.optional(), attackEndTick: natural.optional(), returnEndTick: natural.optional(), readyTick: natural, abilityId: z.string().optional(), delivery: z.enum(['leap', 'cast']).optional() }).strict(),
   ]).optional(),
-}).strict().refine(unit => unit.hp <= unit.maxHp, 'HP exceeds maximum');
+}).strict().transform(unit => {
+  // Absolute deadlines are on a different clock. Resume the current action and start signatures ready.
+  delete unit.mana;
+  delete unit.partyCooldowns;
+  delete unit.attackTicks;
+  return unit;
+}).refine(unit => unit.hp <= unit.maxHp, 'HP exceeds maximum');
 export type Unit = z.infer<typeof unitSchema>;
-const effectSchema = z.object({ id: z.string().min(1), sourceId: z.string().min(1), targetId: z.string().min(1), group: z.string().min(1), kind: z.enum(['atkBonus', 'atkReduction', 'defReduction', 'damageReduction']), magnitude: finite.nonnegative(), appliedAtTick: natural, expiresAtTick: natural, stackPolicy: z.enum(['strongestRefresh', 'sourceAura']) }).strict();
+const effectSchema = z.object({ id: z.string().min(1), sourceId: z.string().min(1), targetId: z.string().min(1), group: z.string().min(1), turnsLeft: natural.optional(), kind: z.enum(['atkBonus', 'atkReduction', 'defReduction', 'damageReduction']), magnitude: finite.nonnegative(), appliedAtTick: natural, expiresAtTick: natural, stackPolicy: z.enum(['strongestRefresh', 'sourceAura']) }).strict();
 export type PartyEffect = z.infer<typeof effectSchema>;
 const projectileSchema = z.object({ id: z.string().min(1), sourceId: z.string().min(1), sourceSide: z.enum(['hero', 'enemy']), targetId: z.string().min(1), targetSide: z.enum(['hero', 'enemy']), abilityId: z.string().min(1), delivery: z.enum(['homing', 'ground']), basic: z.boolean().optional(), x: finite, speed: finite.positive(), atk: finite.nonnegative(), coefficient: finite.nonnegative(), splashCoefficient: finite.nonnegative().optional(), radius: finite.nonnegative().optional(), centerX: finite.optional(), releasedAtTick: natural, impactNotBeforeTick: natural, expiresAtTick: natural }).strict();
 export type PartyProjectile = z.infer<typeof projectileSchema>;
@@ -182,7 +192,7 @@ const eventSchema = z.object({ seq: positive, tick: natural, combatTick: natural
 export type GameEvent = z.infer<typeof eventSchema>;
 export const stateSchema = z.object({
   // Saves from earlier balance passes load under the current config (same rule as balance-v1.2).
-  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0'), z.literal('1.8.0'), z.literal('1.9.0'), z.literal('1.10.0'), z.literal('1.11.0'), z.literal('1.12.0')]).transform(() => CONFIG.version), tick: natural,
+  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0'), z.literal('1.8.0'), z.literal('1.9.0'), z.literal('1.10.0'), z.literal('1.11.0'), z.literal('1.12.0'), z.literal('1.13.0'), z.literal('1.14.0')]).transform(() => CONFIG.version), tick: natural,
   combatRules: z.literal('party-v2'),
   partyPreset: z.enum(['balanced', 'fastFarm', 'bossSustain']).optional(),
   rng: natural.max(0xffffffff), seed: natural.max(0xffffffff),
@@ -329,6 +339,10 @@ export function dropRetiredStateKeys(value: unknown): unknown {
 }
 export function parseState(value: unknown): GameState {
   const state = stateSchema.parse(upgradeEventLog(dropRetiredStateKeys(value)));
+  for (const unit of state.party) {
+    if (unit.spd === undefined) unit.spd = heroStats(state, state.roster.find(hero => hero.id === unit.sourceId)!).spd;
+  }
+  for (const unit of state.enemies) unit.spd ??= getPartyEnemyDefinition(unit.sourceId).spd;
   if (value && typeof value === 'object' && !('quests' in value)) {
     state.quests.bestStars = Math.max(...state.roster.map(hero => hero.stars));
     state.quests.bestAnoint = Math.max(...state.roster.map(hero => hero.anointRank ?? 0));

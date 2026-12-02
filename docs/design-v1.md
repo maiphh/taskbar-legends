@@ -2,6 +2,8 @@
 
 All numbers live in `../config.json`. This doc explains the rules and the checks; if the two disagree, the config wins and this doc gets fixed. Every rule below has a check the headless sim can run (marked **Test**). Numbers are a first pass: they must be tuned against the balance targets in section 10 once the sim runs.
 
+This is the historical v1 specification. For the current SPD formula, action meter and skill cooldowns, see [formation turns](turns.md).
+
 ## 1. Core loop
 The party of 3 fights waves automatically. Kills and clears pay gold and XP; clears sometimes drop a gear chest or a summon ticket. The player pulls heroes with tickets, equips and upgrades gear with gold, then the party pushes the next stage. Chapter bosses wait for the player.
 

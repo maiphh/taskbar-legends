@@ -10,12 +10,12 @@ function sourceAlive(state: GameState, sourceId: string): boolean {
 }
 export function activePartyEffects(state: GameState, targetId: string): PartyEffect[] {
   const now = combatTime(state), effects = state.partyEffects ?? [];
-  return effects.filter(effect => effect.targetId === targetId && effect.expiresAtTick > now
+  return effects.filter(effect => effect.targetId === targetId && (effect.turnsLeft === undefined ? effect.expiresAtTick > now : effect.turnsLeft > 0)
     && (effect.stackPolicy !== 'sourceAura' || sourceAlive(state, effect.sourceId)));
 }
 export function prunePartyEffects(state: GameState): void {
   const now = combatTime(state);
-  state.partyEffects = (state.partyEffects ?? []).filter(effect => effect.expiresAtTick > now
+  state.partyEffects = (state.partyEffects ?? []).filter(effect => (effect.turnsLeft === undefined ? effect.expiresAtTick > now : effect.turnsLeft > 0)
     && (effect.stackPolicy !== 'sourceAura' || sourceAlive(state, effect.sourceId)));
 }
 export function applyPartyEffect(state: GameState, next: PartyEffect): void {
@@ -23,6 +23,7 @@ export function applyPartyEffect(state: GameState, next: PartyEffect): void {
   const existing = effects.find(effect => effect.targetId === next.targetId && effect.group === next.group);
   if (!existing) { effects.push(next); return; }
   if (next.stackPolicy === 'strongestRefresh') {
+    if (next.turnsLeft !== undefined) existing.turnsLeft = Math.max(existing.turnsLeft ?? 0, next.turnsLeft);
     const wasStrongest = next.magnitude >= existing.magnitude;
     existing.magnitude = Math.max(existing.magnitude, next.magnitude);
     existing.expiresAtTick = Math.max(existing.expiresAtTick, next.expiresAtTick);

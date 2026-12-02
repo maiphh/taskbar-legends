@@ -3,7 +3,7 @@ import { ticksForSeconds } from '../config';
 
 export type PartyEnemySpecial =
   | { kind: 'assassin'; markTicks: number; dashSpeed: number }
-  | { kind: 'localArea'; abilityId: string; coefficient: number; radius: number; telegraphTicks: number; cooldownTicks: number }
+  | { kind: 'localArea'; abilityId: string; coefficient: number; radius: number; telegraphTicks: number; cooldownTurns: number }
   | { kind: 'bossLocal'; abilityId: string; coefficient: number; radius: number; telegraphTicks: number; every: number; telegraphLabel: string }
   | { kind: 'bossGlobal'; abilityId: string; coefficient: number; telegraphTicks: number; every: number; telegraphLabel: string }
   | {
@@ -16,7 +16,7 @@ export interface PartyEnemyDefinition {
   hp: number;
   atk: number;
   def: number;
-  attackTicks: number;
+  spd: number;
   range: number;
   speed: number;
   basicStyle: 'melee' | 'projectile';
@@ -36,8 +36,8 @@ export interface PartyEnemyDefinition {
 
 const tick = ticksForSeconds;
 const special: Record<string, PartyEnemyDefinition> = {
-  assassin: { id: 'assassin', hp: 65, atk: 60, def: 5, attackTicks: 24, range: 12, speed: 110, basicStyle: 'melee', visualKind: 'grunt', rewardKind: 'grunt', special: { kind: 'assassin', markTicks: tick(1), dashSpeed: 360 } },
-  bomber: { id: 'bomber', hp: 90, atk: 45, def: 5, attackTicks: 30, range: 200, speed: 50, basicStyle: 'projectile', visualKind: 'brute', rewardKind: 'grunt', special: { kind: 'localArea', abilityId: 'bomber-blast', coefficient: 1, radius: 48, telegraphTicks: tick(1), cooldownTicks: tick(6) } },
+  assassin: { id: 'assassin', hp: 65, atk: 60, def: 5, spd: CONFIG.combat.turns.enemySpd.assassin, range: 12, speed: 110, basicStyle: 'melee', visualKind: 'grunt', rewardKind: 'grunt', special: { kind: 'assassin', markTicks: tick(1), dashSpeed: 360 } },
+  bomber: { id: 'bomber', hp: 90, atk: 45, def: 5, spd: CONFIG.combat.turns.enemySpd.bomber, range: 200, speed: 50, basicStyle: 'projectile', visualKind: 'brute', rewardKind: 'grunt', special: { kind: 'localArea', abilityId: 'bomber-blast', coefficient: 1, radius: 48, telegraphTicks: tick(1), cooldownTurns: CONFIG.combat.turns.cooldownTurns['bomber-blast'] } },
 };
 
 export function isPartyEnemyId(id: string): boolean {
@@ -53,7 +53,7 @@ export function getPartyEnemyDefinition(id: string): PartyEnemyDefinition {
     const cleave = boss.skills.cleave;
     const enrage = boss.skills.enrage;
     return {
-      id, hp: boss.hp, atk: boss.atk, def: boss.def, attackTicks: boss.attackIntervalTicks,
+      id, hp: boss.hp, atk: boss.atk, def: boss.def, spd: CONFIG.combat.turns.enemySpd[parsed],
       range: boss.rangePx, speed: boss.speedPxPerSec, basicStyle: 'melee', visualKind: parsed, rewardKind: parsed,
       special: {
         kind: 'bossLocal', abilityId: cleave.id, coefficient: cleave.coefficient, radius: cleave.radius,
@@ -69,7 +69,7 @@ export function getPartyEnemyDefinition(id: string): PartyEnemyDefinition {
     };
   }
   const ranged = parsed === 'archer';
-  return { id, hp: base.hp, atk: base.atk, def: base.def, attackTicks: base.attackIntervalTicks,
+  return { id, hp: base.hp, atk: base.atk, def: base.def, spd: CONFIG.combat.turns.enemySpd[parsed],
     range: ranged ? 260 : 12, speed: parsed === 'archer' ? 55 : 70, basicStyle: ranged ? 'projectile' : 'melee',
     visualKind: parsed, rewardKind: parsed };
 }

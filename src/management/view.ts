@@ -69,18 +69,18 @@ function activeSkillName(id: string): string {
 }
 const pct = (value: number): string => `${Number((value * 100).toFixed(2))}%`;
 function activeDescription(id: string, rank = 0) {
-  const definition = getPartyHeroDefinition(id), ability = rankedActive(id, rank), seconds = (ticks: number | undefined) => `${(ticks ?? 0) / CONFIG.sim.ticksPerSecond}s`;
+  const definition = getPartyHeroDefinition(id), ability = rankedActive(id, rank);
   switch (ability.kind) {
-    case 'shield': return `Self-shield ${pct(ability.shieldFraction ?? 0)} max HP for ${seconds(ability.durationTicks)} when threatened or below ${pct(ability.hpThreshold ?? 0)} HP; ${seconds(ability.cooldownTicks)} cooldown`;
-    case 'selfHeal': return `Heal ${pct(ability.healCoefficient ?? 0)} max HP below ${pct(ability.hpThreshold ?? 0)} HP; ${seconds(ability.cooldownTicks)} cooldown`;
-    case 'cleave': return `${pct(ability.coefficient ?? 0)} damage in ${ability.radius ?? 0} range, plus ${pct(ability.secondaryCoefficient ?? 0)} to one nearby foe; ${seconds(ability.cooldownTicks)} cooldown`;
-    case 'projectile': return `${pct(ability.coefficient ?? 0)} ranged damage within ${definition.basic.range} range; ${seconds(ability.cooldownTicks)} cooldown`;
-    case 'burstHeal': return `Heal ${pct(ability.healCoefficient ?? 0)} ATK to an ally below ${pct(ability.hpThreshold ?? 0)} HP; ${seconds(ability.cooldownTicks)} cooldown`;
-    case 'weaken': return `Reduce enemy ATK ${pct(ability.atkReduction ?? 0)} and DEF ${pct(ability.defReduction ?? 0)} for ${seconds(ability.durationTicks)}; ${seconds(ability.cooldownTicks)} cooldown`;
-    case 'buff': return `Give the strongest ally +${pct(ability.atkBonus ?? 0)} ATK for ${seconds(ability.durationTicks)}; ${seconds(ability.cooldownTicks)} cooldown`;
-    case 'fireball': return `${pct(ability.coefficient ?? 0)} damage at a fixed ${ability.radius ?? 0} radius, ${pct(ability.secondaryCoefficient ?? 0)} to nearby foes; ${seconds(ability.cooldownTicks)} cooldown`;
-    case 'singleBurst': return `${pct(ability.coefficient ?? 0)} damage to one foe within ${definition.basic.range} range; ${seconds(ability.cooldownTicks)} cooldown`;
-    case 'selfSustain': return `${pct(ability.coefficient ?? 0)} melee damage and heal ${pct(ability.healCoefficient ?? 0)} max HP on a valid hit; ${seconds(ability.cooldownTicks)} cooldown`;
+    case 'shield': return `Self-shield ${pct(ability.shieldFraction ?? 0)} max HP for ${ability.durationTurns} turns when threatened or below ${pct(ability.hpThreshold ?? 0)} HP; ${ability.cooldownTurns}-turn cooldown`;
+    case 'selfHeal': return `Heal ${pct(ability.healCoefficient ?? 0)} max HP below ${pct(ability.hpThreshold ?? 0)} HP; ${ability.cooldownTurns}-turn cooldown`;
+    case 'cleave': return `${pct(ability.coefficient ?? 0)} damage in ${ability.radius ?? 0} range, plus ${pct(ability.secondaryCoefficient ?? 0)} to one nearby foe; ${ability.cooldownTurns}-turn cooldown`;
+    case 'projectile': return `${pct(ability.coefficient ?? 0)} ranged damage within ${definition.basic.range} range; ${ability.cooldownTurns}-turn cooldown`;
+    case 'burstHeal': return `Heal ${pct(ability.healCoefficient ?? 0)} ATK to an ally below ${pct(ability.hpThreshold ?? 0)} HP; ${ability.cooldownTurns}-turn cooldown`;
+    case 'weaken': return `Reduce enemy ATK ${pct(ability.atkReduction ?? 0)} and DEF ${pct(ability.defReduction ?? 0)} for ${ability.durationTurns} turns; ${ability.cooldownTurns}-turn cooldown`;
+    case 'buff': return `Give the strongest ally +${pct(ability.atkBonus ?? 0)} ATK and +${pct(CONFIG.statusEffects?.effects.spdUp?.magnitude ?? 0)} SPD for ${ability.durationTurns} turns; ${ability.cooldownTurns}-turn cooldown`;
+    case 'fireball': return `${pct(ability.coefficient ?? 0)} damage at a fixed ${ability.radius ?? 0} radius, ${pct(ability.secondaryCoefficient ?? 0)} to nearby foes; ${ability.cooldownTurns}-turn cooldown`;
+    case 'singleBurst': return `${pct(ability.coefficient ?? 0)} damage to one foe within ${definition.basic.range} range; ${ability.cooldownTurns}-turn cooldown`;
+    case 'selfSustain': return `${pct(ability.coefficient ?? 0)} melee damage and heal ${pct(ability.healCoefficient ?? 0)} max HP on a valid hit; ${ability.cooldownTurns}-turn cooldown`;
     case 'intercept': return `Intercept a committed hit within ${ability.range ?? 0} range`;
   }
 }
@@ -1170,10 +1170,9 @@ export class ManagementView {
     const worn = current?.id === item.id, cost = upgradeCost(item);
     const result = this.comparison;
     const rows = result ? ([['Power', powerParts(hero, result.before).total, powerParts(hero, result.after).total], ['HP', result.before.maxHp, result.after.maxHp], ['ATK', result.before.atk, result.after.atk],
-      ['DEF', result.before.def, result.after.def], ['ATK interval', result.before.attackTicks, result.after.attackTicks]] as const).map(([label, before, after]) => {
-      const interval = label === 'ATK interval', delta = after - before, gain = interval ? -delta : delta;
-      const format = (n: number) => interval ? `${Number((n / CONFIG.sim.ticksPerSecond).toFixed(2))}s` : fmt(n);
-      return `<tr><th scope="row">${label}</th><td>${format(before)}</td><td>${format(after)}</td><td class="${gain > 0 ? 'px-green' : gain < 0 ? 'px-red' : 'px-muted'}">${delta ? (delta > 0 ? '+' : '') + format(delta) : '—'}</td></tr>`;
+      ['DEF', result.before.def, result.after.def], ['SPD', result.before.spd, result.after.spd]] as const).map(([label, before, after]) => {
+      const delta = after - before;
+      return `<tr><th scope="row">${label}</th><td>${fmt(before)}</td><td>${fmt(after)}</td><td class="${delta > 0 ? 'px-green' : delta < 0 ? 'px-red' : 'px-muted'}">${delta ? (delta > 0 ? '+' : '') + fmt(delta) : '—'}</td></tr>`;
     }).join('') : '';
     const review = this.salvageReview === item.id && !owner && !item.locked;
     const source = owner && !worn ? `Move from ${esc(shortName(owner.id))}` : worn ? 'Equipped' : 'In stash';
@@ -1366,22 +1365,21 @@ export class ManagementView {
 
   private abilityNotes(selected: LoadoutHero): string {
     const definition = getPartyHeroDefinition(selected.id);
-    const mana = definition.active.manaCost ?? 60;
     const basicNames: Record<string,string> = { 'guardian-strike':'Guardian Strike', 'bruiser-strike':'Brute Strike', 'melee-cleave-strike':'Cleave', 'ranger-shot':'Ranger Shot', 'priest-heal-or-bolt':'Prayer', 'hex-bolt':'Hex Bolt', 'banner-bolt':'Banner Bolt', 'arcane-bolt':'Arcane Bolt', 'wide-cleave-strike':'Wide Cleave', 'duelist-strike':'Duelist Strike', 'long-range-shot':'Long Shot' };
     const passiveNames: Record<string,string> = { intercept:'Intercept', fourthSelfHeal:'Fourth Strike Heal', sameTargetRamp:'Focused Assault', fourthBonus:'Fourth Shot', healGuard:'Heal Guard', firstWeakenShield:'Opening Ward', livingAura:'Living Banner', thirdSplash:'Third Shot Splash', fourthGuard:'Fourth Hit Guard' };
     const passive = definition.passive;
-    const passiveDescription = passive.kind === 'healGuard' ? `When healing an ally, grants ${pct(passive.coefficient ?? 0)} damage reduction for ${(passive.durationTicks ?? 0) / CONFIG.sim.ticksPerSecond}s.`
+    const passiveDescription = passive.kind === 'healGuard' ? `When healing an ally, grants ${pct(passive.coefficient ?? 0)} damage reduction for ${passive.durationTurns} turns.`
       : passive.kind === 'sameTargetRamp' ? `Repeated attacks on one target gain ${pct(passive.coefficient ?? 0)} damage, up to ${pct(passive.cap ?? 0)}.`
-      : passive.kind === 'intercept' ? `Intercepts a committed hit within ${passive.range ?? 0} range; ${(passive.cooldownTicks ?? 0) / CONFIG.sim.ticksPerSecond}s cooldown.`
+      : passive.kind === 'intercept' ? `Retired in formation combat.`
       : passive.kind === 'fourthSelfHeal' ? `Every fourth strike heals ${pct(passive.coefficient ?? 0)} of dealt damage.`
       : passive.kind === 'fourthBonus' ? `Every fourth shot deals ${pct(passive.coefficient ?? 0)} bonus damage.`
-      : passive.kind === 'firstWeakenShield' ? `The first weaken grants a ${pct(passive.shieldFraction ?? 0)} max HP shield for ${(passive.durationTicks ?? 0) / CONFIG.sim.ticksPerSecond}s.`
+      : passive.kind === 'firstWeakenShield' ? `The first weaken grants a ${pct(passive.shieldFraction ?? 0)} max HP shield for ${passive.durationTurns} turns.`
       : passive.kind === 'livingAura' ? `Reduces enemy attack by ${pct(passive.atkReduction ?? 0)} while alive.`
       : passive.kind === 'thirdSplash' ? `Every third shot splashes ${pct(passive.coefficient ?? 0)} damage in ${passive.radius ?? 0} range.`
       : passive.kind === 'fourthGuard' ? `Every fourth hit grants the party a defensive guard.` : definition.strength;
     const skills = [
-      ['B', basicNames[definition.basic.id] ?? 'Basic Attack', 'Basic', `${definition.basic.id === 'priest-heal-or-bolt' ? 'Heal a wounded ally; when no ally needs healing, bolt an enemy' : `${definition.basic.style} attack`} · ${definition.basic.coefficient}× coefficient${definition.basic.id === 'priest-heal-or-bolt' ? ' (0.7× damage fallback)' : ''}. Basics grant 20 mana; tanks gain 5 mana when they take direct hostile HP damage.`],
-      ['S', activeSkillName(selected.id), `Signature · Rank ${selected.skillRank ?? 0} · Mana ${mana}`, `${activeDescription(selected.id, selected.skillRank)}. Automatically casts when mana is ready.`],
+      ['B', basicNames[definition.basic.id] ?? 'Basic Attack', 'Basic', `${definition.basic.id === 'priest-heal-or-bolt' ? 'Heal a wounded ally; when no ally needs healing, bolt an enemy' : `${definition.basic.style} attack`} · ${definition.basic.coefficient}× coefficient${definition.basic.id === 'priest-heal-or-bolt' ? ' (0.7× damage fallback)' : ''}.`],
+      ['S', activeSkillName(selected.id), `Signature · Rank ${selected.skillRank ?? 0}`, `${activeDescription(selected.id, selected.skillRank)}. Casts on the first eligible turn.`],
       ['P', passiveNames[passive.kind] ?? 'Passive', 'Passive', passiveDescription],
     ].map(([mark, name, kind, description]) => `<article class="px-v2-skill"><i>${mark}</i><div><b>${esc(name!)}</b><small>${esc(kind!)}</small><p>${esc(description!)}</p></div></article>`).join('');
     return `<div class="ability-notes">${button('abilities', this.showAbilities ? 'Hide ability details' : 'Ability details', `data-action="abilities" aria-expanded="${this.showAbilities}"`)}${this.showAbilities ? skills + '<p>Tome sources · Hall of Hexes, Shard Altar and extra copies before max Anoint.</p>' : ''}</div>`;
@@ -1402,16 +1400,14 @@ export class ManagementView {
 
   private heroStatsTab(state: ManagementSnapshot, hero: LoadoutHero): string {
     const parts = powerParts(hero, state.heroStats[hero.id]!), split = heroGearStats(state, hero);
-    const speed = (ticks: number) => CONFIG.sim.ticksPerSecond / ticks;
     const two = (n: number) => Number(n.toFixed(2)).toLocaleString();
     const plus = (value: string, gear: number) => gear ? `${value} <span class="stat-gear">${gear < 0 ? '- ' : '+ '}${two(Math.abs(gear))}</span>` : value;
     const plusPct = (value: number, gear: number) => gear ? `${pct(value)} <span class="stat-gear">${gear < 0 ? '- ' : '+ '}${pct(Math.abs(gear))}</span>` : pct(value);
-    const heroSpeed = speed(split.hero.ticks), gearSpeed = speed(split.total.ticks) - heroSpeed;
     const rows: [string, string][] = [
       ['HP', plus(fmt(split.hero.hp), split.gear.hp)],
       ['ATK', plus(fmt(split.hero.atk), split.gear.atk)],
       ['DEF', plus(fmt(split.hero.def), split.gear.def)],
-      ['Attacks / s', plus(two(heroSpeed), Number(gearSpeed.toFixed(2)))],
+      ['SPD', plus(fmt(split.hero.spd), split.gear.spd)],
       ['Crit chance', plusPct(split.hero.critChance, split.gear.critChance)],
       ['Crit damage', plusPct(split.hero.critDamage, split.gear.critDamage)],
       ['Skill potency', pct(parts.potency)],

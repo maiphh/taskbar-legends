@@ -58,7 +58,7 @@ function buildFixture(stage: number, band: Band, team: typeof teams[number], ene
   const seeded = { ...template, sourceId: enemyId, side: 'enemy' as const, range: definition.range } as Unit;
   const enemy: Unit = { ...seeded, ...partyUnitFields(seeded), id: `matrix-${stage}-${enemyId}`,
     hp: Math.round(definition.hp * mult * pressure), maxHp: Math.round(definition.hp * mult * pressure), atk: Math.round(definition.atk * mult * pressure), def: Math.round(definition.def * mult),
-    attackTicks: definition.attackTicks, range: definition.range, x: enemyId === 'archer' ? 350 : enemyId === 'bomber' ? 300 : CONFIG.sim.enemySpawnX,
+    spd: definition.spd, range: definition.range, x: enemyId === 'archer' ? 350 : enemyId === 'bomber' ? 300 : CONFIG.sim.enemySpawnX,
     slot: 0, boss: enemyId.startsWith('boss'), attacks: 0, shield: 0, shieldUntilTick: 0, bornTick: 0,
   };
   if (enemyId.startsWith('boss')) enemy.boss = true;
@@ -80,15 +80,15 @@ function run(state: GameState, limit = STRESS_TICKS): { ticks: number; heroHp: n
 
 describe('party-v2 deterministic encounter matrix', () => {
   it('runs three equal-budget progression bands against frontline, ranged, local AoE, assassin, and boss pressure', async () => {
-    const results: { band: string; stage: number; team: string; teamIds: string[]; enemy: string; input: { teamIds: string[]; party: { id: string; hp: number; atk: number; def: number; attackTicks: number; moveSpeed: number; range: number; x: number }[]; enemy: { id: string; hp: number; atk: number; def: number; attackTicks: number; moveSpeed: number; range: number; x: number }[]; pressureMultiplier: number }; result: ReturnType<typeof run>; outcome: string }[] = [];
+    const results: { band: string; stage: number; team: string; teamIds: string[]; enemy: string; input: { teamIds: string[]; party: { id: string; hp: number; atk: number; def: number; spd: number; moveSpeed: number; range: number; x: number }[]; enemy: { id: string; hp: number; atk: number; def: number; spd: number; moveSpeed: number; range: number; x: number }[]; pressureMultiplier: number }; result: ReturnType<typeof run>; outcome: string }[] = [];
     let seed = 9100;
     for (let bandIndex = 0; bandIndex < bands.length; bandIndex += 1) {
       const band = bands[bandIndex]!;
       const stage = [1, 11, 19][bandIndex]!;
       for (const enemy of enemies) for (const team of teams) {
         const fixture = buildFixture(stage, band, team, enemy, seed++);
-        const input = { teamIds: fixture.partyIds, party: fixture.party.map(unit => ({ id: unit.sourceId, hp: unit.maxHp, atk: unit.atk, def: unit.def, attackTicks: unit.attackTicks, moveSpeed: unit.speed ?? 0, range: unit.range, x: unit.x })),
-          enemy: fixture.enemies.map(unit => ({ id: unit.sourceId, hp: unit.maxHp, atk: unit.atk, def: unit.def, attackTicks: unit.attackTicks, moveSpeed: unit.speed ?? 0, range: unit.range, x: unit.x })), pressureMultiplier: 2 };
+        const input = { teamIds: fixture.partyIds, party: fixture.party.map(unit => ({ id: unit.sourceId, hp: unit.maxHp, atk: unit.atk, def: unit.def, spd: unit.spd!, moveSpeed: unit.speed ?? 0, range: unit.range, x: unit.x })),
+          enemy: fixture.enemies.map(unit => ({ id: unit.sourceId, hp: unit.maxHp, atk: unit.atk, def: unit.def, spd: unit.spd!, moveSpeed: unit.speed ?? 0, range: unit.range, x: unit.x })), pressureMultiplier: 2 };
         const first = run(fixture);
         const repeat = run(buildFixture(stage, band, team, enemy, seed - 1));
         expect(repeat).toEqual(first);
@@ -102,7 +102,10 @@ describe('party-v2 deterministic encounter matrix', () => {
     const clearCount = results.filter(entry => entry.result.enemyHp === 0).length;
     const deathCount = (team: string) => results.filter(entry => entry.team === team && entry.result.heroHp === 0).length;
     expect(deathCount('balanced')).toBeLessThanOrEqual(1);
-    expect(deathCount('tripleDps')).toBeGreaterThan(deathCount('defensive'));
+    // Opening signatures let both trios survive these trials. Compare remaining health across the same opponents.
+    const remainingFraction = (team: string) => results.filter(entry => entry.team === team)
+      .reduce((sum, entry) => sum + entry.result.heroHp / entry.input.party.reduce((hp, hero) => hp + hero.hp, 0), 0);
+    expect(remainingFraction('defensive')).toBeGreaterThan(remainingFraction('tripleDps'));
     const supportStack = results.filter(entry => entry.team === 'supportStack');
     expect(supportStack).toHaveLength(15);
     expect(supportStack.every(entry => entry.result.damage > 0 && entry.result.ticks <= STRESS_TICKS)).toBe(true);
@@ -121,9 +124,9 @@ describe('party-v2 deterministic encounter matrix', () => {
     const stats = bands.map((band, index) => {
       const state = buildFixture([1, 11, 19][index]!, band, 'balanced', 'grunt', 9990 + index);
       const hero = state.party[0]!;
-      return { hp: hero.maxHp, atk: hero.atk, attackTicks: hero.attackTicks, x: hero.x };
+      return { hp: hero.maxHp, atk: hero.atk, spd: hero.spd, x: hero.x };
     });
-    expect(new Set(stats.map(value => `${value.hp}/${value.atk}/${value.attackTicks}/${value.x}`)).size).toBe(3);
+    expect(new Set(stats.map(value => `${value.hp}/${value.atk}/${value.spd}/${value.x}`)).size).toBe(3);
     // The defensive trio is intentionally low damage; it stays bounded against a high-HP boss rather than entering an unbounded sim loop.
     const sustainState = buildFixture(19, bands[2]!, 'defensive', 'boss_ch1', 9199);
     sustainState.enemies[0]!.hp *= 10; sustainState.enemies[0]!.maxHp *= 10;
@@ -153,7 +156,7 @@ describe('party-v2 deterministic encounter matrix', () => {
     const debuffCases = (['debufferBruiser', 'healingBruiser'] as const).map(team => {
       const state = buildFixture(11, bands[1]!, team, 'boss_ch1', team === 'debufferBruiser' ? 9400 : 9401), boss = state.enemies[0]!;
       boss.hp = 1_000_000; boss.maxHp = boss.hp; boss.def = 250; boss.atk = 1;
-      const initialHp = boss.hp, bossInput = { hp: initialHp, atk: boss.atk, def: 250, attackTicks: boss.attackTicks, moveSpeed: boss.speed ?? 0, x: boss.x }, result = run(state, 1200);
+      const initialHp = boss.hp, bossInput = { hp: initialHp, atk: boss.atk, def: 250, spd: boss.spd, moveSpeed: boss.speed ?? 0, x: boss.x }, result = run(state, 1200);
       const bossHits = state.events.filter(event => event.data.type === 'hit' && event.data.targetId === boss.id).length;
       const hpDamage = initialHp - result.enemyHp;
       // Readable-beat spacing cuts total hits; compare per-hit damage so defense break still shows.

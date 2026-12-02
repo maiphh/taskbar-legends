@@ -1,6 +1,6 @@
 # Taskbar Legends: v1.1 design spec
 
-All numbers live in `../config.json`. This doc explains the rules and the checks; if the two disagree, the config wins and this doc gets fixed. Every rule below has a check the headless sim can run (marked **Test**). Balance version: **1.1.0**. Section 10 contains measured results, not a claim that every target passes. The authoritative file is `/workspace/game-assets/idle-battler/design/config.json`; the runtime copy is `/workspace/taskbar-legends/src/design-config.json` (byte-identical). The repo’s `docs/design-v1.md` is the unchanged historical snapshot, not the current spec.
+All numbers live in `../config.json`. This doc explains the rules and the checks; if the two disagree, the config wins and this doc gets fixed. Every rule below has a check the headless sim can run (marked **Test**). Balance version: **1.1.0**. Section 10 contains measured results, not a claim that every target passes. The authoritative file is `/workspace/game-assets/idle-battler/design/config.json`; the runtime copy is `/workspace/taskbar-legends/src/design-config.json` (byte-identical). The original v1 rules are archived in `docs/design-v1.md`. Formation combat uses the [1.14.1 speed and skill rules](turns.md).
 
 ## 1. Core loop
 The party of 3 fights waves automatically. Kills and clears pay gold and XP; clears sometimes drop a gear chest or a summon ticket. The player pulls heroes with tickets, equips and upgrades gear with gold, then the party pushes the next stage. Chapter bosses wait for the player.
@@ -70,7 +70,7 @@ Open **Heroes → hero details → Skills**. Choose the hero, review the before-
 | 3 | 1 | 50,000 | 130% |
 | 4 | 1 | 120,000 | 140% |
 
-Potency scales the signature’s existing hit, splash, heal, shield, or ATK/DEF modifier. Blood Strike at rank 2 deals 144% ATK and restores 9.6% max HP on hit. Rank 3 raises those values to 156% and 10.4%. Basics, passives, targeting, charge costs and on-hit status chances use their existing rules.
+Potency scales the signature’s existing hit, splash, heal, shield, or ATK/DEF modifier. Blood Strike at rank 2 deals 144% ATK and restores 9.6% max HP on hit. Rank 3 raises those values to 156% and 10.4%. Basics, passives, targeting, turn cooldowns and on-hit status chances use their existing rules.
 
 Hexes floors 5–10 drop one Tome on 10–12.5% of online clears and credit the corresponding expected number offline. Once a hero owns or has banked every star through 6★, each further copy grants one Tome until Anoint III. Recruit displays that reward on each result card, including multi-pulls. Deliberate Epic and Legendary bench releases also supply Tomes at the Shard Altar.
 
@@ -120,15 +120,7 @@ The full-batch runs use six open hours a day and six capped eight-hour offline r
 - **Test:** the same seed and inputs produce a byte-identical state JSON at every tick.
 
 ## 3. Heroes
-Five roles, defined by base stats at level 1, Common, 1 star (`roles` in config):
-
-| Role | HP | ATK | DEF | Attack every | Range | Skill (every Nth attack) |
-|---|---|---|---|---|---|---|
-| Tank | 300 | 14 | 40 | 1.2 s | 160 | Guard (5th): shield worth 20% max HP for 3 s |
-| Warrior | 200 | 22 | 20 | 0.6 s | 160 | Cleave (4th): 1.8x to target, 1.0x to the next enemy within 40 px |
-| Ranger | 140 | 18 | 10 | 0.8 s | 400 | Volley (5th): 0.8x to each of the 3 front-most enemies |
-| Mage | 120 | 30 | 5 | 1.5 s | 400 | Fireball (3rd): 2.0x to target, 0.6x to enemies within 50 px |
-| Support | 150 | 10 | 10 | 1.5 s | 400 | Heals the lowest-HP% ally for 1.2x ATK if anyone is under 90%, else attacks. Prayer (4th): heals all for 1.0x ATK |
+Formation heroes use family profiles for HP, ATK and DEF. Each hero has its own base SPD by character (82 for Medieval King 2 up to 116 for Medieval King 1); heavy shield tanks are slowest. [SPD table](turns.md#spd-and-action-points) Heroes → Stats shows the permanent hero and gear contributions. Each hero has a basic attack and a signature with an owner-turn cooldown. [Full roster and cooldowns](turns.md#cooldown-conversion)
 
 Roster: 18 heroes. Common (6): Medieval Warrior 1, 2, 3, Huntress 1, Martial Hero 1, Wizard. Rare (5): Hero Knight 1, Martial Hero 2, Huntress 2, Evil Wizard 1, Priest. Epic (4): Hero Knight 2, Medieval King 1, Fantasy Warrior, Evil Wizard 2. Legendary (3): Medieval King 2, Martial Hero 3, Evil Wizard 3. Roles and small per-hero tweaks (`mod`) are in `heroes`. The Priest is the only Support, at Rare, so most players get a healer early.
 
@@ -139,10 +131,8 @@ Stat formula: `roleBase x rarityMult x heroMod x (1 + 0.10 x (level - 1)) x (1 +
 
 ## 4. Combat rules
 - Damage is `max(1, round(atk x 100 / (100 + def)))`.
-- Heroes stand still and hit the lowest-x living enemy within range; with nothing in range they wait. The first attack fires on the first tick a target is in range, then every `attackIntervalTicks`.
-- Enemies walk until in range of the front-most living hero, then stop and attack it. Melee enemies stop at that hero's x + 30 and may overlap.
-- A skill replaces every Nth attack of that hero (the attack counter resets each stage).
-- **Test:** with seed 1 and no input, a lone level 1 starter Ranger against one stage 1 grunt kills it on its 4th attack (60 HP, 16 per hit).
+- Living units gain AP from their current SPD while the lane is free. At 10,000 AP, the ready unit with the highest bar acts and resets to zero. Ties use current SPD, party side and formation slot.
+- A ready signature with a valid target takes priority over the basic. Cooldowns count completed owner turns. Control skips freeze cooldowns. Damage and statuses resolve at impact. [Turn timing](turns.md)
 
 ## 5. Enemies, waves and bosses
 Grunt (melee), Archer (range 150), Brute (heavy melee). HP, ATK and DEF are `round(base x 1.04^(stageIndex - 1))`, where stageIndex runs 1 to 20 across both chapters. Intervals, ranges and movement do not scale.
@@ -172,8 +162,8 @@ Campaign states include PUSHING, FARMING, BOSS_READY, BOSS_FIGHT and COMPLETE. A
 - A kill pays `enemy.gold|xp x 1.10^(stageIndex - 1)`. A clear pays `15 x 1.12^(stageIndex - 1)` gold and XP.
 - The first clear of a stage gives a chest plus 3 tickets (5 at x-5, 10 at x-10), 78 tickets in total. Farm clears have a 15% chest chance and a 0.75% ticket chance. Each drop check is independent and uses the seeded RNG.
 - A chest contains 1 gear item: 60% Common, 30% Rare, 9% Epic, 1% Legendary. Gear rarity multipliers are 1.0 / 1.3 / 1.7 / 2.2.
-- Slots: Weapon (ATK 6), Armor (HP 60 + DEF 8), and Charm (one of ATK%, HP% or attack speed%, rolled 4-8%). Weapon and armor main stats are `round(base x 1.04^(dropStage - 1) x rarityMult x roll(0.9 to 1.1))`, and charm rolls are multiplied by rarity.
-- Upgrades add +15% to the rolled stats per level (including charm percentages), up to level 10. Each costs `round(25 x 1.04^(dropStage - 1) x rarityMult x level^1.4)` (next level, so the first upgrade uses level 1) gold. Attack speed is capped by `attackIntervalTicks >= 8`.
+- Slots: Weapon (ATK 6), Armor (HP 60 + DEF 8), and Charm (one of ATK%, HP% or SPD%, rolled 4-8%). Weapon and armor main stats are `round(base x 1.04^(dropStage - 1) x rarityMult x roll(0.9 to 1.1))`, and charm rolls are multiplied by rarity.
+- Upgrades add +15% to the rolled stats per level (including charm percentages), up to level 10. Each costs `round(25 x 1.04^(dropStage - 1) x rarityMult x level^1.4)` (next level, so the first upgrade uses level 1) gold. SPD charms multiply the wearer’s base turn speed.
 - Inventory holds 50 items; overflow auto-salvages to gold.
 
 ## 8. Recruiting and quests

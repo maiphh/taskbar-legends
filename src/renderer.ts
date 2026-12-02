@@ -382,13 +382,6 @@ export class Renderer {
           ctx.fillStyle = palette.ink; ctx.fillRect(x - hpWidth / 2, hpY - 3, hpWidth, 2);
           ctx.fillStyle = '#29362e'; ctx.fillRect(x - hpWidth / 2 + 1, hpY - 3, hpWidth - 2, 2);
           ctx.fillStyle = palette.gold; ctx.fillRect(x - hpWidth / 2 + 1, hpY - 3, Math.round((hpWidth - 2) * gaugeRatio(unit.gauge)), 2);
-          if (unit.side === 'hero') {
-            const manaCap = unit.sourceId === 'mh2' ? 40 : ['wiz', 'mw3', 'ew2', 'mk2', 'mh3'].includes(unit.sourceId) ? 80 : 60;
-            const mana = Math.min(manaCap, unit.mana ?? 0);
-            ctx.fillStyle = palette.ink; ctx.fillRect(x - hpWidth / 2, hpY + CONFIG.ui.unitHpBars.height, hpWidth, 2);
-            ctx.fillStyle = '#182a38'; ctx.fillRect(x - hpWidth / 2 + 1, hpY + CONFIG.ui.unitHpBars.height + 1, hpWidth - 2, 1);
-            ctx.fillStyle = mana >= manaCap ? '#63d6ff' : '#438bb4'; ctx.fillRect(x - hpWidth / 2 + 1, hpY + CONFIG.ui.unitHpBars.height + 1, Math.round((hpWidth - 2) * mana / manaCap), 1);
-          }
         }
         if (unit.shield > 0) { ctx.strokeStyle = palette.blue; ctx.strokeRect(x - 17.5, unitBaseline - 49.5, 35, 50); }
       }
@@ -499,13 +492,15 @@ export class Renderer {
       const body = this.unitBody(state, unit, baselineY, view);
       const fallbackH = unit.boss ? view.bossHeight : unit.side === 'hero' ? view.heroHeight : view.enemyHeight;
       const spriteTop = body.baseline - Math.max(body.above, fallbackH);
-      const barTop = unit.boss ? spriteTop : unitHpBaseY;
+      const hpY = unitHpBaseY - (unit.side === 'hero' ? unit.slot * 4 : 0);
+      const hasStatusRow = unit.shield > 0 || (unit.statuses?.length ?? 0) > 0;
+      const barTop = unit.boss ? spriteTop : hpY - (hasStatusRow && statusDisplay ? statusDisplay.rowOffsetAboveHpPx : 3);
       anchors.set(unit.id, { x: body.x, headTop: Math.min(spriteTop, barTop) });
     }
     const popups = layoutCombatPopups({
       groups, clock: labelClock, normalLifetime: lifetime,
       measure: (label, size, bold) => this.ui.measureText(label, size, bold),
-      anchors, field: { x: field.x, width: field.width, minY: Math.max(arena.top + 1, 36), maxY: coreY - 2 },
+      anchors, field: { x: field.x, width: field.width, minY: coreY - 80 + 36, maxY: coreY - 2 },
       bodyPx: BODY, critFontPx: critPopup.fontPx, critSuffix: critPopup.suffix,
       risePx: CONFIG.runtime.damageRisePx, tickMs: TICK_MS, reducedMotion: still,
     });
@@ -635,9 +630,9 @@ export class Renderer {
         });
       }
     }
-    if (unit.shield > 0 && unit.shieldUntilTick > presentationCombatTime(state)) {
+    if (unit.shield > 0 && (unit.shieldTurns || unit.shieldUntilTick > presentationCombatTime(state))) {
       items.push({
-        glyph: 'shield', id: 'shield', turnsLeft: 99, stacks: 1, appliedAtTick: unit.shieldUntilTick,
+        glyph: 'shield', id: 'shield', turnsLeft: unit.shieldTurns ?? 99, stacks: 1, appliedAtTick: unit.shieldUntilTick,
         showCounter: false, flash: false, pop: false, grey: false,
       });
     }

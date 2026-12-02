@@ -32,11 +32,11 @@ Offline farm proofs now record `critChance` and `critDamage`. Old proofs without
 ## Power
 
 ```
-offense = ATK × (refIntervalTicks / attackTicks) × atkWeight × (1 + critChance × (critDamage − 1))
+offense = ATK × (SPD / refSpd) × atkWeight × (1 + critChance × (critDamage − 1))
 Power   = round((offense + bulk) × roleWeight × skillMult)
 ```
 
-Power is a pure display estimate and does not call RNG.
+The reference SPD is 165 in balance 1.14.0. Power is a pure display estimate and does not call RNG.
 
 ## Stats tab
 

@@ -28,7 +28,7 @@ function until(state: GameState, condition: () => boolean, maxTicks = 20_000): v
 describe('formation-earned offline farm proofs', () => {
   it('records the actual starting party on a successful real push clear, not the changed selected team', () => {
     const state = progressedParty(41), started = structuredClone(state.encounterFarmContext);
-    expect(started?.heroes).toEqual(state.party.map(unit => ({ id: unit.sourceId, maxHp: unit.maxHp, atk: unit.atk, def: unit.def, attackTicks: unit.attackTicks, critChance: unit.critChance, critDamage: unit.critDamage })));
+    expect(started?.heroes).toEqual(state.party.map(unit => ({ id: unit.sourceId, maxHp: unit.maxHp, atk: unit.atk, def: unit.def, spd: unit.spd!, critChance: unit.critChance, critDamage: unit.critDamage })));
     const pendingRoundtrip = load(snapshot(state)); expect(pendingRoundtrip.encounterFarmContext).toEqual(started);
 
     input(state, { type: 'party', heroIds: ['mw2', 'mw1', 'priest'] });
@@ -112,7 +112,7 @@ describe('formation-earned offline farm proofs', () => {
     state.highestCleared = 1; state.progress = { kind: 'PUSHING', stage: 2 };
     state.farmProofs = [{ stage: 1, rulesSignature: context.rulesSignature, heroes: structuredClone(context.heroes), nativeSeconds: [20], wallSeconds: [25] }];
     const initial = offlineFarmContext(state); expect(initial.earned).toBe(true);
-    state.party[0]!.hp = 1; state.party[0]!.mana = 0;
+    state.party[0]!.hp = 1;
     expect(offlineFarmContext(state).earned).toBe(true);
 
     const hero = getOwned(state, 'priest'), oldId = hero.equipment.charm;
@@ -123,10 +123,10 @@ describe('formation-earned offline farm proofs', () => {
     expect(offlineFarmContext(state).earned).toBe(true); // Same measured stats with a different item id.
 
     const base = state.farmProofs![0]!;
-    for (const [field, delta] of [['maxHp', 1], ['atk', 1], ['def', 1], ['attackTicks', -1]] as const) {
+    for (const [field, delta] of [['maxHp', 1], ['atk', 1], ['def', 1], ['spd', 1]] as const) {
       const altered = structuredClone(state);
       const stored = altered.farmProofs![0]!.heroes[0]!;
-      stored[field] += delta;
+      stored[field] = stored[field]! + delta;
       expect(offlineFarmContext(altered).earned, field).toBe(false);
     }
     expect(state.farmProofs?.[0]).toEqual(base);

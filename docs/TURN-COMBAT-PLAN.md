@@ -1,5 +1,7 @@
 # Turn combat plan
 
+The combat timing in this historical document has been superseded by the [1.14.0 formation turn rules](turns.md).
+
 Date: 2026-11-11. Branch: `feat/enhancement`.
 
 The player goal is a compact party fight that stays on the heroes. Idle play is auto mode for the same turn resolver. Formation does not walk. A unit moves only between waves, or for a melee strike that jumps out and returns. Spells stay in the slot.

@@ -23,14 +23,14 @@ function bullet(source: Unit, target: Unit, overrides: Partial<PartyProjectile> 
 }
 
 describe('party-v2 common impact resolution', () => {
-  it('naturally commits mk1 banner at full mana before same-tick damage, then resumes basics', () => {
+  it('naturally commits mk1 banner on its first eligible turn before same-tick damage, then resumes basics', () => {
     const state = createState(2520);
     state.roster.push({ id: 'mk1', level: 1, xp: 0, stars: 1, equipment: { weapon: null, armor: null, charm: null } });
     state.partyIds = ['mk1', 'mw1', 'priest']; spawnParty(state);
     const banner = state.party.find(unit => unit.sourceId === 'mk1')!, target = state.party.find(unit => unit.sourceId === 'mw1')!;
     const enemy = state.enemies[0]!;
     state.party.forEach(hold); state.enemies.forEach(hold);
-    banner.statuses = []; banner.gauge = 0; banner.cooldown = 0; banner.partyCooldowns = {}; banner.mana = 60;
+    banner.statuses = []; banner.gauge = 0; banner.cooldown = 0; banner.cooldowns = {};
     target.statuses = []; target.x = enemy.x; enemy.hp = enemy.maxHp = 100_000; enemy.def = 0;
     // Pre-commit both actions so the banner buff and melee hit land on the same formation impact tick.
     banner.action = { state: 'windup', kind: 'heal', targetId: target.id, startTick: 0, impactTick: 5, abilityId: 'banner-buff', delivery: 'cast' };
@@ -39,57 +39,65 @@ describe('party-v2 common impact resolution', () => {
     const buff = target.statuses?.find(status => status.id === 'atkUp');
     // Same-tick dual impact: melee turn-end ticks the freshly applied ATK Up (2 → 1).
     expect(buff).toMatchObject({ sourceId: banner.id, magnitude: 0.15, turnsLeft: 1 });
-    expect(banner.mana).toBe(0);
+    expect(banner.cooldowns?.['banner-buff']).toBe(2);
     const damage = state.events.find(event => event.data.type === 'hit' && event.data.attackerId === target.id && event.data.targetId === enemy.id);
     expect(damage?.data.type === 'hit' ? damage.data.damage : 0).toBe(Math.round(target.atk * 1.15));
-    banner.action = { state: 'idle' }; banner.statuses = []; banner.gauge = 10000; banner.partyCooldowns = { 'banner-buff': Number.MAX_SAFE_INTEGER };
+    banner.action = { state: 'idle' }; banner.statuses = []; banner.gauge = 10000; banner.cooldowns = { 'banner-buff': Number.MAX_SAFE_INTEGER };
     for (let i = 0; i < 60 && !state.events.some(event => event.data.type === 'hit' && event.data.attackerId === banner.id); i += 1) { state.tick += 1; partyCombatTick(state); }
     expect(state.events.filter(event => event.data.type === 'skill' && event.data.unitId === banner.id && event.data.skill === 'banner-buff')).toHaveLength(1);
     expect(state.events.some(event => event.data.type === 'hit' && event.data.attackerId === banner.id)).toBe(true);
     expect(banner.attacks).toBeGreaterThan(0);
   });
-  it('auto-casts one charged skill, spends mana at impact, and keeps committed recovery through save/load', () => {
+  it('auto-casts one ready skill, starts its cooldown at impact, and keeps committed recovery through save/load', () => {
     const state = createState(25200);
     state.partyIds = ['mw1', 'mw2', 'priest']; spawnParty(state);
     const melee = state.party.find(unit => unit.sourceId === 'mw1')!, enemy = state.enemies[0]!;
     state.enemies = [0, 1, 2].map(slot => ({ ...enemy, id: `charge-target-${slot}`, slot, hp: slot === 1 ? 0 : 100000, maxHp: 100000, x: melee.x }));
     state.party.filter(unit => unit !== melee).forEach(hold); state.enemies.forEach(hold);
-    melee.statuses = []; melee.gauge = 10000; melee.mana = 60; state.enemies[0]!.hp = state.enemies[2]!.hp = 100000; enemy.def = 0;
+    melee.statuses = []; melee.gauge = 10000; state.enemies[0]!.hp = state.enemies[2]!.hp = 100000; enemy.def = 0;
     step(state);
     expect(melee.action).toMatchObject({ state: 'windup', abilityId: 'cleave', targetCount: 3 });
     impactNow(state, melee);
-    expect(melee.mana).toBe(0);
+    expect(melee.cooldowns?.cleave).toBe(2);
     expect(state.events.filter(event => event.data.type === 'skill' && event.data.unitId === melee.id && event.data.skill === 'cleave')).toHaveLength(1);
     const recovered = load(snapshot(state));
-    expect(recovered.party.find(unit => unit.id === melee.id)).toMatchObject({ mana: 0, action: { state: 'recovery', abilityId: 'cleave' } });
+    expect(recovered.party.find(unit => unit.id === melee.id)).toMatchObject({ cooldowns: { cleave: 2 }, action: { state: 'recovery', abilityId: 'cleave' } });
   });
-  it('defers an unneeded healer signature and caps a successful basic heal at its mana cost', () => {
+  it('defers an unneeded healer signature without spending its cooldown', () => {
     const state = createState(25201), priest = state.party.find(unit => unit.sourceId === 'priest')!;
     state.party.forEach(hold); state.enemies.forEach(hold);
-    priest.statuses = []; priest.gauge = 10000; priest.mana = 60;
+    priest.statuses = []; priest.gauge = 10000;
     step(state);
     expect(priest.action).toMatchObject({ state: 'windup', abilityId: 'priest-heal-or-bolt' });
-    expect(priest.mana).toBe(60);
+    expect(priest.cooldowns?.['priest-burst-heal'] ?? 0).toBe(0);
     impactNow(state, priest);
-    expect(priest.mana).toBe(60);
+    expect(priest.cooldowns?.['priest-burst-heal'] ?? 0).toBe(0);
     expect(state.events.some(event => event.data.type === 'skill' && event.data.unitId === priest.id && event.data.skill === 'priest-burst-heal')).toBe(false);
   });
-  it('round-trips empty, partial and full mana values through a save', () => {
+  it('loads old saves with any mana and absolute deadlines into ready turn-based skills', () => {
     const state = createState(25202);
-    state.party[0]!.mana = 0; state.party[1]!.mana = 23; state.party[2]!.mana = 60;
-    expect(load(snapshot(state)).party.map(unit => unit.mana)).toEqual([0, 23, 60]);
+    const old = { ...state, balance: '1.13.0', party: state.party.map((unit, i) => ({
+      ...unit, spd: undefined, attackTicks: 24, mana: [0, 23, 60][i], partyCooldowns: { cleave: 99999 },
+    })) };
+    const restored = load(old);
+    expect(restored.party.map(unit => unit.spd)).toEqual(state.party.map(unit => unit.spd));
+    for (const unit of restored.party) {
+      expect(unit.cooldowns).toBeUndefined();
+      expect(unit).not.toHaveProperty('mana');
+      expect(unit).not.toHaveProperty('partyCooldowns');
+    }
   });
-  it('resumes a saved charged action before impact and never repeats its hit after impact', () => {
+  it('resumes a saved signature action before impact and never repeats its hit after impact', () => {
     const state = createState(25205), melee = state.party.find(unit => unit.sourceId === 'mw1')!, target = state.enemies[0]!;
     state.party.filter(unit => unit !== melee).forEach(hold); state.enemies = [target]; hold(target);
-    melee.statuses = []; melee.mana = 60; melee.x = target.x; target.hp = target.maxHp = 100_000; target.def = 0;
+    melee.statuses = []; melee.x = target.x; target.hp = target.maxHp = 100_000; target.def = 0;
     const timeline = createActionTimeline(melee.sourceId, 'leap', state.tick);
     melee.action = { state: 'windup', kind: 'attack', targetId: target.id, targetSide: 'enemy', targetSlot: target.slot,
       targetCount: state.enemies.length, ...timeline, abilityId: 'cleave', delivery: 'leap' };
     const preImpact = load(snapshot(state));
     const resumed = preImpact.party.find(unit => unit.id === melee.id)!;
     step(preImpact, timeline.impactTick);
-    expect(resumed.mana).toBe(0);
+    expect(resumed.cooldowns?.cleave).toBe(2);
     const commits = preImpact.events.filter(event => event.data.type === 'hit' && event.data.attackerId === melee.id && event.data.targetId === target.id).length;
     expect(commits).toBe(1);
     expect(preImpact.events.filter(event => event.data.type === 'skill' && event.data.unitId === melee.id && event.data.skill === 'cleave')).toHaveLength(1);
@@ -97,35 +105,35 @@ describe('party-v2 common impact resolution', () => {
     step(postImpact, Math.max(0, timeline.readyTick - postImpact.tick + 1));
     expect(postImpact.events.filter(event => event.data.type === 'hit' && event.data.attackerId === melee.id && event.data.targetId === target.id)).toHaveLength(commits);
     expect(postImpact.events.filter(event => event.data.type === 'skill' && event.data.unitId === melee.id && event.data.skill === 'cleave')).toHaveLength(1);
-    expect(postImpact.party.find(unit => unit.id === melee.id)?.mana).toBe(0);
+    expect(postImpact.party.find(unit => unit.id === melee.id)?.cooldowns?.cleave).toBe(2);
   });
-  it('caps basic mana gain at signature cost and keeps charge when its target dies before impact', () => {
+  it('keeps the signature ready after a basic and when its target dies before impact', () => {
     const state = createState(25203), melee = state.party[0]!, target = state.enemies[0]!;
-    melee.sourceId = 'mw1'; melee.mana = 55; melee.atk = 100; melee.x = target.x; hold(melee);
+    melee.sourceId = 'mw1'; melee.atk = 100; melee.x = target.x; hold(melee);
     state.party.slice(1).forEach(hold); state.enemies.forEach(hold); target.hp = target.maxHp = 10000; target.def = 0;
     melee.action = { state: 'windup', kind: 'attack', targetId: target.id, startTick: 0, impactTick: 1, abilityId: 'melee-cleave-strike' };
     step(state);
-    expect(melee.mana).toBe(60);
+    expect(melee.cooldowns?.cleave ?? 0).toBe(0);
 
     melee.action = { state: 'windup', kind: 'attack', targetId: target.id, startTick: state.tick, impactTick: state.tick + 1, abilityId: 'cleave' };
-    melee.mana = 60; target.hp = 0;
+    target.hp = 0;
     step(state);
-    expect(melee.mana).toBe(60);
+    expect(melee.cooldowns?.cleave ?? 0).toBe(0);
     expect(state.events.some(event => event.data.type === 'miss' && event.data.unitId === melee.id && event.data.reason === 'target')).toBe(true);
   });
-  it('grants a tank only one five-mana gain for multiple direct hits in one hostile action batch', () => {
+  it('keeps tank cooldowns frozen for multiple direct hits outside its turn', () => {
     const state = createState(25204), tank = state.party.find(unit => unit.sourceId === 'mw2')!, archer = state.enemies[0]!;
-    state.party.forEach(hold); state.enemies.forEach(hold); archer.sourceId = 'archer'; tank.mana = 0;
+    state.party.forEach(hold); state.enemies.forEach(hold); archer.sourceId = 'archer'; tank.cooldowns = { 'guardian-shield': 2 };
     state.projectiles = [bullet(archer, tank, { id: 'tank-hit-a', x: tank.x - 25 }), bullet(archer, tank, { id: 'tank-hit-b', x: tank.x - 25 })];
     step(state);
     expect(state.events.filter(event => event.data.type === 'hit' && event.data.targetId === tank.id)).toHaveLength(2);
-    expect(tank.mana).toBe(5);
+    expect(tank.cooldowns?.['guardian-shield']).toBe(2);
   });
   it('counts natural boss_ch2 basic hits and then resolves its cleave telegraph', () => {
     const state = createState(2521), base = state.enemies[0]!;
     for (const hero of state.party) { hero.maxHp = 100_000; hero.hp = hero.maxHp; hold(hero); }
-    const boss: Unit = { ...base, id: 'boss-natural', sourceId: 'boss_ch2', hp: 1_000_000, maxHp: 1_000_000, atk: 50, def: 0, attackTicks: 30, range: 12, x: 360,
-      radius: 10, speed: 55, facing: -1 as const, targetId: null, moving: false, action: { state: 'idle' as const }, specialAction: undefined, partyCooldowns: {}, procCounters: {}, gauge: 10000 };
+    const boss: Unit = { ...base, id: 'boss-natural', sourceId: 'boss_ch2', hp: 1_000_000, maxHp: 1_000_000, atk: 50, def: 0, spd: 95, range: 12, x: 360,
+      radius: 10, speed: 55, facing: -1 as const, targetId: null, moving: false, action: { state: 'idle' as const }, specialAction: undefined, cooldowns: {}, procCounters: {}, gauge: 10000 };
     state.enemies = [boss];
     let cleaveMark = false;
     for (let tick = 0; tick < 400 && !cleaveMark; tick += 1) {
@@ -151,7 +159,7 @@ describe('party-v2 common impact resolution', () => {
     hitter.sourceId = 'mw1'; hitter.atk = 10_000; hitter.x = 140;
     state.party.slice(1).forEach(unit => { unit.hp = 0; hold(unit); });
     const bomber = { ...template, id: 'last-bomber', sourceId: 'bomber', hp: 1, maxHp: 1, x: 140, radius: 10, speed: 50, range: 200, moving: false,
-      action: { state: 'idle' as const }, partyCooldowns: { 'bomber-blast': 120 }, procCounters: {}, specialAction: { state: 'areaMark' as const,
+      action: { state: 'idle' as const }, cooldowns: { 'bomber-blast': 120 }, procCounters: {}, specialAction: { state: 'areaMark' as const,
         targetId: hitter.id, centerX: hitter.x, radius: 48, startTick: state.tick, impactTick: state.tick + 10, abilityId: 'bomber-blast' } };
     state.enemies = [bomber]; state.wave = CONFIG.stages[0]!.waves.length;
     hitter.action = { state: 'windup', kind: 'attack', targetId: bomber.id, startTick: state.tick, impactTick: state.tick + 1, abilityId: 'bruiser-strike' };
@@ -163,7 +171,7 @@ describe('party-v2 common impact resolution', () => {
 
   it('cleave hits the primary and only its nearest secondary, with stable ID tie breaks', () => {
     const state = createState(2520), melee = state.party[0]!, template = state.enemies[0]!;
-    melee.sourceId = 'mw1'; melee.atk = 100; melee.x = 108; melee.mana = 60; melee.partyCooldowns = { cleave: Number.MAX_SAFE_INTEGER };
+    melee.sourceId = 'mw1'; melee.atk = 100; melee.x = 108; melee.cooldowns = { cleave: Number.MAX_SAFE_INTEGER };
     state.party.slice(1).forEach(unit => { unit.hp = 0; hold(unit); });
     const main = { ...template, id: 'main', x: 140, hp: 10000, maxHp: 10000, def: 0 };
     const nearest = { ...template, id: 'near', x: 150, hp: 10000, maxHp: 10000, def: 0 };
@@ -182,12 +190,12 @@ describe('party-v2 common impact resolution', () => {
     const state = createState(231), tank = state.party.find(unit => unit.sourceId === 'mw2')!, enemy = state.enemies[0]!;
     state.party = [tank, ...state.party.filter(unit => unit !== tank).map(unit => ({ ...unit, hp: 0 }))];
     state.enemies = [enemy]; tank.hp = tank.maxHp - 80; tank.x = 100; enemy.x = 100; enemy.speed = 0; enemy.atk = 60; enemy.moving = false;
-    tank.mana = 60; tank.action = { state: 'windup', kind: 'heal', targetId: tank.id, startTick: 0, impactTick: 1, abilityId: 'guardian-shield' };
+    tank.action = { state: 'windup', kind: 'heal', targetId: tank.id, startTick: 0, impactTick: 1, abilityId: 'guardian-shield' };
     enemy.action = { state: 'windup', kind: 'attack', targetId: tank.id, startTick: 0, impactTick: 1 };
     step(state);
     expect(state.events.some(event => event.data.type === 'shieldAbsorb' && event.data.targetId === tank.id)).toBe(true);
     expect(tank.hp).toBeGreaterThan(0);
-    expect(tank.mana).toBe(0);
+    expect(tank.cooldowns?.['guardian-shield']).toBe(2);
   });
 
   it('does not run the retired guardian intercept passive in party-v2', () => {
@@ -249,7 +257,7 @@ describe('party-v2 common impact resolution', () => {
     if (!primary || !nearby || !outside) throw new Error('Expected enemy fixture');
     state.enemies = [primary, { ...primary, id: 'enemy-nearby', x: 230 }, { ...primary, id: 'enemy-outside', x: 300 }];
     state.enemies.forEach((enemy, index) => { enemy.hp = 1000; enemy.maxHp = 1000; enemy.x = [200, 230, 300][index]!; enemy.moving = false; enemy.action = { state: 'recovery', kind: 'attack', targetId: enemy.id, startTick: 0, impactTick: 0, readyTick: 1000 }; });
-    state.party.forEach(unit => { unit.action = { state: 'recovery', kind: 'attack', targetId: unit.id, startTick: 0, impactTick: 0, readyTick: 1000 }; unit.partyCooldowns = { [unit.sourceId === 'wiz' ? 'fireball' : 'disabled']: unit.sourceId === 'wiz' ? 0 : 1000 }; });
+    state.party.forEach(unit => { unit.action = { state: 'recovery', kind: 'attack', targetId: unit.id, startTick: 0, impactTick: 0, readyTick: 1000 }; unit.cooldowns = { [unit.sourceId === 'wiz' ? 'fireball' : 'disabled']: unit.sourceId === 'wiz' ? 0 : 1000 }; });
     const [main, secondary, far] = state.enemies, before = [main!.hp, secondary!.hp, far!.hp];
     // A ground payload is serialized at its cast center; moving the original target cannot drag the blast.
     state.projectiles = [{ id: 'ground-fixture', sourceId: state.party[0]!.id, sourceSide: 'hero', targetId: main!.id, targetSide: 'enemy', abilityId: 'fireball', delivery: 'ground', x: 175, speed: 500, atk: 100, coefficient: 1.4, splashCoefficient: 0.6, radius: 48, centerX: 200, releasedAtTick: 0, impactNotBeforeTick: 1, expiresAtTick: 80 }];
@@ -265,7 +273,7 @@ describe('party-v2 common impact resolution', () => {
     state.party.forEach(hold); state.enemies = [attacker]; hold(attacker); attacker.atk = 50;
     applyPartyShield(state, guardian, guardian, 50, 100, 0);
     applyPartyShield(state, healer, guardian, 20, 30, 1);
-    expect(guardian.shield).toBe(50); expect(guardian.shieldUntilTick).toBe(100); expect(guardian.shieldProviderId).toBe(guardian.id);
+    expect(guardian.shield).toBe(50); expect(guardian.shieldTurns).toBe(100); expect(guardian.shieldProviderId).toBe(guardian.id);
     state.projectiles = [bullet(attacker, guardian, { x: guardian.x - 25, atk: 50 })];
     const resumed = load(snapshot(state)); step(resumed, 3);
     const absorb = resumed.events.find(event => event.data.type === 'shieldAbsorb' && event.data.targetId === guardian.id);
@@ -287,7 +295,7 @@ describe('party-v2 common impact resolution', () => {
   it('does not let a due heal rescue a unit killed in the same damage batch', () => {
     const state = createState(239), tank = state.party.find(unit => unit.sourceId === 'mw2')!, priest = state.party.find(unit => unit.sourceId === 'priest')!, enemy = state.enemies[0]!;
     state.party.forEach(hold); state.enemies = [enemy]; hold(enemy); enemy.atk = 5000; enemy.speed = 0; enemy.x = tank.x;
-    tank.hp = 1; tank.action = { state: 'idle' }; tank.partyCooldowns = { 'guardian-shield': Number.MAX_SAFE_INTEGER }; priest.mana = 60;
+    tank.hp = 1; tank.action = { state: 'idle' }; tank.cooldowns = { 'guardian-shield': Number.MAX_SAFE_INTEGER };
     priest.action = { state: 'windup', kind: 'heal', targetId: tank.id, startTick: 0, impactTick: 1, abilityId: 'priest-burst-heal' };
     enemy.action = { state: 'windup', kind: 'attack', targetId: tank.id, startTick: 0, impactTick: 1 };
     step(state);
@@ -299,7 +307,7 @@ describe('party-v2 common impact resolution', () => {
     const state = createState(240), bruiser = state.party[0]!, target = state.enemies[0]!;
     bruiser.sourceId = 'fw'; bruiser.hp = bruiser.maxHp - 30; state.party.forEach(hold); state.enemies = [target]; hold(target);
     target.x = bruiser.x; target.shield = 500; target.shieldUntilTick = 100;
-    bruiser.mana = 60; bruiser.action = { state: 'windup', kind: 'attack', targetId: target.id, startTick: 0, impactTick: 1, abilityId: 'bruiser-burst-heal' };
+    bruiser.action = { state: 'windup', kind: 'attack', targetId: target.id, startTick: 0, impactTick: 1, abilityId: 'bruiser-burst-heal' };
     const before = bruiser.hp; step(state);
     expect(bruiser.hp).toBe(before + Math.round(bruiser.maxHp * 0.08));
     expect(state.events.some(event => event.data.type === 'shieldAbsorb' && event.data.targetId === target.id)).toBe(true);
@@ -310,7 +318,7 @@ describe('party-v2 common impact resolution', () => {
     const runFourth = (seed: number, shield: number) => {
       const state = createState(seed), bruiser = state.party[0]!, target = state.enemies[0]!;
       bruiser.sourceId = 'hk1'; bruiser.hp = bruiser.maxHp - 100; bruiser.procCounters = { basicSuccess: 3 };
-      bruiser.partyCooldowns = { 'bruiser-heal': Number.MAX_SAFE_INTEGER };
+      bruiser.cooldowns = { 'bruiser-heal': Number.MAX_SAFE_INTEGER };
       state.party.slice(1).forEach(unit => { unit.hp = 0; hold(unit); });
       state.enemies = [target]; hold(target); target.x = bruiser.x; target.hp = 1000; target.maxHp = 1000; target.def = 0;
       target.shield = shield; target.shieldUntilTick = 100;
@@ -349,7 +357,7 @@ describe('party-v2 common impact resolution', () => {
 
   it('does not ramp repeated basics after retiring the passive', () => {
     const state = createState(245), melee = state.party[0]!, first = state.enemies[0]!, second = { ...first, id: 'second-target', x: first.x };
-    melee.sourceId = 'mw1'; melee.atk = 100; melee.partyCooldowns = { cleave: Number.MAX_SAFE_INTEGER };
+    melee.sourceId = 'mw1'; melee.atk = 100; melee.cooldowns = { cleave: Number.MAX_SAFE_INTEGER };
     state.party.slice(1).forEach(unit => { unit.hp = 0; hold(unit); }); state.enemies = [first, second];
     state.enemies.forEach(target => { hold(target); target.x = melee.x; target.def = 0; target.hp = 10000; target.maxHp = 10000; });
     const hitBasic = (target: Unit): number => {
@@ -399,7 +407,7 @@ describe('party-v2 common impact resolution', () => {
     weakener.sourceId = 'ew1'; state.party.slice(1).forEach(unit => { unit.hp = 0; hold(unit); });
     state.enemies = [target]; target.x = weakener.x; target.hp = 10000; target.maxHp = 10000; hold(target);
     const cast = (): void => {
-      weakener.mana = 60; weakener.partyCooldowns = { weaken: 0 }; weakener.action = { state: 'idle' }; weakener.statuses = []; weakener.gauge = 10000;
+      weakener.cooldowns = { weaken: 0 }; weakener.action = { state: 'idle' }; weakener.statuses = []; weakener.gauge = 10000;
       step(state); for (let i = 0; i < 100 && !target.statuses?.some(status => status.id === 'atkDown'); i += 1) step(state);
     };
     cast();
@@ -412,7 +420,7 @@ describe('party-v2 common impact resolution', () => {
 
   it('does not run the retired wizard third-shot splash passive', () => {
     const state = createState(248), wizard = state.party[0]!, primary = state.enemies[0]!;
-    wizard.sourceId = 'wiz'; wizard.atk = 100; wizard.partyCooldowns = { fireball: Number.MAX_SAFE_INTEGER };
+    wizard.sourceId = 'wiz'; wizard.atk = 100; wizard.cooldowns = { fireball: Number.MAX_SAFE_INTEGER };
     state.party.slice(1).forEach(unit => { unit.hp = 0; hold(unit); });
     const secondary = { ...primary, id: 'splash-near', x: wizard.x + 30 }, outside = { ...primary, id: 'splash-far', x: wizard.x + 100 };
     state.enemies = [primary, secondary, outside];
@@ -451,7 +459,7 @@ describe('party-v2 common impact resolution', () => {
     expect(assassin.x).toBe(start);
   });
 
-  it('locks the bomber radius-48 mark, impacts only its local area and starts a six-second cooldown', () => {
+  it('locks the bomber radius-48 mark, impacts only its local area and starts a three-turn cooldown', () => {
     const state = createState(256); state.highestCleared = 11; state.progress = { kind: 'PUSHING', stage: 12 }; state.wave = 2; spawnWave(state);
     const bomber = state.enemies.find(unit => unit.sourceId === 'bomber')!, tank = state.party.find(unit => unit.sourceId === 'mw2')!, melee = state.party.find(unit => unit.sourceId === 'mw1')!, priest = state.party.find(unit => unit.sourceId === 'priest')!;
     state.enemies = [bomber]; bomber.action = { state: 'idle' }; bomber.moving = false; bomber.gauge = 10000; state.party.forEach(hold);
@@ -459,7 +467,7 @@ describe('party-v2 common impact resolution', () => {
     for (let i = 0; i < 240 && bomber.specialAction?.state !== 'areaMark'; i += 1) step(state);
     const mark = bomber.specialAction;
     expect(mark).toMatchObject({ state: 'areaMark', targetId: tank.id, centerX: 220, radius: 48, abilityId: 'bomber-blast' });
-    expect(bomber.partyCooldowns?.['bomber-blast']).toBeGreaterThanOrEqual(mark?.state === 'areaMark' ? mark.impactTick : 0);
+    expect(bomber.cooldowns?.['bomber-blast']).toBe(3);
     const before = state.events.filter(event => event.data.type === 'hit' && event.data.attackerId === bomber.id).length;
     tank.x = 400; tank.guardReadyTick = 100_000;
     step(state, PARTY_V2.timing.windupTicks * 5);

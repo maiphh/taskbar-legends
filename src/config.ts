@@ -340,7 +340,6 @@ export function heroConfig(id: string) {
   if (!value) throw new Error(`Unknown hero: ${id}`);
   return value;
 }
-/** Absent `statusEffects` keeps the legacy seconds-based partyEffects path. */
 export function vfxConfig(): VfxConfig { return CONFIG.vfx; }
 export function statusEffectsEnabled(): boolean {
   return CONFIG.statusEffects !== null;

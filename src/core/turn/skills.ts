@@ -226,7 +226,7 @@ export function resolveSkill(
     if (effect.op === 'gauge') {
       for (const target of targets) {
         if (target.hp <= 0) continue;
-        const points = Math.round(effect.delta / 100 * 10000);
+        const points = Math.round(effect.delta / 100 * CONFIG.combat.turns.threshold);
         target.gauge += points;
         events.push({ type: 'gauge', actorId: actor.id, targetId: target.id, delta: effect.delta });
       }
@@ -243,12 +243,9 @@ export function resolveSkill(
   return { events, units: next };
 }
 
-export function autoChooseSkill(skills: SkillDef[], cooldowns: Record<string, number>): SkillDef {
-  const basic = skills.find(skill => skill.basic);
-  for (const skill of skills) {
-    if (skill.basic) continue;
-    if ((cooldowns[skill.id] ?? 0) === 0) return skill;
-  }
-  if (!basic) throw new Error('autoChooseSkill requires a basic skill');
-  return basic;
+/** Highest priority first. The caller resolves target eligibility before committing a cooldown. */
+export function autoChooseSkill<T extends { id: string }>(
+  actives: readonly T[], cooldowns: Record<string, number>, basic: T,
+): T {
+  return actives.find(skill => !(cooldowns[skill.id] ?? 0)) ?? basic;
 }

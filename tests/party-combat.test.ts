@@ -11,7 +11,7 @@ import type { GameState, Unit } from '../src/core/model';
 
 function partyState(): GameState {
   const state = createState(91);
-  for (const unit of state.party) unit.partyCooldowns = { [getPartyHeroDefinition(unit.sourceId).active.id]: Number.MAX_SAFE_INTEGER };
+  for (const unit of state.party) unit.cooldowns = { [getPartyHeroDefinition(unit.sourceId).active.id]: Number.MAX_SAFE_INTEGER };
   return state;
 }
 function idle(unit: Unit): void { unit.action = { state: 'idle' }; unit.targetId = null; unit.moving = false; }
@@ -65,7 +65,7 @@ describe('party-v2 positioning and actions', () => {
     state.wave = stageConfig(state.progress.stage).waves.length;
     state.enemies.forEach(enemy => { enemy.hp = 0; });
     hero.shield = 40; hero.shieldUntilTick = 500; hero.shieldProviderId = hero.id;
-    hero.procCounters = { basicSuccess: 3 }; hero.partyCooldowns = { 'expired-next-encounter': 500 };
+    hero.procCounters = { basicSuccess: 3 }; hero.cooldowns = { 'expired-next-encounter': 500 };
     state.partyEffects = [{ id: 'old-buff', sourceId: hero.id, targetId: hero.id, group: 'old-buff', kind: 'atkBonus', magnitude: 0.3,
       appliedAtTick: 0, expiresAtTick: 500, stackPolicy: 'strongestRefresh' }];
     step(state);
@@ -80,7 +80,7 @@ describe('party-v2 positioning and actions', () => {
     expect(resumed.encounter).toBe(previousEncounter + 1);
     expect(resumed.partyEffects).toEqual([]);
     expect(resumed.projectiles).toEqual([]);
-    expect(resumed.party.every(unit => unit.shield === 0 && unit.procCounters === undefined && unit.partyCooldowns?.['expired-next-encounter'] === undefined)).toBe(true);
+    expect(resumed.party.every(unit => unit.shield === 0 && unit.procCounters === undefined && unit.cooldowns?.['expired-next-encounter'] === undefined)).toBe(true);
   });
   it('creates and round-trips only the current party save format with initialized unit mechanics', () => {
     const current = partyState();
@@ -235,7 +235,7 @@ describe('party-v2 positioning and actions', () => {
     const healEvent = state.events.find(event => event.data.type === 'heal' && event.data.targetId === tank.id);
     expect(healEvent).toBeDefined();
     expect(effectiveDamageReduction(state, tank)).toBe(0);
-    expect(healer.mana).toBe(20);
+    expect(healer.attacks).toBe(1);
 
     healer.action = { state: 'idle' }; healer.targetId = null; tank.hp = tank.maxHp - 50; healer.gauge = 10000;
     step(state); expect(healer.action?.state).toBe('windup');

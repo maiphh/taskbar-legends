@@ -16,16 +16,15 @@ const examples: OwnedHero[] = [
 ];
 
 const table = [
-  '| Hero | Rarity · role | Level | Stars | Anoint | Gear | Tome rank | HP / ATK / DEF | Interval¹ | Power |',
+  '| Hero | Rarity · role | Level | Stars | Anoint | Gear | Tome rank | HP / ATK / DEF | SPD | Power |',
   '| --- | --- | ---: | ---: | ---: | --- | ---: | --- | ---: | ---: |',
   ...examples.map(hero => {
     const { name, role, rarity } = heroConfig(hero.id);
     const stats = heroStats(state, hero), power = powerParts(hero, stats);
     const gear = hero.equipment.weapon ? `Starter weapon (+${starterWeapon.stats.atk} ATK)` : '—';
     return '| ' + [name.split(' (')[0], `${rarity} · ${role}`, hero.level, hero.stars, hero.anointRank ?? 0, gear,
-      hero.skillRank ?? 0, `${stats.maxHp} / ${stats.atk} / ${stats.def}`, stats.attackTicks, power.total].join(' | ') + ' |';
+      hero.skillRank ?? 0, `${stats.maxHp} / ${stats.atk} / ${stats.def}`, stats.spd, power.total].join(' | ') + ' |';
   }),
-  '', '¹ Attack interval in simulation ticks.',
 ].join('\n');
 
 const notes = '.grok-run/heroes/item-1/';

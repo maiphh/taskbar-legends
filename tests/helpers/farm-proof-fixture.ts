@@ -12,6 +12,6 @@ export function setFarmProofFixture(state: GameState, stage = Math.max(1, state.
       : stageConfig(stage + 1).isBoss ? { kind: 'BOSS_READY', stage, bossStage: stage + 1, failedPower: state.attemptPower, bossLosses: 0 }
         : { kind: 'PUSHING', stage: stage + 1 };
   }
-  state.farmProofs = [{ stage, rulesSignature: currentFarmRulesSignature(), heroes: structuredClone(heroes).map(({ id, maxHp, atk, def, attackTicks }) => ({ id, maxHp, atk, def, attackTicks })),
+  state.farmProofs = [{ stage, rulesSignature: currentFarmRulesSignature(), heroes: structuredClone(heroes).map(({ id, maxHp, atk, def, spd }) => ({ id, maxHp, atk, def, spd })),
     nativeSeconds: [nativeSeconds], wallSeconds: [wallSeconds] }];
 }

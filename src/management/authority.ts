@@ -35,7 +35,7 @@ export interface ManagementSnapshot {
   recruit: { cost: number; normal: ReturnType<typeof recruitMeters>; elite: ReturnType<typeof recruitMeters>; beginnerRemaining: number };
   recentPulls: { seq: number; heroId: string; rarity: Rarity; duplicate: boolean; reward?: 'copy' | 'gold' | 'tome' | 'shards'; pity: string | boolean | null }[];
 }
-export interface HeroGearComparison { before: ReturnType<typeof heroStats>; after: ReturnType<typeof heroStats>; delta: { maxHp: number; atk: number; def: number; attackTicks: number; basicDps: number }; partyUtilityGain: number }
+export interface HeroGearComparison { before: ReturnType<typeof heroStats>; after: ReturnType<typeof heroStats>; delta: { maxHp: number; atk: number; def: number; spd: number; basicDps: number }; partyUtilityGain: number }
 export interface ManagementReply { accepted: boolean; requestId: string; revision: number; snapshot: ManagementSnapshot; reason?: string }
 interface CachedReply { fingerprint: string; reply: ManagementReply }
 
@@ -74,7 +74,7 @@ export class ManagementAuthority {
     hero.equipment[gear.slot] = gear.id;
     const after = heroStats(draft, hero), dps = (value: ReturnType<typeof heroStats>) => partyBasicDpsForStats(heroId, value);
     return { before, after, delta: { maxHp: after.maxHp - before.maxHp, atk: after.atk - before.atk, def: after.def - before.def,
-      attackTicks: after.attackTicks - before.attackTicks, basicDps: dps(after) - dps(before) }, partyUtilityGain: partyGearUtilityGain(this.state, heroId, gear.id) };
+      spd: after.spd - before.spd, basicDps: dps(after) - dps(before) }, partyUtilityGain: partyGearUtilityGain(this.state, heroId, gear.id) };
   }
   execute(value: unknown): ManagementReply {
     setQuestDay(this.state, utcDay(this.now()));

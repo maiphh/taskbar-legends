@@ -7,7 +7,7 @@ const rules = CONFIG.skillTomes;
 export const releaseTomeYield = (rarity: Rarity): number => rules.releaseTomes[rarity];
 export const rankPotency = (rank = 0): number => rules.ranks[rank - 1]?.potency ?? 1;
 
-/** Scale the signature's existing coefficients. Targeting, charge and secondary status procs retain their base rules. */
+/** Scale the signature's existing coefficients. Targeting, cooldown turns and secondary status procs retain their base rules. */
 export function rankedActive(id: string, rank = 0) {
   const base = getPartyHeroDefinition(id).active;
   if (!rank) return base;

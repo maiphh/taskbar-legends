@@ -1,7 +1,7 @@
 {
-  "version": "1.13.0",
+  "version": "1.14.1",
   "power": {
-    "refIntervalTicks": 12, "atkWeight": 10, "hpWeight": 1, "defWeight": 4, "skillWeight": 0.5,
+    "refSpd": 165, "atkWeight": 10, "hpWeight": 1, "defWeight": 4, "skillWeight": 0.5,
     "roleWeight": { "tank": 1, "warrior": 1, "ranger": 1, "mage": 1, "support": 1.65 }
   },
   "eliteRecruit": {
@@ -357,6 +357,20 @@
     }
   ],
   "combat": {
+    "turns": {
+      "threshold": 10000, "fillPerSpd": 5.6,
+      "heroSpd": { "mw2": 90, "hk1": 92, "hk2": 86, "mk2": 82, "mw1": 98, "mw3": 95, "mh1": 106, "mh2": 112, "mh3": 102, "fw": 94, "mk1": 116, "hu1": 110, "hu2": 104, "wiz": 104, "ew2": 98, "ew1": 112, "ew3": 110, "priest": 115 },
+      "enemySpd": { "grunt": 95, "brute": 95, "archer": 100, "assassin": 110, "bomber": 100, "boss_ch1": 95, "boss_ch2": 95 },
+      "shieldDurationTurns": 2, "legacyWardTurns": 2, "legacyGuardTurns": 1,
+      "interceptCooldownTurns": { "mw2": 4, "hk2": 5, "mk2": 3 },
+      "cooldownTurns": {
+        "guardian-shield": 3, "bruiser-heal": 4, "cleave": 3, "ranged-burst": 3,
+        "priest-burst-heal": 3, "weaken": 3, "banner-buff": 3, "fireball": 4,
+        "wide-cleave": 4, "focused-burst": 3, "quick-burst": 2, "long-range-burst": 3,
+        "wide-guardian-shield": 4, "bruiser-burst-heal": 4, "wide-fireball": 4,
+        "heavy-guardian-shield": 5, "heavy-single-burst": 5, "defense-break": 4, "bomber-blast": 3
+      }
+    },
     "damageFormula": "max(1, round(atk * 100 / (100 + def)))",
     "heroTargeting": "lowest-x living enemy within rangePx of hero x; idle if none",
     "enemyTargeting": "front-most living hero (lowest slot index)",
@@ -1481,6 +1495,7 @@
         "turns": 2,
         "magnitude": 0.25
       },
+      "spdUp": { "polarity": "buff", "stack": "strongest", "maxStacks": 1, "turns": 2, "magnitude": 0.3 },
       "spdDown": {
         "polarity": "debuff",
         "stack": "strongest",
@@ -1528,6 +1543,7 @@
     "apply": {
       "heroes": {
         "banner-buff": [
+          { "status": "spdUp", "target": "abilityTarget" },
           {
             "status": "atkUp",
             "target": "abilityTarget"

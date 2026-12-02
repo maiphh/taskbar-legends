@@ -9,8 +9,8 @@ describe('party-v2 enemy registry and wave overrides', () => {
   it('keeps party-only enemies out of the historical enemy enum and maps their approved visuals/rewards', () => {
     expect(isPartyEnemyId('assassin')).toBe(true); expect(isPartyEnemyId('bomber')).toBe(true);
     expect(isPartyEnemyId('legacy-unknown')).toBe(false);
-    expect(getPartyEnemyDefinition('assassin')).toMatchObject({ hp: 65, atk: 60, def: 5, attackTicks: 24, range: 12, speed: 110, visualKind: 'grunt', rewardKind: 'grunt' });
-    expect(getPartyEnemyDefinition('bomber')).toMatchObject({ hp: 90, atk: 45, def: 5, attackTicks: 30, range: 200, speed: 50, visualKind: 'brute', rewardKind: 'grunt' });
+    expect(getPartyEnemyDefinition('assassin')).toMatchObject({ hp: 65, atk: 60, def: 5, spd: 110, range: 12, speed: 110, visualKind: 'grunt', rewardKind: 'grunt' });
+    expect(getPartyEnemyDefinition('bomber')).toMatchObject({ hp: 90, atk: 45, def: 5, spd: 100, range: 200, speed: 50, visualKind: 'brute', rewardKind: 'grunt' });
   });
 
   it('caps every party wave to 3 or 5, keeps assassin on stage 11 wave 1, and keeps bosses', () => {

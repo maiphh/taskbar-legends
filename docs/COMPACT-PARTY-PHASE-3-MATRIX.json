@@ -30,8 +30,8 @@
   ],
   "trialCount": 105,
   "aggregate": {
-    "clearCount": 102,
-    "heroLosses": 3,
+    "clearCount": 104,
+    "heroLosses": 1,
     "censored120sStress": 0
   },
   "cases": [
@@ -57,7 +57,7 @@
             "hp": 500,
             "atk": 29,
             "def": 66,
-            "attackTicks": 23,
+            "spd": 86,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -67,7 +67,7 @@
             "hp": 220,
             "atk": 25,
             "def": 22,
-            "attackTicks": 11,
+            "spd": 103,
             "moveSpeed": 90,
             "range": 12,
             "x": 83
@@ -77,7 +77,7 @@
             "hp": 193,
             "atk": 17,
             "def": 14,
-            "attackTicks": 29,
+            "spd": 121,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -89,7 +89,7 @@
             "hp": 160,
             "atk": 36,
             "def": 10,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -98,11 +98,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 160,
-        "heroHp": 847,
+        "ticks": 167,
+        "heroHp": 891,
         "enemyHp": 0,
-        "hits": 12,
-        "damage": 226,
+        "hits": 11,
+        "damage": 182,
         "marks": 0
       },
       "outcome": "win"
@@ -129,7 +129,7 @@
             "hp": 500,
             "atk": 29,
             "def": 66,
-            "attackTicks": 23,
+            "spd": 86,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -139,7 +139,7 @@
             "hp": 220,
             "atk": 25,
             "def": 22,
-            "attackTicks": 11,
+            "spd": 103,
             "moveSpeed": 90,
             "range": 12,
             "x": 83
@@ -149,7 +149,7 @@
             "hp": 182,
             "atk": 44,
             "def": 9,
-            "attackTicks": 23,
+            "spd": 103,
             "moveSpeed": 80,
             "range": 260,
             "x": 38
@@ -161,7 +161,7 @@
             "hp": 160,
             "atk": 36,
             "def": 10,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -170,11 +170,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 105,
-        "heroHp": 858,
+        "ticks": 112,
+        "heroHp": 880,
         "enemyHp": 0,
         "hits": 8,
-        "damage": 204,
+        "damage": 182,
         "marks": 0
       },
       "outcome": "win"
@@ -201,7 +201,7 @@
             "hp": 320,
             "atk": 17,
             "def": 42,
-            "attackTicks": 23,
+            "spd": 95,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -211,7 +211,7 @@
             "hp": 319,
             "atk": 24,
             "def": 37,
-            "attackTicks": 21,
+            "spd": 97,
             "moveSpeed": 65,
             "range": 12,
             "x": 83
@@ -221,7 +221,7 @@
             "hp": 193,
             "atk": 17,
             "def": 14,
-            "attackTicks": 29,
+            "spd": 121,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -233,7 +233,7 @@
             "hp": 160,
             "atk": 36,
             "def": 10,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -242,11 +242,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 234,
-        "heroHp": 799,
+        "ticks": 229,
+        "heroHp": 814,
         "enemyHp": 0,
-        "hits": 14,
-        "damage": 264,
+        "hits": 12,
+        "damage": 238,
         "marks": 0
       },
       "outcome": "win"
@@ -273,7 +273,7 @@
             "hp": 220,
             "atk": 25,
             "def": 22,
-            "attackTicks": 11,
+            "spd": 103,
             "moveSpeed": 90,
             "range": 12,
             "x": 128
@@ -283,7 +283,7 @@
             "hp": 160,
             "atk": 21,
             "def": 12,
-            "attackTicks": 15,
+            "spd": 116,
             "moveSpeed": 80,
             "range": 260,
             "x": 83
@@ -293,7 +293,7 @@
             "hp": 140,
             "atk": 33,
             "def": 7,
-            "attackTicks": 23,
+            "spd": 109,
             "moveSpeed": 80,
             "range": 260,
             "x": 38
@@ -305,7 +305,7 @@
             "hp": 160,
             "atk": 36,
             "def": 10,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -314,10 +314,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 82,
+        "ticks": 69,
         "heroHp": 490,
         "enemyHp": 0,
-        "hits": 7,
+        "hits": 6,
         "damage": 190,
         "marks": 0
       },
@@ -345,7 +345,7 @@
             "hp": 193,
             "atk": 17,
             "def": 14,
-            "attackTicks": 29,
+            "spd": 121,
             "moveSpeed": 65,
             "range": 260,
             "x": 128
@@ -355,7 +355,7 @@
             "hp": 243,
             "atk": 22,
             "def": 16,
-            "attackTicks": 23,
+            "spd": 122,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -365,7 +365,7 @@
             "hp": 193,
             "atk": 19,
             "def": 14,
-            "attackTicks": 23,
+            "spd": 118,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -377,7 +377,7 @@
             "hp": 160,
             "atk": 36,
             "def": 10,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -386,11 +386,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 296,
-        "heroHp": 616,
+        "ticks": 360,
+        "heroHp": 596,
         "enemyHp": 0,
-        "hits": 17,
-        "damage": 304,
+        "hits": 18,
+        "damage": 315,
         "marks": 0
       },
       "outcome": "win"
@@ -417,7 +417,7 @@
             "hp": 319,
             "atk": 24,
             "def": 37,
-            "attackTicks": 21,
+            "spd": 97,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -427,7 +427,7 @@
             "hp": 193,
             "atk": 19,
             "def": 14,
-            "attackTicks": 23,
+            "spd": 118,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -437,7 +437,7 @@
             "hp": 243,
             "atk": 22,
             "def": 16,
-            "attackTicks": 23,
+            "spd": 122,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -449,7 +449,7 @@
             "hp": 160,
             "atk": 36,
             "def": 10,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -458,11 +458,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 158,
-        "heroHp": 677,
+        "ticks": 221,
+        "heroHp": 687,
         "enemyHp": 0,
         "hits": 12,
-        "damage": 238,
+        "damage": 228,
         "marks": 0
       },
       "outcome": "win"
@@ -489,7 +489,7 @@
             "hp": 319,
             "atk": 24,
             "def": 37,
-            "attackTicks": 21,
+            "spd": 97,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -499,7 +499,7 @@
             "hp": 193,
             "atk": 17,
             "def": 14,
-            "attackTicks": 29,
+            "spd": 121,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -509,7 +509,7 @@
             "hp": 243,
             "atk": 22,
             "def": 16,
-            "attackTicks": 23,
+            "spd": 122,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -521,7 +521,7 @@
             "hp": 160,
             "atk": 36,
             "def": 10,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -530,8 +530,8 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 228,
-        "heroHp": 722,
+        "ticks": 256,
+        "heroHp": 711,
         "enemyHp": 0,
         "hits": 14,
         "damage": 264,
@@ -561,7 +561,7 @@
             "hp": 500,
             "atk": 29,
             "def": 66,
-            "attackTicks": 23,
+            "spd": 86,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -571,7 +571,7 @@
             "hp": 220,
             "atk": 25,
             "def": 22,
-            "attackTicks": 11,
+            "spd": 103,
             "moveSpeed": 90,
             "range": 12,
             "x": 83
@@ -581,7 +581,7 @@
             "hp": 193,
             "atk": 17,
             "def": 14,
-            "attackTicks": 29,
+            "spd": 121,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -593,7 +593,7 @@
             "hp": 100,
             "atk": 28,
             "def": 5,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 55,
             "range": 260,
             "x": 350
@@ -602,10 +602,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 75,
+        "ticks": 102,
         "heroHp": 896,
         "enemyHp": 0,
-        "hits": 6,
+        "hits": 8,
         "damage": 117,
         "marks": 0
       },
@@ -633,7 +633,7 @@
             "hp": 500,
             "atk": 29,
             "def": 66,
-            "attackTicks": 23,
+            "spd": 86,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -643,7 +643,7 @@
             "hp": 220,
             "atk": 25,
             "def": 22,
-            "attackTicks": 11,
+            "spd": 103,
             "moveSpeed": 90,
             "range": 12,
             "x": 83
@@ -653,7 +653,7 @@
             "hp": 182,
             "atk": 44,
             "def": 9,
-            "attackTicks": 23,
+            "spd": 103,
             "moveSpeed": 80,
             "range": 260,
             "x": 38
@@ -665,7 +665,7 @@
             "hp": 100,
             "atk": 28,
             "def": 5,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 55,
             "range": 260,
             "x": 350
@@ -674,10 +674,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 46,
+        "ticks": 71,
         "heroHp": 885,
         "enemyHp": 0,
-        "hits": 4,
+        "hits": 5,
         "damage": 117,
         "marks": 0
       },
@@ -705,7 +705,7 @@
             "hp": 320,
             "atk": 17,
             "def": 42,
-            "attackTicks": 23,
+            "spd": 95,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -715,7 +715,7 @@
             "hp": 319,
             "atk": 24,
             "def": 37,
-            "attackTicks": 21,
+            "spd": 97,
             "moveSpeed": 65,
             "range": 12,
             "x": 83
@@ -725,7 +725,7 @@
             "hp": 193,
             "atk": 17,
             "def": 14,
-            "attackTicks": 29,
+            "spd": 121,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -737,7 +737,7 @@
             "hp": 100,
             "atk": 28,
             "def": 5,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 55,
             "range": 260,
             "x": 350
@@ -746,11 +746,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 100,
+        "ticks": 149,
         "heroHp": 792,
         "enemyHp": 0,
-        "hits": 8,
-        "damage": 140,
+        "hits": 9,
+        "damage": 160,
         "marks": 0
       },
       "outcome": "win"
@@ -777,7 +777,7 @@
             "hp": 220,
             "atk": 25,
             "def": 22,
-            "attackTicks": 11,
+            "spd": 103,
             "moveSpeed": 90,
             "range": 12,
             "x": 128
@@ -787,7 +787,7 @@
             "hp": 160,
             "atk": 21,
             "def": 12,
-            "attackTicks": 15,
+            "spd": 116,
             "moveSpeed": 80,
             "range": 260,
             "x": 83
@@ -797,7 +797,7 @@
             "hp": 140,
             "atk": 33,
             "def": 7,
-            "attackTicks": 23,
+            "spd": 109,
             "moveSpeed": 80,
             "range": 260,
             "x": 38
@@ -809,7 +809,7 @@
             "hp": 100,
             "atk": 28,
             "def": 5,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 55,
             "range": 260,
             "x": 350
@@ -818,11 +818,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 68,
-        "heroHp": 497,
+        "ticks": 35,
+        "heroHp": 520,
         "enemyHp": 0,
-        "hits": 6,
-        "damage": 123,
+        "hits": 3,
+        "damage": 100,
         "marks": 0
       },
       "outcome": "win"
@@ -849,7 +849,7 @@
             "hp": 193,
             "atk": 17,
             "def": 14,
-            "attackTicks": 29,
+            "spd": 121,
             "moveSpeed": 65,
             "range": 260,
             "x": 128
@@ -859,7 +859,7 @@
             "hp": 243,
             "atk": 22,
             "def": 16,
-            "attackTicks": 23,
+            "spd": 122,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -869,7 +869,7 @@
             "hp": 193,
             "atk": 19,
             "def": 14,
-            "attackTicks": 23,
+            "spd": 118,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -881,7 +881,7 @@
             "hp": 100,
             "atk": 28,
             "def": 5,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 55,
             "range": 260,
             "x": 350
@@ -890,11 +890,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 195,
-        "heroHp": 614,
+        "ticks": 217,
+        "heroHp": 624,
         "enemyHp": 0,
-        "hits": 12,
-        "damage": 195,
+        "hits": 11,
+        "damage": 185,
         "marks": 0
       },
       "outcome": "win"
@@ -921,7 +921,7 @@
             "hp": 319,
             "atk": 24,
             "def": 37,
-            "attackTicks": 21,
+            "spd": 97,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -931,7 +931,7 @@
             "hp": 193,
             "atk": 19,
             "def": 14,
-            "attackTicks": 23,
+            "spd": 118,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -941,7 +941,7 @@
             "hp": 243,
             "atk": 22,
             "def": 16,
-            "attackTicks": 23,
+            "spd": 122,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -953,7 +953,7 @@
             "hp": 100,
             "atk": 28,
             "def": 5,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 55,
             "range": 260,
             "x": 350
@@ -962,7 +962,79 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 93,
+        "ticks": 126,
+        "heroHp": 723,
+        "enemyHp": 0,
+        "hits": 8,
+        "damage": 132,
+        "marks": 0
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "intro",
+      "stage": 1,
+      "team": "healingBruiser",
+      "teamIds": [
+        "hk1",
+        "priest",
+        "mk1"
+      ],
+      "enemy": "archer",
+      "input": {
+        "teamIds": [
+          "hk1",
+          "priest",
+          "mk1"
+        ],
+        "party": [
+          {
+            "id": "hk1",
+            "hp": 319,
+            "atk": 24,
+            "def": 37,
+            "spd": 97,
+            "moveSpeed": 65,
+            "range": 12,
+            "x": 128
+          },
+          {
+            "id": "priest",
+            "hp": 193,
+            "atk": 17,
+            "def": 14,
+            "spd": 121,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 83
+          },
+          {
+            "id": "mk1",
+            "hp": 243,
+            "atk": 22,
+            "def": 16,
+            "spd": 122,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 38
+          }
+        ],
+        "enemy": [
+          {
+            "id": "archer",
+            "hp": 100,
+            "atk": 28,
+            "def": 5,
+            "spd": 100,
+            "moveSpeed": 55,
+            "range": 260,
+            "x": 350
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 111,
         "heroHp": 715,
         "enemyHp": 0,
         "hits": 8,
@@ -974,78 +1046,6 @@
     {
       "band": "intro",
       "stage": 1,
-      "team": "healingBruiser",
-      "teamIds": [
-        "hk1",
-        "priest",
-        "mk1"
-      ],
-      "enemy": "archer",
-      "input": {
-        "teamIds": [
-          "hk1",
-          "priest",
-          "mk1"
-        ],
-        "party": [
-          {
-            "id": "hk1",
-            "hp": 319,
-            "atk": 24,
-            "def": 37,
-            "attackTicks": 21,
-            "moveSpeed": 65,
-            "range": 12,
-            "x": 128
-          },
-          {
-            "id": "priest",
-            "hp": 193,
-            "atk": 17,
-            "def": 14,
-            "attackTicks": 29,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 83
-          },
-          {
-            "id": "mk1",
-            "hp": 243,
-            "atk": 22,
-            "def": 16,
-            "attackTicks": 23,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 38
-          }
-        ],
-        "enemy": [
-          {
-            "id": "archer",
-            "hp": 100,
-            "atk": 28,
-            "def": 5,
-            "attackTicks": 30,
-            "moveSpeed": 55,
-            "range": 260,
-            "x": 350
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 118,
-        "heroHp": 735,
-        "enemyHp": 0,
-        "hits": 9,
-        "damage": 140,
-        "marks": 0
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "intro",
-      "stage": 1,
       "team": "balanced",
       "teamIds": [
         "mk2",
@@ -1065,7 +1065,7 @@
             "hp": 500,
             "atk": 29,
             "def": 66,
-            "attackTicks": 23,
+            "spd": 86,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -1075,7 +1075,7 @@
             "hp": 220,
             "atk": 25,
             "def": 22,
-            "attackTicks": 11,
+            "spd": 103,
             "moveSpeed": 90,
             "range": 12,
             "x": 83
@@ -1085,7 +1085,7 @@
             "hp": 193,
             "atk": 17,
             "def": 14,
-            "attackTicks": 29,
+            "spd": 121,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -1097,7 +1097,7 @@
             "hp": 180,
             "atk": 90,
             "def": 5,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 50,
             "range": 200,
             "x": 300
@@ -1106,948 +1106,948 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 223,
-        "heroHp": 625,
-        "enemyHp": 0,
-        "hits": 14,
-        "damage": 539,
-        "marks": 2
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "intro",
-      "stage": 1,
-      "team": "fastFarm",
-      "teamIds": [
-        "mk2",
-        "mw1",
-        "ew2"
-      ],
-      "enemy": "bomber",
-      "input": {
-        "teamIds": [
-          "mk2",
-          "mw1",
-          "ew2"
-        ],
-        "party": [
-          {
-            "id": "mk2",
-            "hp": 500,
-            "atk": 29,
-            "def": 66,
-            "attackTicks": 23,
-            "moveSpeed": 65,
-            "range": 12,
-            "x": 128
-          },
-          {
-            "id": "mw1",
-            "hp": 220,
-            "atk": 25,
-            "def": 22,
-            "attackTicks": 11,
-            "moveSpeed": 90,
-            "range": 12,
-            "x": 83
-          },
-          {
-            "id": "ew2",
-            "hp": 182,
-            "atk": 44,
-            "def": 9,
-            "attackTicks": 23,
-            "moveSpeed": 80,
-            "range": 260,
-            "x": 38
-          }
-        ],
-        "enemy": [
-          {
-            "id": "bomber",
-            "hp": 180,
-            "atk": 90,
-            "def": 5,
-            "attackTicks": 30,
-            "moveSpeed": 50,
-            "range": 200,
-            "x": 300
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 116,
-        "heroHp": 720,
-        "enemyHp": 0,
-        "hits": 9,
-        "damage": 362,
-        "marks": 1
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "intro",
-      "stage": 1,
-      "team": "defensive",
-      "teamIds": [
-        "mw2",
-        "hk1",
-        "priest"
-      ],
-      "enemy": "bomber",
-      "input": {
-        "teamIds": [
-          "mw2",
-          "hk1",
-          "priest"
-        ],
-        "party": [
-          {
-            "id": "mw2",
-            "hp": 320,
-            "atk": 17,
-            "def": 42,
-            "attackTicks": 23,
-            "moveSpeed": 65,
-            "range": 12,
-            "x": 128
-          },
-          {
-            "id": "hk1",
-            "hp": 319,
-            "atk": 24,
-            "def": 37,
-            "attackTicks": 21,
-            "moveSpeed": 65,
-            "range": 12,
-            "x": 83
-          },
-          {
-            "id": "priest",
-            "hp": 193,
-            "atk": 17,
-            "def": 14,
-            "attackTicks": 29,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 38
-          }
-        ],
-        "enemy": [
-          {
-            "id": "bomber",
-            "hp": 180,
-            "atk": 90,
-            "def": 5,
-            "attackTicks": 30,
-            "moveSpeed": 50,
-            "range": 200,
-            "x": 300
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 381,
-        "heroHp": 462,
-        "enemyHp": 0,
-        "hits": 20,
-        "damage": 776,
-        "marks": 3
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "intro",
-      "stage": 1,
-      "team": "tripleDps",
-      "teamIds": [
-        "mw1",
-        "hu1",
-        "wiz"
-      ],
-      "enemy": "bomber",
-      "input": {
-        "teamIds": [
-          "mw1",
-          "hu1",
-          "wiz"
-        ],
-        "party": [
-          {
-            "id": "mw1",
-            "hp": 220,
-            "atk": 25,
-            "def": 22,
-            "attackTicks": 11,
-            "moveSpeed": 90,
-            "range": 12,
-            "x": 128
-          },
-          {
-            "id": "hu1",
-            "hp": 160,
-            "atk": 21,
-            "def": 12,
-            "attackTicks": 15,
-            "moveSpeed": 80,
-            "range": 260,
-            "x": 83
-          },
-          {
-            "id": "wiz",
-            "hp": 140,
-            "atk": 33,
-            "def": 7,
-            "attackTicks": 23,
-            "moveSpeed": 80,
-            "range": 260,
-            "x": 38
-          }
-        ],
-        "enemy": [
-          {
-            "id": "bomber",
-            "hp": 180,
-            "atk": 90,
-            "def": 5,
-            "attackTicks": 30,
-            "moveSpeed": 50,
-            "range": 200,
-            "x": 300
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 125,
-        "heroHp": 292,
-        "enemyHp": 0,
-        "hits": 10,
-        "damage": 408,
-        "marks": 1
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "intro",
-      "stage": 1,
-      "team": "supportStack",
-      "teamIds": [
-        "priest",
-        "mk1",
-        "ew1"
-      ],
-      "enemy": "bomber",
-      "input": {
-        "teamIds": [
-          "priest",
-          "mk1",
-          "ew1"
-        ],
-        "party": [
-          {
-            "id": "priest",
-            "hp": 193,
-            "atk": 17,
-            "def": 14,
-            "attackTicks": 29,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 128
-          },
-          {
-            "id": "mk1",
-            "hp": 243,
-            "atk": 22,
-            "def": 16,
-            "attackTicks": 23,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 83
-          },
-          {
-            "id": "ew1",
-            "hp": 193,
-            "atk": 19,
-            "def": 14,
-            "attackTicks": 23,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 38
-          }
-        ],
-        "enemy": [
-          {
-            "id": "bomber",
-            "hp": 180,
-            "atk": 90,
-            "def": 5,
-            "attackTicks": 30,
-            "moveSpeed": 50,
-            "range": 200,
-            "x": 300
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 358,
-        "heroHp": 51,
-        "enemyHp": 0,
-        "hits": 22,
-        "damage": 798,
-        "marks": 3
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "intro",
-      "stage": 1,
-      "team": "debufferBruiser",
-      "teamIds": [
-        "hk1",
-        "ew1",
-        "mk1"
-      ],
-      "enemy": "bomber",
-      "input": {
-        "teamIds": [
-          "hk1",
-          "ew1",
-          "mk1"
-        ],
-        "party": [
-          {
-            "id": "hk1",
-            "hp": 319,
-            "atk": 24,
-            "def": 37,
-            "attackTicks": 21,
-            "moveSpeed": 65,
-            "range": 12,
-            "x": 128
-          },
-          {
-            "id": "ew1",
-            "hp": 193,
-            "atk": 19,
-            "def": 14,
-            "attackTicks": 23,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 83
-          },
-          {
-            "id": "mk1",
-            "hp": 243,
-            "atk": 22,
-            "def": 16,
-            "attackTicks": 23,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 38
-          }
-        ],
-        "enemy": [
-          {
-            "id": "bomber",
-            "hp": 180,
-            "atk": 90,
-            "def": 5,
-            "attackTicks": 30,
-            "moveSpeed": 50,
-            "range": 200,
-            "x": 300
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 230,
-        "heroHp": 362,
-        "enemyHp": 0,
-        "hits": 16,
-        "damage": 573,
-        "marks": 2
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "intro",
-      "stage": 1,
-      "team": "healingBruiser",
-      "teamIds": [
-        "hk1",
-        "priest",
-        "mk1"
-      ],
-      "enemy": "bomber",
-      "input": {
-        "teamIds": [
-          "hk1",
-          "priest",
-          "mk1"
-        ],
-        "party": [
-          {
-            "id": "hk1",
-            "hp": 319,
-            "atk": 24,
-            "def": 37,
-            "attackTicks": 21,
-            "moveSpeed": 65,
-            "range": 12,
-            "x": 128
-          },
-          {
-            "id": "priest",
-            "hp": 193,
-            "atk": 17,
-            "def": 14,
-            "attackTicks": 29,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 83
-          },
-          {
-            "id": "mk1",
-            "hp": 243,
-            "atk": 22,
-            "def": 16,
-            "attackTicks": 23,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 38
-          }
-        ],
-        "enemy": [
-          {
-            "id": "bomber",
-            "hp": 180,
-            "atk": 90,
-            "def": 5,
-            "attackTicks": 30,
-            "moveSpeed": 50,
-            "range": 200,
-            "x": 300
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 294,
-        "heroHp": 449,
-        "enemyHp": 0,
-        "hits": 17,
-        "damage": 661,
-        "marks": 2
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "intro",
-      "stage": 1,
-      "team": "balanced",
-      "teamIds": [
-        "mk2",
-        "mw1",
-        "priest"
-      ],
-      "enemy": "assassin",
-      "input": {
-        "teamIds": [
-          "mk2",
-          "mw1",
-          "priest"
-        ],
-        "party": [
-          {
-            "id": "mk2",
-            "hp": 500,
-            "atk": 29,
-            "def": 66,
-            "attackTicks": 23,
-            "moveSpeed": 65,
-            "range": 12,
-            "x": 128
-          },
-          {
-            "id": "mw1",
-            "hp": 220,
-            "atk": 25,
-            "def": 22,
-            "attackTicks": 11,
-            "moveSpeed": 90,
-            "range": 12,
-            "x": 83
-          },
-          {
-            "id": "priest",
-            "hp": 193,
-            "atk": 17,
-            "def": 14,
-            "attackTicks": 29,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 38
-          }
-        ],
-        "enemy": [
-          {
-            "id": "assassin",
-            "hp": 130,
-            "atk": 120,
-            "def": 5,
-            "attackTicks": 24,
-            "moveSpeed": 110,
-            "range": 12,
-            "x": 400
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 198,
-        "heroHp": 613,
-        "enemyHp": 0,
-        "hits": 11,
-        "damage": 450,
-        "marks": 3
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "intro",
-      "stage": 1,
-      "team": "fastFarm",
-      "teamIds": [
-        "mk2",
-        "mw1",
-        "ew2"
-      ],
-      "enemy": "assassin",
-      "input": {
-        "teamIds": [
-          "mk2",
-          "mw1",
-          "ew2"
-        ],
-        "party": [
-          {
-            "id": "mk2",
-            "hp": 500,
-            "atk": 29,
-            "def": 66,
-            "attackTicks": 23,
-            "moveSpeed": 65,
-            "range": 12,
-            "x": 128
-          },
-          {
-            "id": "mw1",
-            "hp": 220,
-            "atk": 25,
-            "def": 22,
-            "attackTicks": 11,
-            "moveSpeed": 90,
-            "range": 12,
-            "x": 83
-          },
-          {
-            "id": "ew2",
-            "hp": 182,
-            "atk": 44,
-            "def": 9,
-            "attackTicks": 23,
-            "moveSpeed": 80,
-            "range": 260,
-            "x": 38
-          }
-        ],
-        "enemy": [
-          {
-            "id": "assassin",
-            "hp": 130,
-            "atk": 120,
-            "def": 5,
-            "attackTicks": 24,
-            "moveSpeed": 110,
-            "range": 12,
-            "x": 400
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 137,
-        "heroHp": 720,
-        "enemyHp": 0,
-        "hits": 8,
-        "damage": 312,
-        "marks": 2
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "intro",
-      "stage": 1,
-      "team": "defensive",
-      "teamIds": [
-        "mw2",
-        "hk1",
-        "priest"
-      ],
-      "enemy": "assassin",
-      "input": {
-        "teamIds": [
-          "mw2",
-          "hk1",
-          "priest"
-        ],
-        "party": [
-          {
-            "id": "mw2",
-            "hp": 320,
-            "atk": 17,
-            "def": 42,
-            "attackTicks": 23,
-            "moveSpeed": 65,
-            "range": 12,
-            "x": 128
-          },
-          {
-            "id": "hk1",
-            "hp": 319,
-            "atk": 24,
-            "def": 37,
-            "attackTicks": 21,
-            "moveSpeed": 65,
-            "range": 12,
-            "x": 83
-          },
-          {
-            "id": "priest",
-            "hp": 193,
-            "atk": 17,
-            "def": 14,
-            "attackTicks": 29,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 38
-          }
-        ],
-        "enemy": [
-          {
-            "id": "assassin",
-            "hp": 130,
-            "atk": 120,
-            "def": 5,
-            "attackTicks": 24,
-            "moveSpeed": 110,
-            "range": 12,
-            "x": 400
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 279,
-        "heroHp": 450,
-        "enemyHp": 0,
-        "hits": 14,
-        "damage": 532,
-        "marks": 4
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "intro",
-      "stage": 1,
-      "team": "tripleDps",
-      "teamIds": [
-        "mw1",
-        "hu1",
-        "wiz"
-      ],
-      "enemy": "assassin",
-      "input": {
-        "teamIds": [
-          "mw1",
-          "hu1",
-          "wiz"
-        ],
-        "party": [
-          {
-            "id": "mw1",
-            "hp": 220,
-            "atk": 25,
-            "def": 22,
-            "attackTicks": 11,
-            "moveSpeed": 90,
-            "range": 12,
-            "x": 128
-          },
-          {
-            "id": "hu1",
-            "hp": 160,
-            "atk": 21,
-            "def": 12,
-            "attackTicks": 15,
-            "moveSpeed": 80,
-            "range": 260,
-            "x": 83
-          },
-          {
-            "id": "wiz",
-            "hp": 140,
-            "atk": 33,
-            "def": 7,
-            "attackTicks": 23,
-            "moveSpeed": 80,
-            "range": 260,
-            "x": 38
-          }
-        ],
-        "enemy": [
-          {
-            "id": "assassin",
-            "hp": 130,
-            "atk": 120,
-            "def": 5,
-            "attackTicks": 24,
-            "moveSpeed": 110,
-            "range": 12,
-            "x": 400
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 178,
-        "heroHp": 267,
-        "enemyHp": 0,
-        "hits": 11,
-        "damage": 383,
-        "marks": 3
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "intro",
-      "stage": 1,
-      "team": "supportStack",
-      "teamIds": [
-        "priest",
-        "mk1",
-        "ew1"
-      ],
-      "enemy": "assassin",
-      "input": {
-        "teamIds": [
-          "priest",
-          "mk1",
-          "ew1"
-        ],
-        "party": [
-          {
-            "id": "priest",
-            "hp": 193,
-            "atk": 17,
-            "def": 14,
-            "attackTicks": 29,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 128
-          },
-          {
-            "id": "mk1",
-            "hp": 243,
-            "atk": 22,
-            "def": 16,
-            "attackTicks": 23,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 83
-          },
-          {
-            "id": "ew1",
-            "hp": 193,
-            "atk": 19,
-            "def": 14,
-            "attackTicks": 23,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 38
-          }
-        ],
-        "enemy": [
-          {
-            "id": "assassin",
-            "hp": 130,
-            "atk": 120,
-            "def": 5,
-            "attackTicks": 24,
-            "moveSpeed": 110,
-            "range": 12,
-            "x": 400
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 417,
-        "heroHp": 0,
-        "enemyHp": 3,
-        "hits": 19,
-        "damage": 847,
-        "marks": 7
-      },
-      "outcome": "loss"
-    },
-    {
-      "band": "intro",
-      "stage": 1,
-      "team": "debufferBruiser",
-      "teamIds": [
-        "hk1",
-        "ew1",
-        "mk1"
-      ],
-      "enemy": "assassin",
-      "input": {
-        "teamIds": [
-          "hk1",
-          "ew1",
-          "mk1"
-        ],
-        "party": [
-          {
-            "id": "hk1",
-            "hp": 319,
-            "atk": 24,
-            "def": 37,
-            "attackTicks": 21,
-            "moveSpeed": 65,
-            "range": 12,
-            "x": 128
-          },
-          {
-            "id": "ew1",
-            "hp": 193,
-            "atk": 19,
-            "def": 14,
-            "attackTicks": 23,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 83
-          },
-          {
-            "id": "mk1",
-            "hp": 243,
-            "atk": 22,
-            "def": 16,
-            "attackTicks": 23,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 38
-          }
-        ],
-        "enemy": [
-          {
-            "id": "assassin",
-            "hp": 130,
-            "atk": 120,
-            "def": 5,
-            "attackTicks": 24,
-            "moveSpeed": 110,
-            "range": 12,
-            "x": 400
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 168,
-        "heroHp": 520,
-        "enemyHp": 0,
-        "hits": 12,
-        "damage": 365,
-        "marks": 2
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "intro",
-      "stage": 1,
-      "team": "healingBruiser",
-      "teamIds": [
-        "hk1",
-        "priest",
-        "mk1"
-      ],
-      "enemy": "assassin",
-      "input": {
-        "teamIds": [
-          "hk1",
-          "priest",
-          "mk1"
-        ],
-        "party": [
-          {
-            "id": "hk1",
-            "hp": 319,
-            "atk": 24,
-            "def": 37,
-            "attackTicks": 21,
-            "moveSpeed": 65,
-            "range": 12,
-            "x": 128
-          },
-          {
-            "id": "priest",
-            "hp": 193,
-            "atk": 17,
-            "def": 14,
-            "attackTicks": 29,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 83
-          },
-          {
-            "id": "mk1",
-            "hp": 243,
-            "atk": 22,
-            "def": 16,
-            "attackTicks": 23,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 38
-          }
-        ],
-        "enemy": [
-          {
-            "id": "assassin",
-            "hp": 130,
-            "atk": 120,
-            "def": 5,
-            "attackTicks": 24,
-            "moveSpeed": 110,
-            "range": 12,
-            "x": 400
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 231,
-        "heroHp": 512,
+        "ticks": 232,
+        "heroHp": 728,
         "enemyHp": 0,
         "hits": 13,
-        "damage": 413,
+        "damage": 436,
+        "marks": 2
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "intro",
+      "stage": 1,
+      "team": "fastFarm",
+      "teamIds": [
+        "mk2",
+        "mw1",
+        "ew2"
+      ],
+      "enemy": "bomber",
+      "input": {
+        "teamIds": [
+          "mk2",
+          "mw1",
+          "ew2"
+        ],
+        "party": [
+          {
+            "id": "mk2",
+            "hp": 500,
+            "atk": 29,
+            "def": 66,
+            "spd": 86,
+            "moveSpeed": 65,
+            "range": 12,
+            "x": 128
+          },
+          {
+            "id": "mw1",
+            "hp": 220,
+            "atk": 25,
+            "def": 22,
+            "spd": 103,
+            "moveSpeed": 90,
+            "range": 12,
+            "x": 83
+          },
+          {
+            "id": "ew2",
+            "hp": 182,
+            "atk": 44,
+            "def": 9,
+            "spd": 103,
+            "moveSpeed": 80,
+            "range": 260,
+            "x": 38
+          }
+        ],
+        "enemy": [
+          {
+            "id": "bomber",
+            "hp": 180,
+            "atk": 90,
+            "def": 5,
+            "spd": 100,
+            "moveSpeed": 50,
+            "range": 200,
+            "x": 300
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 124,
+        "heroHp": 774,
+        "enemyHp": 0,
+        "hits": 9,
+        "damage": 308,
+        "marks": 1
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "intro",
+      "stage": 1,
+      "team": "defensive",
+      "teamIds": [
+        "mw2",
+        "hk1",
+        "priest"
+      ],
+      "enemy": "bomber",
+      "input": {
+        "teamIds": [
+          "mw2",
+          "hk1",
+          "priest"
+        ],
+        "party": [
+          {
+            "id": "mw2",
+            "hp": 320,
+            "atk": 17,
+            "def": 42,
+            "spd": 95,
+            "moveSpeed": 65,
+            "range": 12,
+            "x": 128
+          },
+          {
+            "id": "hk1",
+            "hp": 319,
+            "atk": 24,
+            "def": 37,
+            "spd": 97,
+            "moveSpeed": 65,
+            "range": 12,
+            "x": 83
+          },
+          {
+            "id": "priest",
+            "hp": 193,
+            "atk": 17,
+            "def": 14,
+            "spd": 121,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 38
+          }
+        ],
+        "enemy": [
+          {
+            "id": "bomber",
+            "hp": 180,
+            "atk": 90,
+            "def": 5,
+            "spd": 100,
+            "moveSpeed": 50,
+            "range": 200,
+            "x": 300
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 360,
+        "heroHp": 539,
+        "enemyHp": 0,
+        "hits": 17,
+        "damage": 695,
+        "marks": 2
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "intro",
+      "stage": 1,
+      "team": "tripleDps",
+      "teamIds": [
+        "mw1",
+        "hu1",
+        "wiz"
+      ],
+      "enemy": "bomber",
+      "input": {
+        "teamIds": [
+          "mw1",
+          "hu1",
+          "wiz"
+        ],
+        "party": [
+          {
+            "id": "mw1",
+            "hp": 220,
+            "atk": 25,
+            "def": 22,
+            "spd": 103,
+            "moveSpeed": 90,
+            "range": 12,
+            "x": 128
+          },
+          {
+            "id": "hu1",
+            "hp": 160,
+            "atk": 21,
+            "def": 12,
+            "spd": 116,
+            "moveSpeed": 80,
+            "range": 260,
+            "x": 83
+          },
+          {
+            "id": "wiz",
+            "hp": 140,
+            "atk": 33,
+            "def": 7,
+            "spd": 109,
+            "moveSpeed": 80,
+            "range": 260,
+            "x": 38
+          }
+        ],
+        "enemy": [
+          {
+            "id": "bomber",
+            "hp": 180,
+            "atk": 90,
+            "def": 5,
+            "spd": 100,
+            "moveSpeed": 50,
+            "range": 200,
+            "x": 300
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 107,
+        "heroHp": 366,
+        "enemyHp": 0,
+        "hits": 9,
+        "damage": 334,
+        "marks": 1
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "intro",
+      "stage": 1,
+      "team": "supportStack",
+      "teamIds": [
+        "priest",
+        "mk1",
+        "ew1"
+      ],
+      "enemy": "bomber",
+      "input": {
+        "teamIds": [
+          "priest",
+          "mk1",
+          "ew1"
+        ],
+        "party": [
+          {
+            "id": "priest",
+            "hp": 193,
+            "atk": 17,
+            "def": 14,
+            "spd": 121,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 128
+          },
+          {
+            "id": "mk1",
+            "hp": 243,
+            "atk": 22,
+            "def": 16,
+            "spd": 122,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 83
+          },
+          {
+            "id": "ew1",
+            "hp": 193,
+            "atk": 19,
+            "def": 14,
+            "spd": 118,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 38
+          }
+        ],
+        "enemy": [
+          {
+            "id": "bomber",
+            "hp": 180,
+            "atk": 90,
+            "def": 5,
+            "spd": 100,
+            "moveSpeed": 50,
+            "range": 200,
+            "x": 300
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 425,
+        "heroHp": 130,
+        "enemyHp": 0,
+        "hits": 23,
+        "damage": 781,
         "marks": 3
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "intro",
+      "stage": 1,
+      "team": "debufferBruiser",
+      "teamIds": [
+        "hk1",
+        "ew1",
+        "mk1"
+      ],
+      "enemy": "bomber",
+      "input": {
+        "teamIds": [
+          "hk1",
+          "ew1",
+          "mk1"
+        ],
+        "party": [
+          {
+            "id": "hk1",
+            "hp": 319,
+            "atk": 24,
+            "def": 37,
+            "spd": 97,
+            "moveSpeed": 65,
+            "range": 12,
+            "x": 128
+          },
+          {
+            "id": "ew1",
+            "hp": 193,
+            "atk": 19,
+            "def": 14,
+            "spd": 118,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 83
+          },
+          {
+            "id": "mk1",
+            "hp": 243,
+            "atk": 22,
+            "def": 16,
+            "spd": 122,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 38
+          }
+        ],
+        "enemy": [
+          {
+            "id": "bomber",
+            "hp": 180,
+            "atk": 90,
+            "def": 5,
+            "spd": 100,
+            "moveSpeed": 50,
+            "range": 200,
+            "x": 300
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 273,
+        "heroHp": 468,
+        "enemyHp": 0,
+        "hits": 16,
+        "damage": 531,
+        "marks": 2
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "intro",
+      "stage": 1,
+      "team": "healingBruiser",
+      "teamIds": [
+        "hk1",
+        "priest",
+        "mk1"
+      ],
+      "enemy": "bomber",
+      "input": {
+        "teamIds": [
+          "hk1",
+          "priest",
+          "mk1"
+        ],
+        "party": [
+          {
+            "id": "hk1",
+            "hp": 319,
+            "atk": 24,
+            "def": 37,
+            "spd": 97,
+            "moveSpeed": 65,
+            "range": 12,
+            "x": 128
+          },
+          {
+            "id": "priest",
+            "hp": 193,
+            "atk": 17,
+            "def": 14,
+            "spd": 121,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 83
+          },
+          {
+            "id": "mk1",
+            "hp": 243,
+            "atk": 22,
+            "def": 16,
+            "spd": 122,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 38
+          }
+        ],
+        "enemy": [
+          {
+            "id": "bomber",
+            "hp": 180,
+            "atk": 90,
+            "def": 5,
+            "spd": 100,
+            "moveSpeed": 50,
+            "range": 200,
+            "x": 300
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 316,
+        "heroHp": 469,
+        "enemyHp": 0,
+        "hits": 16,
+        "damage": 668,
+        "marks": 2
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "intro",
+      "stage": 1,
+      "team": "balanced",
+      "teamIds": [
+        "mk2",
+        "mw1",
+        "priest"
+      ],
+      "enemy": "assassin",
+      "input": {
+        "teamIds": [
+          "mk2",
+          "mw1",
+          "priest"
+        ],
+        "party": [
+          {
+            "id": "mk2",
+            "hp": 500,
+            "atk": 29,
+            "def": 66,
+            "spd": 86,
+            "moveSpeed": 65,
+            "range": 12,
+            "x": 128
+          },
+          {
+            "id": "mw1",
+            "hp": 220,
+            "atk": 25,
+            "def": 22,
+            "spd": 103,
+            "moveSpeed": 90,
+            "range": 12,
+            "x": 83
+          },
+          {
+            "id": "priest",
+            "hp": 193,
+            "atk": 17,
+            "def": 14,
+            "spd": 121,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 38
+          }
+        ],
+        "enemy": [
+          {
+            "id": "assassin",
+            "hp": 130,
+            "atk": 120,
+            "def": 5,
+            "spd": 110,
+            "moveSpeed": 110,
+            "range": 12,
+            "x": 400
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 155,
+        "heroHp": 736,
+        "enemyHp": 0,
+        "hits": 9,
+        "damage": 338,
+        "marks": 2
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "intro",
+      "stage": 1,
+      "team": "fastFarm",
+      "teamIds": [
+        "mk2",
+        "mw1",
+        "ew2"
+      ],
+      "enemy": "assassin",
+      "input": {
+        "teamIds": [
+          "mk2",
+          "mw1",
+          "ew2"
+        ],
+        "party": [
+          {
+            "id": "mk2",
+            "hp": 500,
+            "atk": 29,
+            "def": 66,
+            "spd": 86,
+            "moveSpeed": 65,
+            "range": 12,
+            "x": 128
+          },
+          {
+            "id": "mw1",
+            "hp": 220,
+            "atk": 25,
+            "def": 22,
+            "spd": 103,
+            "moveSpeed": 90,
+            "range": 12,
+            "x": 83
+          },
+          {
+            "id": "ew2",
+            "hp": 182,
+            "atk": 44,
+            "def": 9,
+            "spd": 103,
+            "moveSpeed": 80,
+            "range": 260,
+            "x": 38
+          }
+        ],
+        "enemy": [
+          {
+            "id": "assassin",
+            "hp": 130,
+            "atk": 120,
+            "def": 5,
+            "spd": 110,
+            "moveSpeed": 110,
+            "range": 12,
+            "x": 400
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 76,
+        "heroHp": 785,
+        "enemyHp": 0,
+        "hits": 5,
+        "damage": 247,
+        "marks": 1
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "intro",
+      "stage": 1,
+      "team": "defensive",
+      "teamIds": [
+        "mw2",
+        "hk1",
+        "priest"
+      ],
+      "enemy": "assassin",
+      "input": {
+        "teamIds": [
+          "mw2",
+          "hk1",
+          "priest"
+        ],
+        "party": [
+          {
+            "id": "mw2",
+            "hp": 320,
+            "atk": 17,
+            "def": 42,
+            "spd": 95,
+            "moveSpeed": 65,
+            "range": 12,
+            "x": 128
+          },
+          {
+            "id": "hk1",
+            "hp": 319,
+            "atk": 24,
+            "def": 37,
+            "spd": 97,
+            "moveSpeed": 65,
+            "range": 12,
+            "x": 83
+          },
+          {
+            "id": "priest",
+            "hp": 193,
+            "atk": 17,
+            "def": 14,
+            "spd": 121,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 38
+          }
+        ],
+        "enemy": [
+          {
+            "id": "assassin",
+            "hp": 130,
+            "atk": 120,
+            "def": 5,
+            "spd": 110,
+            "moveSpeed": 110,
+            "range": 12,
+            "x": 400
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 303,
+        "heroHp": 538,
+        "enemyHp": 0,
+        "hits": 15,
+        "damage": 475,
+        "marks": 4
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "intro",
+      "stage": 1,
+      "team": "tripleDps",
+      "teamIds": [
+        "mw1",
+        "hu1",
+        "wiz"
+      ],
+      "enemy": "assassin",
+      "input": {
+        "teamIds": [
+          "mw1",
+          "hu1",
+          "wiz"
+        ],
+        "party": [
+          {
+            "id": "mw1",
+            "hp": 220,
+            "atk": 25,
+            "def": 22,
+            "spd": 103,
+            "moveSpeed": 90,
+            "range": 12,
+            "x": 128
+          },
+          {
+            "id": "hu1",
+            "hp": 160,
+            "atk": 21,
+            "def": 12,
+            "spd": 116,
+            "moveSpeed": 80,
+            "range": 260,
+            "x": 83
+          },
+          {
+            "id": "wiz",
+            "hp": 140,
+            "atk": 33,
+            "def": 7,
+            "spd": 109,
+            "moveSpeed": 80,
+            "range": 260,
+            "x": 38
+          }
+        ],
+        "enemy": [
+          {
+            "id": "assassin",
+            "hp": 130,
+            "atk": 120,
+            "def": 5,
+            "spd": 110,
+            "moveSpeed": 110,
+            "range": 12,
+            "x": 400
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 90,
+        "heroHp": 408,
+        "enemyHp": 0,
+        "hits": 5,
+        "damage": 242,
+        "marks": 1
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "intro",
+      "stage": 1,
+      "team": "supportStack",
+      "teamIds": [
+        "priest",
+        "mk1",
+        "ew1"
+      ],
+      "enemy": "assassin",
+      "input": {
+        "teamIds": [
+          "priest",
+          "mk1",
+          "ew1"
+        ],
+        "party": [
+          {
+            "id": "priest",
+            "hp": 193,
+            "atk": 17,
+            "def": 14,
+            "spd": 121,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 128
+          },
+          {
+            "id": "mk1",
+            "hp": 243,
+            "atk": 22,
+            "def": 16,
+            "spd": 122,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 83
+          },
+          {
+            "id": "ew1",
+            "hp": 193,
+            "atk": 19,
+            "def": 14,
+            "spd": 118,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 38
+          }
+        ],
+        "enemy": [
+          {
+            "id": "assassin",
+            "hp": 130,
+            "atk": 120,
+            "def": 5,
+            "spd": 110,
+            "moveSpeed": 110,
+            "range": 12,
+            "x": 400
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 422,
+        "heroHp": 193,
+        "enemyHp": 0,
+        "hits": 17,
+        "damage": 668,
+        "marks": 6
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "intro",
+      "stage": 1,
+      "team": "debufferBruiser",
+      "teamIds": [
+        "hk1",
+        "ew1",
+        "mk1"
+      ],
+      "enemy": "assassin",
+      "input": {
+        "teamIds": [
+          "hk1",
+          "ew1",
+          "mk1"
+        ],
+        "party": [
+          {
+            "id": "hk1",
+            "hp": 319,
+            "atk": 24,
+            "def": 37,
+            "spd": 97,
+            "moveSpeed": 65,
+            "range": 12,
+            "x": 128
+          },
+          {
+            "id": "ew1",
+            "hp": 193,
+            "atk": 19,
+            "def": 14,
+            "spd": 118,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 83
+          },
+          {
+            "id": "mk1",
+            "hp": 243,
+            "atk": 22,
+            "def": 16,
+            "spd": 122,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 38
+          }
+        ],
+        "enemy": [
+          {
+            "id": "assassin",
+            "hp": 130,
+            "atk": 120,
+            "def": 5,
+            "spd": 110,
+            "moveSpeed": 110,
+            "range": 12,
+            "x": 400
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 227,
+        "heroHp": 512,
+        "enemyHp": 0,
+        "hits": 12,
+        "damage": 373,
+        "marks": 3
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "intro",
+      "stage": 1,
+      "team": "healingBruiser",
+      "teamIds": [
+        "hk1",
+        "priest",
+        "mk1"
+      ],
+      "enemy": "assassin",
+      "input": {
+        "teamIds": [
+          "hk1",
+          "priest",
+          "mk1"
+        ],
+        "party": [
+          {
+            "id": "hk1",
+            "hp": 319,
+            "atk": 24,
+            "def": 37,
+            "spd": 97,
+            "moveSpeed": 65,
+            "range": 12,
+            "x": 128
+          },
+          {
+            "id": "priest",
+            "hp": 193,
+            "atk": 17,
+            "def": 14,
+            "spd": 121,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 83
+          },
+          {
+            "id": "mk1",
+            "hp": 243,
+            "atk": 22,
+            "def": 16,
+            "spd": 122,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 38
+          }
+        ],
+        "enemy": [
+          {
+            "id": "assassin",
+            "hp": 130,
+            "atk": 120,
+            "def": 5,
+            "spd": 110,
+            "moveSpeed": 110,
+            "range": 12,
+            "x": 400
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 308,
+        "heroHp": 430,
+        "enemyHp": 0,
+        "hits": 15,
+        "damage": 537,
+        "marks": 4
       },
       "outcome": "win"
     },
@@ -2073,7 +2073,7 @@
             "hp": 500,
             "atk": 29,
             "def": 66,
-            "attackTicks": 23,
+            "spd": 86,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -2083,7 +2083,7 @@
             "hp": 220,
             "atk": 25,
             "def": 22,
-            "attackTicks": 11,
+            "spd": 103,
             "moveSpeed": 90,
             "range": 12,
             "x": 83
@@ -2093,7 +2093,7 @@
             "hp": 193,
             "atk": 17,
             "def": 14,
-            "attackTicks": 29,
+            "spd": 121,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -2105,7 +2105,7 @@
             "hp": 600,
             "atk": 52,
             "def": 12,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -2114,12 +2114,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 652,
-        "heroHp": 680,
+        "ticks": 617,
+        "heroHp": 708,
         "enemyHp": 0,
         "hits": 39,
-        "damage": 1095,
-        "marks": 3
+        "damage": 987,
+        "marks": 2
       },
       "outcome": "win"
     },
@@ -2145,7 +2145,7 @@
             "hp": 500,
             "atk": 29,
             "def": 66,
-            "attackTicks": 23,
+            "spd": 86,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -2155,7 +2155,7 @@
             "hp": 220,
             "atk": 25,
             "def": 22,
-            "attackTicks": 11,
+            "spd": 103,
             "moveSpeed": 90,
             "range": 12,
             "x": 83
@@ -2165,7 +2165,7 @@
             "hp": 182,
             "atk": 44,
             "def": 9,
-            "attackTicks": 23,
+            "spd": 103,
             "moveSpeed": 80,
             "range": 260,
             "x": 38
@@ -2177,7 +2177,7 @@
             "hp": 600,
             "atk": 52,
             "def": 12,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -2186,11 +2186,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 391,
-        "heroHp": 522,
+        "ticks": 386,
+        "heroHp": 557,
         "enemyHp": 0,
-        "hits": 31,
-        "damage": 980,
+        "hits": 29,
+        "damage": 945,
         "marks": 2
       },
       "outcome": "win"
@@ -2217,7 +2217,7 @@
             "hp": 320,
             "atk": 17,
             "def": 42,
-            "attackTicks": 23,
+            "spd": 95,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -2227,7 +2227,7 @@
             "hp": 319,
             "atk": 24,
             "def": 37,
-            "attackTicks": 21,
+            "spd": 97,
             "moveSpeed": 65,
             "range": 12,
             "x": 83
@@ -2237,7 +2237,7 @@
             "hp": 193,
             "atk": 17,
             "def": 14,
-            "attackTicks": 29,
+            "spd": 121,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -2249,7 +2249,7 @@
             "hp": 600,
             "atk": 52,
             "def": 12,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -2258,11 +2258,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 1148,
-        "heroHp": 530,
+        "ticks": 1222,
+        "heroHp": 589,
         "enemyHp": 0,
-        "hits": 55,
-        "damage": 1652,
+        "hits": 53,
+        "damage": 1540,
         "marks": 4
       },
       "outcome": "win"
@@ -2289,7 +2289,7 @@
             "hp": 220,
             "atk": 25,
             "def": 22,
-            "attackTicks": 11,
+            "spd": 103,
             "moveSpeed": 90,
             "range": 12,
             "x": 128
@@ -2299,7 +2299,7 @@
             "hp": 160,
             "atk": 21,
             "def": 12,
-            "attackTicks": 15,
+            "spd": 116,
             "moveSpeed": 80,
             "range": 260,
             "x": 83
@@ -2309,7 +2309,7 @@
             "hp": 140,
             "atk": 33,
             "def": 7,
-            "attackTicks": 23,
+            "spd": 109,
             "moveSpeed": 80,
             "range": 260,
             "x": 38
@@ -2321,7 +2321,7 @@
             "hp": 600,
             "atk": 52,
             "def": 12,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -2330,14 +2330,14 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 361,
-        "heroHp": 0,
-        "enemyHp": 26,
-        "hits": 32,
-        "damage": 1094,
-        "marks": 2
+        "ticks": 310,
+        "heroHp": 216,
+        "enemyHp": 0,
+        "hits": 29,
+        "damage": 904,
+        "marks": 1
       },
-      "outcome": "loss"
+      "outcome": "win"
     },
     {
       "band": "intro",
@@ -2361,7 +2361,7 @@
             "hp": 193,
             "atk": 17,
             "def": 14,
-            "attackTicks": 29,
+            "spd": 121,
             "moveSpeed": 65,
             "range": 260,
             "x": 128
@@ -2371,7 +2371,7 @@
             "hp": 243,
             "atk": 22,
             "def": 16,
-            "attackTicks": 23,
+            "spd": 122,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -2381,7 +2381,7 @@
             "hp": 193,
             "atk": 19,
             "def": 14,
-            "attackTicks": 23,
+            "spd": 118,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -2393,7 +2393,7 @@
             "hp": 600,
             "atk": 52,
             "def": 12,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -2402,12 +2402,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 930,
+        "ticks": 1237,
         "heroHp": 0,
-        "enemyHp": 156,
-        "hits": 54,
-        "damage": 1366,
-        "marks": 4
+        "enemyHp": 111,
+        "hits": 59,
+        "damage": 1564,
+        "marks": 5
       },
       "outcome": "loss"
     },
@@ -2433,7 +2433,7 @@
             "hp": 319,
             "atk": 24,
             "def": 37,
-            "attackTicks": 21,
+            "spd": 97,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -2443,7 +2443,7 @@
             "hp": 193,
             "atk": 19,
             "def": 14,
-            "attackTicks": 23,
+            "spd": 118,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -2453,7 +2453,7 @@
             "hp": 243,
             "atk": 22,
             "def": 16,
-            "attackTicks": 23,
+            "spd": 122,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -2465,7 +2465,7 @@
             "hp": 600,
             "atk": 52,
             "def": 12,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -2474,11 +2474,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 798,
-        "heroHp": 225,
+        "ticks": 902,
+        "heroHp": 206,
         "enemyHp": 0,
-        "hits": 54,
-        "damage": 1354,
+        "hits": 53,
+        "damage": 1373,
         "marks": 3
       },
       "outcome": "win"
@@ -2505,7 +2505,7 @@
             "hp": 319,
             "atk": 24,
             "def": 37,
-            "attackTicks": 21,
+            "spd": 97,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -2515,7 +2515,7 @@
             "hp": 193,
             "atk": 17,
             "def": 14,
-            "attackTicks": 29,
+            "spd": 121,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -2525,7 +2525,7 @@
             "hp": 243,
             "atk": 22,
             "def": 16,
-            "attackTicks": 23,
+            "spd": 122,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -2537,7 +2537,7 @@
             "hp": 600,
             "atk": 52,
             "def": 12,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -2546,11 +2546,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 1067,
-        "heroHp": 387,
+        "ticks": 1146,
+        "heroHp": 363,
         "enemyHp": 0,
-        "hits": 56,
-        "damage": 1687,
+        "hits": 55,
+        "damage": 1649,
         "marks": 4
       },
       "outcome": "win"
@@ -2577,7 +2577,7 @@
             "hp": 1091,
             "atk": 67,
             "def": 142,
-            "attackTicks": 21,
+            "spd": 94,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -2587,7 +2587,7 @@
             "hp": 751,
             "atk": 87,
             "def": 74,
-            "attackTicks": 10,
+            "spd": 117,
             "moveSpeed": 90,
             "range": 12,
             "x": 95
@@ -2597,7 +2597,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -2609,7 +2609,7 @@
             "hp": 287,
             "atk": 64,
             "def": 18,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -2618,11 +2618,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 111,
-        "heroHp": 2227,
+        "ticks": 82,
+        "heroHp": 2253,
         "enemyHp": 0,
-        "hits": 8,
-        "damage": 339,
+        "hits": 5,
+        "damage": 313,
         "marks": 0
       },
       "outcome": "win"
@@ -2649,7 +2649,7 @@
             "hp": 1091,
             "atk": 67,
             "def": 142,
-            "attackTicks": 21,
+            "spd": 94,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -2659,7 +2659,7 @@
             "hp": 751,
             "atk": 87,
             "def": 74,
-            "attackTicks": 10,
+            "spd": 117,
             "moveSpeed": 90,
             "range": 12,
             "x": 95
@@ -2669,7 +2669,7 @@
             "hp": 415,
             "atk": 98,
             "def": 20,
-            "attackTicks": 21,
+            "spd": 113,
             "moveSpeed": 80,
             "range": 260,
             "x": 50
@@ -2681,7 +2681,7 @@
             "hp": 287,
             "atk": 64,
             "def": 18,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -2690,10 +2690,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 84,
+        "ticks": 75,
         "heroHp": 2231,
         "enemyHp": 0,
-        "hits": 6,
+        "hits": 4,
         "damage": 313,
         "marks": 0
       },
@@ -2721,7 +2721,7 @@
             "hp": 708,
             "atk": 42,
             "def": 91,
-            "attackTicks": 21,
+            "spd": 103,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -2731,7 +2731,7 @@
             "hp": 706,
             "atk": 56,
             "def": 79,
-            "attackTicks": 19,
+            "spd": 106,
             "moveSpeed": 65,
             "range": 12,
             "x": 95
@@ -2741,7 +2741,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -2753,7 +2753,7 @@
             "hp": 287,
             "atk": 64,
             "def": 18,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -2762,11 +2762,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 168,
-        "heroHp": 1792,
+        "ticks": 162,
+        "heroHp": 1828,
         "enemyHp": 0,
-        "hits": 11,
-        "damage": 395,
+        "hits": 10,
+        "damage": 359,
         "marks": 0
       },
       "outcome": "win"
@@ -2793,7 +2793,7 @@
             "hp": 496,
             "atk": 59,
             "def": 49,
-            "attackTicks": 10,
+            "spd": 113,
             "moveSpeed": 90,
             "range": 12,
             "x": 140
@@ -2803,7 +2803,7 @@
             "hp": 368,
             "atk": 50,
             "def": 27,
-            "attackTicks": 14,
+            "spd": 126,
             "moveSpeed": 80,
             "range": 260,
             "x": 95
@@ -2813,7 +2813,7 @@
             "hp": 325,
             "atk": 76,
             "def": 17,
-            "attackTicks": 21,
+            "spd": 120,
             "moveSpeed": 80,
             "range": 260,
             "x": 50
@@ -2825,7 +2825,7 @@
             "hp": 287,
             "atk": 64,
             "def": 18,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -2834,11 +2834,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 73,
-        "heroHp": 1146,
+        "ticks": 44,
+        "heroHp": 1189,
         "enemyHp": 0,
-        "hits": 6,
-        "damage": 330,
+        "hits": 4,
+        "damage": 287,
         "marks": 0
       },
       "outcome": "win"
@@ -2865,7 +2865,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 140
@@ -2875,7 +2875,7 @@
             "hp": 544,
             "atk": 52,
             "def": 35,
-            "attackTicks": 21,
+            "spd": 133,
             "moveSpeed": 65,
             "range": 260,
             "x": 95
@@ -2885,7 +2885,7 @@
             "hp": 437,
             "atk": 46,
             "def": 30,
-            "attackTicks": 21,
+            "spd": 129,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -2897,7 +2897,7 @@
             "hp": 287,
             "atk": 64,
             "def": 18,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -2906,11 +2906,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 223,
-        "heroHp": 1379,
+        "ticks": 230,
+        "heroHp": 1399,
         "enemyHp": 0,
-        "hits": 14,
-        "damage": 473,
+        "hits": 13,
+        "damage": 404,
         "marks": 0
       },
       "outcome": "win"
@@ -2937,7 +2937,7 @@
             "hp": 706,
             "atk": 56,
             "def": 79,
-            "attackTicks": 19,
+            "spd": 106,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -2947,7 +2947,7 @@
             "hp": 437,
             "atk": 46,
             "def": 30,
-            "attackTicks": 21,
+            "spd": 129,
             "moveSpeed": 65,
             "range": 260,
             "x": 95
@@ -2957,7 +2957,7 @@
             "hp": 544,
             "atk": 52,
             "def": 35,
-            "attackTicks": 21,
+            "spd": 133,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -2969,7 +2969,7 @@
             "hp": 287,
             "atk": 64,
             "def": 18,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -2978,11 +2978,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 158,
-        "heroHp": 1579,
+        "ticks": 196,
+        "heroHp": 1600,
         "enemyHp": 0,
-        "hits": 12,
-        "damage": 395,
+        "hits": 11,
+        "damage": 374,
         "marks": 0
       },
       "outcome": "win"
@@ -3009,7 +3009,7 @@
             "hp": 706,
             "atk": 56,
             "def": 79,
-            "attackTicks": 19,
+            "spd": 106,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -3019,7 +3019,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 95
@@ -3029,7 +3029,7 @@
             "hp": 544,
             "atk": 52,
             "def": 35,
-            "attackTicks": 21,
+            "spd": 133,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -3041,7 +3041,7 @@
             "hp": 287,
             "atk": 64,
             "def": 18,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -3050,11 +3050,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 158,
-        "heroHp": 1628,
+        "ticks": 171,
+        "heroHp": 1664,
         "enemyHp": 0,
-        "hits": 11,
-        "damage": 395,
+        "hits": 10,
+        "damage": 359,
         "marks": 0
       },
       "outcome": "win"
@@ -3081,7 +3081,7 @@
             "hp": 1091,
             "atk": 67,
             "def": 142,
-            "attackTicks": 21,
+            "spd": 94,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -3091,7 +3091,7 @@
             "hp": 751,
             "atk": 87,
             "def": 74,
-            "attackTicks": 10,
+            "spd": 117,
             "moveSpeed": 90,
             "range": 12,
             "x": 95
@@ -3101,7 +3101,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -3113,7 +3113,7 @@
             "hp": 179,
             "atk": 50,
             "def": 9,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 55,
             "range": 260,
             "x": 350
@@ -3122,11 +3122,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 66,
-        "heroHp": 2258,
+        "ticks": 29,
+        "heroHp": 2279,
         "enemyHp": 0,
-        "hits": 5,
-        "damage": 200,
+        "hits": 2,
+        "damage": 179,
         "marks": 0
       },
       "outcome": "win"
@@ -3153,7 +3153,7 @@
             "hp": 1091,
             "atk": 67,
             "def": 142,
-            "attackTicks": 21,
+            "spd": 94,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -3163,7 +3163,7 @@
             "hp": 751,
             "atk": 87,
             "def": 74,
-            "attackTicks": 10,
+            "spd": 117,
             "moveSpeed": 90,
             "range": 12,
             "x": 95
@@ -3173,7 +3173,7 @@
             "hp": 415,
             "atk": 98,
             "def": 20,
-            "attackTicks": 21,
+            "spd": 113,
             "moveSpeed": 80,
             "range": 260,
             "x": 50
@@ -3185,7 +3185,7 @@
             "hp": 179,
             "atk": 50,
             "def": 9,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 55,
             "range": 260,
             "x": 350
@@ -3194,11 +3194,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 49,
-        "heroHp": 2236,
+        "ticks": 33,
+        "heroHp": 2257,
         "enemyHp": 0,
-        "hits": 4,
-        "damage": 200,
+        "hits": 2,
+        "damage": 179,
         "marks": 0
       },
       "outcome": "win"
@@ -3225,7 +3225,7 @@
             "hp": 708,
             "atk": 42,
             "def": 91,
-            "attackTicks": 21,
+            "spd": 103,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -3235,7 +3235,7 @@
             "hp": 706,
             "atk": 56,
             "def": 79,
-            "attackTicks": 19,
+            "spd": 106,
             "moveSpeed": 65,
             "range": 12,
             "x": 95
@@ -3245,7 +3245,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -3257,7 +3257,7 @@
             "hp": 179,
             "atk": 50,
             "def": 9,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 55,
             "range": 260,
             "x": 350
@@ -3266,224 +3266,8 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 89,
-        "heroHp": 1795,
-        "enemyHp": 0,
-        "hits": 7,
-        "damage": 235,
-        "marks": 0
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "middle",
-      "stage": 11,
-      "team": "tripleDps",
-      "teamIds": [
-        "mw1",
-        "hu1",
-        "wiz"
-      ],
-      "enemy": "archer",
-      "input": {
-        "teamIds": [
-          "mw1",
-          "hu1",
-          "wiz"
-        ],
-        "party": [
-          {
-            "id": "mw1",
-            "hp": 496,
-            "atk": 59,
-            "def": 49,
-            "attackTicks": 10,
-            "moveSpeed": 90,
-            "range": 12,
-            "x": 140
-          },
-          {
-            "id": "hu1",
-            "hp": 368,
-            "atk": 50,
-            "def": 27,
-            "attackTicks": 14,
-            "moveSpeed": 80,
-            "range": 260,
-            "x": 95
-          },
-          {
-            "id": "wiz",
-            "hp": 325,
-            "atk": 76,
-            "def": 17,
-            "attackTicks": 21,
-            "moveSpeed": 80,
-            "range": 260,
-            "x": 50
-          }
-        ],
-        "enemy": [
-          {
-            "id": "archer",
-            "hp": 179,
-            "atk": 50,
-            "def": 9,
-            "attackTicks": 30,
-            "moveSpeed": 55,
-            "range": 260,
-            "x": 350
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 60,
-        "heroHp": 1155,
-        "enemyHp": 0,
-        "hits": 5,
-        "damage": 213,
-        "marks": 0
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "middle",
-      "stage": 11,
-      "team": "supportStack",
-      "teamIds": [
-        "priest",
-        "mk1",
-        "ew1"
-      ],
-      "enemy": "archer",
-      "input": {
-        "teamIds": [
-          "priest",
-          "mk1",
-          "ew1"
-        ],
-        "party": [
-          {
-            "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
-            "attackTicks": 26,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 140
-          },
-          {
-            "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
-            "attackTicks": 21,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 95
-          },
-          {
-            "id": "ew1",
-            "hp": 437,
-            "atk": 46,
-            "def": 30,
-            "attackTicks": 21,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 50
-          }
-        ],
-        "enemy": [
-          {
-            "id": "archer",
-            "hp": 179,
-            "atk": 50,
-            "def": 9,
-            "attackTicks": 30,
-            "moveSpeed": 55,
-            "range": 260,
-            "x": 350
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 110,
-        "heroHp": 1391,
-        "enemyHp": 0,
-        "hits": 9,
-        "damage": 255,
-        "marks": 0
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "middle",
-      "stage": 11,
-      "team": "debufferBruiser",
-      "teamIds": [
-        "hk1",
-        "ew1",
-        "mk1"
-      ],
-      "enemy": "archer",
-      "input": {
-        "teamIds": [
-          "hk1",
-          "ew1",
-          "mk1"
-        ],
-        "party": [
-          {
-            "id": "hk1",
-            "hp": 706,
-            "atk": 56,
-            "def": 79,
-            "attackTicks": 19,
-            "moveSpeed": 65,
-            "range": 12,
-            "x": 140
-          },
-          {
-            "id": "ew1",
-            "hp": 437,
-            "atk": 46,
-            "def": 30,
-            "attackTicks": 21,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 95
-          },
-          {
-            "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
-            "attackTicks": 21,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 50
-          }
-        ],
-        "enemy": [
-          {
-            "id": "archer",
-            "hp": 179,
-            "atk": 50,
-            "def": 9,
-            "attackTicks": 30,
-            "moveSpeed": 55,
-            "range": 260,
-            "x": 350
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 63,
-        "heroHp": 1659,
+        "ticks": 80,
+        "heroHp": 1823,
         "enemyHp": 0,
         "hits": 5,
         "damage": 207,
@@ -3494,6 +3278,222 @@
     {
       "band": "middle",
       "stage": 11,
+      "team": "tripleDps",
+      "teamIds": [
+        "mw1",
+        "hu1",
+        "wiz"
+      ],
+      "enemy": "archer",
+      "input": {
+        "teamIds": [
+          "mw1",
+          "hu1",
+          "wiz"
+        ],
+        "party": [
+          {
+            "id": "mw1",
+            "hp": 496,
+            "atk": 59,
+            "def": 49,
+            "spd": 113,
+            "moveSpeed": 90,
+            "range": 12,
+            "x": 140
+          },
+          {
+            "id": "hu1",
+            "hp": 368,
+            "atk": 50,
+            "def": 27,
+            "spd": 126,
+            "moveSpeed": 80,
+            "range": 260,
+            "x": 95
+          },
+          {
+            "id": "wiz",
+            "hp": 325,
+            "atk": 76,
+            "def": 17,
+            "spd": 120,
+            "moveSpeed": 80,
+            "range": 260,
+            "x": 50
+          }
+        ],
+        "enemy": [
+          {
+            "id": "archer",
+            "hp": 179,
+            "atk": 50,
+            "def": 9,
+            "spd": 100,
+            "moveSpeed": 55,
+            "range": 260,
+            "x": 350
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 25,
+        "heroHp": 1189,
+        "enemyHp": 0,
+        "hits": 2,
+        "damage": 179,
+        "marks": 0
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "middle",
+      "stage": 11,
+      "team": "supportStack",
+      "teamIds": [
+        "priest",
+        "mk1",
+        "ew1"
+      ],
+      "enemy": "archer",
+      "input": {
+        "teamIds": [
+          "priest",
+          "mk1",
+          "ew1"
+        ],
+        "party": [
+          {
+            "id": "priest",
+            "hp": 437,
+            "atk": 41,
+            "def": 30,
+            "spd": 132,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 140
+          },
+          {
+            "id": "mk1",
+            "hp": 544,
+            "atk": 52,
+            "def": 35,
+            "spd": 133,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 95
+          },
+          {
+            "id": "ew1",
+            "hp": 437,
+            "atk": 46,
+            "def": 30,
+            "spd": 129,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 50
+          }
+        ],
+        "enemy": [
+          {
+            "id": "archer",
+            "hp": 179,
+            "atk": 50,
+            "def": 9,
+            "spd": 100,
+            "moveSpeed": 55,
+            "range": 260,
+            "x": 350
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 125,
+        "heroHp": 1405,
+        "enemyHp": 0,
+        "hits": 8,
+        "damage": 241,
+        "marks": 0
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "middle",
+      "stage": 11,
+      "team": "debufferBruiser",
+      "teamIds": [
+        "hk1",
+        "ew1",
+        "mk1"
+      ],
+      "enemy": "archer",
+      "input": {
+        "teamIds": [
+          "hk1",
+          "ew1",
+          "mk1"
+        ],
+        "party": [
+          {
+            "id": "hk1",
+            "hp": 706,
+            "atk": 56,
+            "def": 79,
+            "spd": 106,
+            "moveSpeed": 65,
+            "range": 12,
+            "x": 140
+          },
+          {
+            "id": "ew1",
+            "hp": 437,
+            "atk": 46,
+            "def": 30,
+            "spd": 129,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 95
+          },
+          {
+            "id": "mk1",
+            "hp": 544,
+            "atk": 52,
+            "def": 35,
+            "spd": 133,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 50
+          }
+        ],
+        "enemy": [
+          {
+            "id": "archer",
+            "hp": 179,
+            "atk": 50,
+            "def": 9,
+            "spd": 100,
+            "moveSpeed": 55,
+            "range": 260,
+            "x": 350
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 88,
+        "heroHp": 1665,
+        "enemyHp": 0,
+        "hits": 5,
+        "damage": 201,
+        "marks": 0
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "middle",
+      "stage": 11,
       "team": "healingBruiser",
       "teamIds": [
         "hk1",
@@ -3513,7 +3513,7 @@
             "hp": 706,
             "atk": 56,
             "def": 79,
-            "attackTicks": 19,
+            "spd": 106,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -3523,7 +3523,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 95
@@ -3533,7 +3533,7 @@
             "hp": 544,
             "atk": 52,
             "def": 35,
-            "attackTicks": 21,
+            "spd": 133,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -3545,7 +3545,7 @@
             "hp": 179,
             "atk": 50,
             "def": 9,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 55,
             "range": 260,
             "x": 350
@@ -3554,11 +3554,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 93,
-        "heroHp": 1631,
+        "ticks": 88,
+        "heroHp": 1659,
         "enemyHp": 0,
-        "hits": 8,
-        "damage": 235,
+        "hits": 6,
+        "damage": 207,
         "marks": 0
       },
       "outcome": "win"
@@ -3585,7 +3585,7 @@
             "hp": 1091,
             "atk": 67,
             "def": 142,
-            "attackTicks": 21,
+            "spd": 94,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -3595,7 +3595,7 @@
             "hp": 751,
             "atk": 87,
             "def": 74,
-            "attackTicks": 10,
+            "spd": 117,
             "moveSpeed": 90,
             "range": 12,
             "x": 95
@@ -3605,7 +3605,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -3617,7 +3617,7 @@
             "hp": 322,
             "atk": 161,
             "def": 9,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 50,
             "range": 200,
             "x": 300
@@ -3626,11 +3626,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 162,
-        "heroHp": 2083,
+        "ticks": 124,
+        "heroHp": 2168,
         "enemyHp": 0,
-        "hits": 10,
-        "damage": 616,
+        "hits": 6,
+        "damage": 482,
         "marks": 1
       },
       "outcome": "win"
@@ -3657,7 +3657,7 @@
             "hp": 1091,
             "atk": 67,
             "def": 142,
-            "attackTicks": 21,
+            "spd": 94,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -3667,7 +3667,7 @@
             "hp": 751,
             "atk": 87,
             "def": 74,
-            "attackTicks": 10,
+            "spd": 117,
             "moveSpeed": 90,
             "range": 12,
             "x": 95
@@ -3677,7 +3677,7 @@
             "hp": 415,
             "atk": 98,
             "def": 20,
-            "attackTicks": 21,
+            "spd": 113,
             "moveSpeed": 80,
             "range": 260,
             "x": 50
@@ -3689,7 +3689,7 @@
             "hp": 322,
             "atk": 161,
             "def": 9,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 50,
             "range": 200,
             "x": 300
@@ -3698,11 +3698,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 110,
-        "heroHp": 2030,
+        "ticks": 89,
+        "heroHp": 2097,
         "enemyHp": 0,
-        "hits": 8,
-        "damage": 549,
+        "hits": 5,
+        "damage": 482,
         "marks": 1
       },
       "outcome": "win"
@@ -3729,7 +3729,7 @@
             "hp": 708,
             "atk": 42,
             "def": 91,
-            "attackTicks": 21,
+            "spd": 103,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -3739,7 +3739,7 @@
             "hp": 706,
             "atk": 56,
             "def": 79,
-            "attackTicks": 19,
+            "spd": 106,
             "moveSpeed": 65,
             "range": 12,
             "x": 95
@@ -3749,7 +3749,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -3761,7 +3761,7 @@
             "hp": 322,
             "atk": 161,
             "def": 9,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 50,
             "range": 200,
             "x": 300
@@ -3770,11 +3770,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 251,
-        "heroHp": 1544,
+        "ticks": 303,
+        "heroHp": 1587,
         "enemyHp": 0,
         "hits": 14,
-        "damage": 850,
+        "damage": 856,
         "marks": 2
       },
       "outcome": "win"
@@ -3801,7 +3801,7 @@
             "hp": 496,
             "atk": 59,
             "def": 49,
-            "attackTicks": 10,
+            "spd": 113,
             "moveSpeed": 90,
             "range": 12,
             "x": 140
@@ -3811,7 +3811,7 @@
             "hp": 368,
             "atk": 50,
             "def": 27,
-            "attackTicks": 14,
+            "spd": 126,
             "moveSpeed": 80,
             "range": 260,
             "x": 95
@@ -3821,7 +3821,7 @@
             "hp": 325,
             "atk": 76,
             "def": 17,
-            "attackTicks": 21,
+            "spd": 120,
             "moveSpeed": 80,
             "range": 260,
             "x": 50
@@ -3833,7 +3833,7 @@
             "hp": 322,
             "atk": 161,
             "def": 9,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 50,
             "range": 200,
             "x": 300
@@ -3842,11 +3842,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 107,
-        "heroHp": 846,
+        "ticks": 85,
+        "heroHp": 954,
         "enemyHp": 0,
-        "hits": 9,
-        "damage": 665,
+        "hits": 7,
+        "damage": 557,
         "marks": 1
       },
       "outcome": "win"
@@ -3873,7 +3873,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 140
@@ -3883,7 +3883,7 @@
             "hp": 544,
             "atk": 52,
             "def": 35,
-            "attackTicks": 21,
+            "spd": 133,
             "moveSpeed": 65,
             "range": 260,
             "x": 95
@@ -3893,7 +3893,7 @@
             "hp": 437,
             "atk": 46,
             "def": 30,
-            "attackTicks": 21,
+            "spd": 129,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -3905,7 +3905,7 @@
             "hp": 322,
             "atk": 161,
             "def": 9,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 50,
             "range": 200,
             "x": 300
@@ -3914,11 +3914,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 289,
-        "heroHp": 914,
+        "ticks": 322,
+        "heroHp": 1023,
         "enemyHp": 0,
-        "hits": 18,
-        "damage": 1096,
+        "hits": 17,
+        "damage": 1012,
         "marks": 2
       },
       "outcome": "win"
@@ -3945,7 +3945,7 @@
             "hp": 706,
             "atk": 56,
             "def": 79,
-            "attackTicks": 19,
+            "spd": 106,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -3955,7 +3955,7 @@
             "hp": 437,
             "atk": 46,
             "def": 30,
-            "attackTicks": 21,
+            "spd": 129,
             "moveSpeed": 65,
             "range": 260,
             "x": 95
@@ -3965,7 +3965,7 @@
             "hp": 544,
             "atk": 52,
             "def": 35,
-            "attackTicks": 21,
+            "spd": 133,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -3977,7 +3977,7 @@
             "hp": 322,
             "atk": 161,
             "def": 9,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 50,
             "range": 200,
             "x": 300
@@ -3986,10 +3986,82 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 164,
-        "heroHp": 1293,
+        "ticks": 202,
+        "heroHp": 1354,
         "enemyHp": 0,
-        "hits": 13,
+        "hits": 12,
+        "damage": 655,
+        "marks": 1
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "middle",
+      "stage": 11,
+      "team": "healingBruiser",
+      "teamIds": [
+        "hk1",
+        "priest",
+        "mk1"
+      ],
+      "enemy": "bomber",
+      "input": {
+        "teamIds": [
+          "hk1",
+          "priest",
+          "mk1"
+        ],
+        "party": [
+          {
+            "id": "hk1",
+            "hp": 706,
+            "atk": 56,
+            "def": 79,
+            "spd": 106,
+            "moveSpeed": 65,
+            "range": 12,
+            "x": 140
+          },
+          {
+            "id": "priest",
+            "hp": 437,
+            "atk": 41,
+            "def": 30,
+            "spd": 132,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 95
+          },
+          {
+            "id": "mk1",
+            "hp": 544,
+            "atk": 52,
+            "def": 35,
+            "spd": 133,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 50
+          }
+        ],
+        "enemy": [
+          {
+            "id": "bomber",
+            "hp": 322,
+            "atk": 161,
+            "def": 9,
+            "spd": 100,
+            "moveSpeed": 50,
+            "range": 200,
+            "x": 300
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 219,
+        "heroHp": 1465,
+        "enemyHp": 0,
+        "hits": 12,
         "damage": 716,
         "marks": 1
       },
@@ -3998,78 +4070,6 @@
     {
       "band": "middle",
       "stage": 11,
-      "team": "healingBruiser",
-      "teamIds": [
-        "hk1",
-        "priest",
-        "mk1"
-      ],
-      "enemy": "bomber",
-      "input": {
-        "teamIds": [
-          "hk1",
-          "priest",
-          "mk1"
-        ],
-        "party": [
-          {
-            "id": "hk1",
-            "hp": 706,
-            "atk": 56,
-            "def": 79,
-            "attackTicks": 19,
-            "moveSpeed": 65,
-            "range": 12,
-            "x": 140
-          },
-          {
-            "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
-            "attackTicks": 26,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 95
-          },
-          {
-            "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
-            "attackTicks": 21,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 50
-          }
-        ],
-        "enemy": [
-          {
-            "id": "bomber",
-            "hp": 322,
-            "atk": 161,
-            "def": 9,
-            "attackTicks": 30,
-            "moveSpeed": 50,
-            "range": 200,
-            "x": 300
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 241,
-        "heroHp": 1260,
-        "enemyHp": 0,
-        "hits": 15,
-        "damage": 921,
-        "marks": 2
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "middle",
-      "stage": 11,
       "team": "balanced",
       "teamIds": [
         "mk2",
@@ -4089,7 +4089,7 @@
             "hp": 1091,
             "atk": 67,
             "def": 142,
-            "attackTicks": 21,
+            "spd": 94,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -4099,7 +4099,7 @@
             "hp": 751,
             "atk": 87,
             "def": 74,
-            "attackTicks": 10,
+            "spd": 117,
             "moveSpeed": 90,
             "range": 12,
             "x": 95
@@ -4109,7 +4109,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -4121,7 +4121,7 @@
             "hp": 233,
             "atk": 215,
             "def": 9,
-            "attackTicks": 24,
+            "spd": 110,
             "moveSpeed": 110,
             "range": 12,
             "x": 400
@@ -4130,12 +4130,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 137,
-        "heroHp": 1981,
+        "ticks": 77,
+        "heroHp": 2114,
         "enemyHp": 0,
-        "hits": 7,
-        "damage": 580,
-        "marks": 2
+        "hits": 4,
+        "damage": 398,
+        "marks": 1
       },
       "outcome": "win"
     },
@@ -4161,7 +4161,7 @@
             "hp": 1091,
             "atk": 67,
             "def": 142,
-            "attackTicks": 21,
+            "spd": 94,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -4171,7 +4171,7 @@
             "hp": 751,
             "atk": 87,
             "def": 74,
-            "attackTicks": 10,
+            "spd": 117,
             "moveSpeed": 90,
             "range": 12,
             "x": 95
@@ -4181,7 +4181,7 @@
             "hp": 415,
             "atk": 98,
             "def": 20,
-            "attackTicks": 21,
+            "spd": 113,
             "moveSpeed": 80,
             "range": 260,
             "x": 50
@@ -4193,7 +4193,7 @@
             "hp": 233,
             "atk": 215,
             "def": 9,
-            "attackTicks": 24,
+            "spd": 110,
             "moveSpeed": 110,
             "range": 12,
             "x": 400
@@ -4202,12 +4202,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 127,
-        "heroHp": 1849,
+        "ticks": 33,
+        "heroHp": 2257,
         "enemyHp": 0,
-        "hits": 8,
-        "damage": 641,
-        "marks": 2
+        "hits": 2,
+        "damage": 233,
+        "marks": 0
       },
       "outcome": "win"
     },
@@ -4233,7 +4233,7 @@
             "hp": 708,
             "atk": 42,
             "def": 91,
-            "attackTicks": 21,
+            "spd": 103,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -4243,7 +4243,7 @@
             "hp": 706,
             "atk": 56,
             "def": 79,
-            "attackTicks": 19,
+            "spd": 106,
             "moveSpeed": 65,
             "range": 12,
             "x": 95
@@ -4253,7 +4253,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -4265,7 +4265,7 @@
             "hp": 233,
             "atk": 215,
             "def": 9,
-            "attackTicks": 24,
+            "spd": 110,
             "moveSpeed": 110,
             "range": 12,
             "x": 400
@@ -4274,11 +4274,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 217,
-        "heroHp": 1414,
+        "ticks": 224,
+        "heroHp": 1461,
         "enemyHp": 0,
         "hits": 11,
-        "damage": 768,
+        "damage": 746,
         "marks": 3
       },
       "outcome": "win"
@@ -4305,7 +4305,7 @@
             "hp": 496,
             "atk": 59,
             "def": 49,
-            "attackTicks": 10,
+            "spd": 113,
             "moveSpeed": 90,
             "range": 12,
             "x": 140
@@ -4315,7 +4315,7 @@
             "hp": 368,
             "atk": 50,
             "def": 27,
-            "attackTicks": 14,
+            "spd": 126,
             "moveSpeed": 80,
             "range": 260,
             "x": 95
@@ -4325,7 +4325,7 @@
             "hp": 325,
             "atk": 76,
             "def": 17,
-            "attackTicks": 21,
+            "spd": 120,
             "moveSpeed": 80,
             "range": 260,
             "x": 50
@@ -4337,7 +4337,7 @@
             "hp": 233,
             "atk": 215,
             "def": 9,
-            "attackTicks": 24,
+            "spd": 110,
             "moveSpeed": 110,
             "range": 12,
             "x": 400
@@ -4346,12 +4346,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 126,
-        "heroHp": 864,
+        "ticks": 34,
+        "heroHp": 1189,
         "enemyHp": 0,
-        "hits": 8,
-        "damage": 558,
-        "marks": 2
+        "hits": 3,
+        "damage": 233,
+        "marks": 0
       },
       "outcome": "win"
     },
@@ -4377,7 +4377,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 140
@@ -4387,7 +4387,7 @@
             "hp": 544,
             "atk": 52,
             "def": 35,
-            "attackTicks": 21,
+            "spd": 133,
             "moveSpeed": 65,
             "range": 260,
             "x": 95
@@ -4397,7 +4397,7 @@
             "hp": 437,
             "atk": 46,
             "def": 30,
-            "attackTicks": 21,
+            "spd": 129,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -4409,7 +4409,7 @@
             "hp": 233,
             "atk": 215,
             "def": 9,
-            "attackTicks": 24,
+            "spd": 110,
             "moveSpeed": 110,
             "range": 12,
             "x": 400
@@ -4418,12 +4418,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 219,
+        "ticks": 314,
         "heroHp": 981,
         "enemyHp": 0,
-        "hits": 13,
-        "damage": 768,
-        "marks": 3
+        "hits": 14,
+        "damage": 842,
+        "marks": 4
       },
       "outcome": "win"
     },
@@ -4449,7 +4449,7 @@
             "hp": 706,
             "atk": 56,
             "def": 79,
-            "attackTicks": 19,
+            "spd": 106,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -4459,7 +4459,7 @@
             "hp": 437,
             "atk": 46,
             "def": 30,
-            "attackTicks": 21,
+            "spd": 129,
             "moveSpeed": 65,
             "range": 260,
             "x": 95
@@ -4469,7 +4469,7 @@
             "hp": 544,
             "atk": 52,
             "def": 35,
-            "attackTicks": 21,
+            "spd": 133,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -4481,7 +4481,7 @@
             "hp": 233,
             "atk": 215,
             "def": 9,
-            "attackTicks": 24,
+            "spd": 110,
             "moveSpeed": 110,
             "range": 12,
             "x": 400
@@ -4490,11 +4490,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 160,
-        "heroHp": 1347,
+        "ticks": 173,
+        "heroHp": 1367,
         "enemyHp": 0,
         "hits": 10,
-        "damage": 573,
+        "damage": 553,
         "marks": 2
       },
       "outcome": "win"
@@ -4521,7 +4521,7 @@
             "hp": 706,
             "atk": 56,
             "def": 79,
-            "attackTicks": 19,
+            "spd": 106,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -4531,7 +4531,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 95
@@ -4541,7 +4541,7 @@
             "hp": 544,
             "atk": 52,
             "def": 35,
-            "attackTicks": 21,
+            "spd": 133,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -4553,7 +4553,7 @@
             "hp": 233,
             "atk": 215,
             "def": 9,
-            "attackTicks": 24,
+            "spd": 110,
             "moveSpeed": 110,
             "range": 12,
             "x": 400
@@ -4562,12 +4562,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 168,
-        "heroHp": 1401,
+        "ticks": 231,
+        "heroHp": 1283,
         "enemyHp": 0,
-        "hits": 10,
-        "damage": 617,
-        "marks": 2
+        "hits": 12,
+        "damage": 760,
+        "marks": 3
       },
       "outcome": "win"
     },
@@ -4593,7 +4593,7 @@
             "hp": 1091,
             "atk": 67,
             "def": 142,
-            "attackTicks": 21,
+            "spd": 94,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -4603,7 +4603,7 @@
             "hp": 751,
             "atk": 87,
             "def": 74,
-            "attackTicks": 10,
+            "spd": 117,
             "moveSpeed": 90,
             "range": 12,
             "x": 95
@@ -4613,7 +4613,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -4625,7 +4625,7 @@
             "hp": 1075,
             "atk": 93,
             "def": 21,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -4634,11 +4634,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 423,
-        "heroHp": 1917,
+        "ticks": 433,
+        "heroHp": 2009,
         "enemyHp": 0,
-        "hits": 27,
-        "damage": 1609,
+        "hits": 25,
+        "damage": 1517,
         "marks": 2
       },
       "outcome": "win"
@@ -4665,7 +4665,7 @@
             "hp": 1091,
             "atk": 67,
             "def": 142,
-            "attackTicks": 21,
+            "spd": 94,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -4675,7 +4675,7 @@
             "hp": 751,
             "atk": 87,
             "def": 74,
-            "attackTicks": 10,
+            "spd": 117,
             "moveSpeed": 90,
             "range": 12,
             "x": 95
@@ -4685,7 +4685,7 @@
             "hp": 415,
             "atk": 98,
             "def": 20,
-            "attackTicks": 21,
+            "spd": 113,
             "moveSpeed": 80,
             "range": 260,
             "x": 50
@@ -4697,7 +4697,7 @@
             "hp": 1075,
             "atk": 93,
             "def": 21,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -4706,11 +4706,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 297,
-        "heroHp": 1938,
+        "ticks": 309,
+        "heroHp": 1945,
         "enemyHp": 0,
-        "hits": 21,
-        "damage": 1394,
+        "hits": 19,
+        "damage": 1387,
         "marks": 1
       },
       "outcome": "win"
@@ -4737,7 +4737,7 @@
             "hp": 708,
             "atk": 42,
             "def": 91,
-            "attackTicks": 21,
+            "spd": 103,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -4747,7 +4747,7 @@
             "hp": 706,
             "atk": 56,
             "def": 79,
-            "attackTicks": 19,
+            "spd": 106,
             "moveSpeed": 65,
             "range": 12,
             "x": 95
@@ -4757,7 +4757,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -4769,7 +4769,7 @@
             "hp": 1075,
             "atk": 93,
             "def": 21,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -4778,11 +4778,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 794,
-        "heroHp": 1504,
+        "ticks": 767,
+        "heroHp": 1543,
         "enemyHp": 0,
-        "hits": 44,
-        "damage": 2084,
+        "hits": 42,
+        "damage": 1947,
         "marks": 3
       },
       "outcome": "win"
@@ -4809,7 +4809,7 @@
             "hp": 496,
             "atk": 59,
             "def": 49,
-            "attackTicks": 10,
+            "spd": 113,
             "moveSpeed": 90,
             "range": 12,
             "x": 140
@@ -4819,7 +4819,7 @@
             "hp": 368,
             "atk": 50,
             "def": 27,
-            "attackTicks": 14,
+            "spd": 126,
             "moveSpeed": 80,
             "range": 260,
             "x": 95
@@ -4829,7 +4829,7 @@
             "hp": 325,
             "atk": 76,
             "def": 17,
-            "attackTicks": 21,
+            "spd": 120,
             "moveSpeed": 80,
             "range": 260,
             "x": 50
@@ -4841,7 +4841,7 @@
             "hp": 1075,
             "atk": 93,
             "def": 21,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -4850,11 +4850,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 284,
-        "heroHp": 635,
+        "ticks": 255,
+        "heroHp": 791,
         "enemyHp": 0,
-        "hits": 27,
-        "damage": 1629,
+        "hits": 24,
+        "damage": 1473,
         "marks": 1
       },
       "outcome": "win"
@@ -4881,7 +4881,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 140
@@ -4891,7 +4891,7 @@
             "hp": 544,
             "atk": 52,
             "def": 35,
-            "attackTicks": 21,
+            "spd": 133,
             "moveSpeed": 65,
             "range": 260,
             "x": 95
@@ -4901,7 +4901,7 @@
             "hp": 437,
             "atk": 46,
             "def": 30,
-            "attackTicks": 21,
+            "spd": 129,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -4913,7 +4913,7 @@
             "hp": 1075,
             "atk": 93,
             "def": 21,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -4922,11 +4922,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 1028,
-        "heroHp": 773,
+        "ticks": 1093,
+        "heroHp": 982,
         "enemyHp": 0,
-        "hits": 58,
-        "damage": 2872,
+        "hits": 55,
+        "damage": 2567,
         "marks": 4
       },
       "outcome": "win"
@@ -4953,7 +4953,7 @@
             "hp": 706,
             "atk": 56,
             "def": 79,
-            "attackTicks": 19,
+            "spd": 106,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -4963,7 +4963,7 @@
             "hp": 437,
             "atk": 46,
             "def": 30,
-            "attackTicks": 21,
+            "spd": 129,
             "moveSpeed": 65,
             "range": 260,
             "x": 95
@@ -4973,7 +4973,7 @@
             "hp": 544,
             "atk": 52,
             "def": 35,
-            "attackTicks": 21,
+            "spd": 133,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -4985,7 +4985,7 @@
             "hp": 1075,
             "atk": 93,
             "def": 21,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -4994,12 +4994,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 660,
-        "heroHp": 1038,
+        "ticks": 687,
+        "heroHp": 1286,
         "enemyHp": 0,
-        "hits": 46,
-        "damage": 2076,
-        "marks": 3
+        "hits": 42,
+        "damage": 1793,
+        "marks": 2
       },
       "outcome": "win"
     },
@@ -5025,7 +5025,7 @@
             "hp": 706,
             "atk": 56,
             "def": 79,
-            "attackTicks": 19,
+            "spd": 106,
             "moveSpeed": 65,
             "range": 12,
             "x": 140
@@ -5035,7 +5035,7 @@
             "hp": 437,
             "atk": 41,
             "def": 30,
-            "attackTicks": 26,
+            "spd": 132,
             "moveSpeed": 65,
             "range": 260,
             "x": 95
@@ -5045,7 +5045,7 @@
             "hp": 544,
             "atk": 52,
             "def": 35,
-            "attackTicks": 21,
+            "spd": 133,
             "moveSpeed": 65,
             "range": 260,
             "x": 50
@@ -5057,7 +5057,7 @@
             "hp": 1075,
             "atk": 93,
             "def": 21,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -5066,11 +5066,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 826,
-        "heroHp": 1379,
+        "ticks": 773,
+        "heroHp": 1253,
         "enemyHp": 0,
-        "hits": 47,
-        "damage": 2320,
+        "hits": 43,
+        "damage": 2122,
         "marks": 3
       },
       "outcome": "win"
@@ -5097,7 +5097,7 @@
             "hp": 2043,
             "atk": 126,
             "def": 265,
-            "attackTicks": 19,
+            "spd": 103,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -5107,7 +5107,7 @@
             "hp": 1412,
             "atk": 163,
             "def": 139,
-            "attackTicks": 10,
+            "spd": 128,
             "moveSpeed": 90,
             "range": 12,
             "x": 83
@@ -5117,7 +5117,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -5129,7 +5129,7 @@
             "hp": 457,
             "atk": 103,
             "def": 29,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -5138,11 +5138,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 111,
-        "heroHp": 4229,
+        "ticks": 72,
+        "heroHp": 4257,
         "enemyHp": 0,
-        "hits": 8,
-        "damage": 513,
+        "hits": 5,
+        "damage": 485,
         "marks": 0
       },
       "outcome": "win"
@@ -5169,7 +5169,7 @@
             "hp": 2043,
             "atk": 126,
             "def": 265,
-            "attackTicks": 19,
+            "spd": 103,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -5179,7 +5179,7 @@
             "hp": 1412,
             "atk": 163,
             "def": 139,
-            "attackTicks": 10,
+            "spd": 128,
             "moveSpeed": 90,
             "range": 12,
             "x": 83
@@ -5189,7 +5189,7 @@
             "hp": 789,
             "atk": 184,
             "def": 40,
-            "attackTicks": 19,
+            "spd": 123,
             "moveSpeed": 80,
             "range": 260,
             "x": 38
@@ -5201,7 +5201,7 @@
             "hp": 457,
             "atk": 103,
             "def": 29,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -5210,11 +5210,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 84,
-        "heroHp": 4216,
+        "ticks": 42,
+        "heroHp": 4244,
         "enemyHp": 0,
-        "hits": 6,
-        "damage": 485,
+        "hits": 3,
+        "damage": 457,
         "marks": 0
       },
       "outcome": "win"
@@ -5241,7 +5241,7 @@
             "hp": 1333,
             "atk": 79,
             "def": 171,
-            "attackTicks": 19,
+            "spd": 113,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -5251,7 +5251,7 @@
             "hp": 1329,
             "atk": 106,
             "def": 149,
-            "attackTicks": 18,
+            "spd": 115,
             "moveSpeed": 65,
             "range": 12,
             "x": 83
@@ -5261,7 +5261,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -5273,7 +5273,7 @@
             "hp": 457,
             "atk": 103,
             "def": 29,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -5282,11 +5282,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 157,
-        "heroHp": 3369,
+        "ticks": 147,
+        "heroHp": 3410,
         "enemyHp": 0,
-        "hits": 11,
-        "damage": 580,
+        "hits": 10,
+        "damage": 539,
         "marks": 0
       },
       "outcome": "win"
@@ -5313,7 +5313,7 @@
             "hp": 939,
             "atk": 111,
             "def": 92,
-            "attackTicks": 10,
+            "spd": 123,
             "moveSpeed": 90,
             "range": 12,
             "x": 128
@@ -5323,7 +5323,7 @@
             "hp": 702,
             "atk": 95,
             "def": 52,
-            "attackTicks": 13,
+            "spd": 138,
             "moveSpeed": 80,
             "range": 260,
             "x": 83
@@ -5333,7 +5333,7 @@
             "hp": 623,
             "atk": 142,
             "def": 33,
-            "attackTicks": 19,
+            "spd": 130,
             "moveSpeed": 80,
             "range": 260,
             "x": 38
@@ -5345,7 +5345,7 @@
             "hp": 457,
             "atk": 103,
             "def": 29,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -5354,10 +5354,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 82,
+        "ticks": 63,
         "heroHp": 2210,
         "enemyHp": 0,
-        "hits": 7,
+        "hits": 6,
         "damage": 511,
         "marks": 0
       },
@@ -5385,7 +5385,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 128
@@ -5395,7 +5395,7 @@
             "hp": 1029,
             "atk": 99,
             "def": 66,
-            "attackTicks": 19,
+            "spd": 145,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -5405,7 +5405,7 @@
             "hp": 830,
             "atk": 87,
             "def": 58,
-            "attackTicks": 19,
+            "spd": 140,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -5417,7 +5417,7 @@
             "hp": 457,
             "atk": 103,
             "def": 29,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -5426,11 +5426,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 215,
-        "heroHp": 2630,
+        "ticks": 207,
+        "heroHp": 2627,
         "enemyHp": 0,
-        "hits": 14,
-        "damage": 704,
+        "hits": 12,
+        "damage": 613,
         "marks": 0
       },
       "outcome": "win"
@@ -5457,7 +5457,7 @@
             "hp": 1329,
             "atk": 106,
             "def": 149,
-            "attackTicks": 18,
+            "spd": 115,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -5467,7 +5467,7 @@
             "hp": 830,
             "atk": 87,
             "def": 58,
-            "attackTicks": 19,
+            "spd": 140,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -5477,7 +5477,7 @@
             "hp": 1029,
             "atk": 99,
             "def": 66,
-            "attackTicks": 19,
+            "spd": 145,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -5489,7 +5489,7 @@
             "hp": 457,
             "atk": 103,
             "def": 29,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -5498,11 +5498,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 128,
-        "heroHp": 3106,
+        "ticks": 152,
+        "heroHp": 3122,
         "enemyHp": 0,
-        "hits": 10,
-        "damage": 539,
+        "hits": 9,
+        "damage": 523,
         "marks": 0
       },
       "outcome": "win"
@@ -5529,7 +5529,7 @@
             "hp": 1329,
             "atk": 106,
             "def": 149,
-            "attackTicks": 18,
+            "spd": 115,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -5539,7 +5539,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -5549,7 +5549,7 @@
             "hp": 1029,
             "atk": 99,
             "def": 66,
-            "attackTicks": 19,
+            "spd": 145,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -5561,7 +5561,7 @@
             "hp": 457,
             "atk": 103,
             "def": 29,
-            "attackTicks": 24,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 12,
             "x": 400
@@ -5570,11 +5570,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 158,
-        "heroHp": 3065,
+        "ticks": 152,
+        "heroHp": 3106,
         "enemyHp": 0,
-        "hits": 12,
-        "damage": 580,
+        "hits": 10,
+        "damage": 539,
         "marks": 0
       },
       "outcome": "win"
@@ -5601,7 +5601,7 @@
             "hp": 2043,
             "atk": 126,
             "def": 265,
-            "attackTicks": 19,
+            "spd": 103,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -5611,7 +5611,7 @@
             "hp": 1412,
             "atk": 163,
             "def": 139,
-            "attackTicks": 10,
+            "spd": 128,
             "moveSpeed": 90,
             "range": 12,
             "x": 83
@@ -5621,7 +5621,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -5633,7 +5633,7 @@
             "hp": 285,
             "atk": 80,
             "def": 14,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 55,
             "range": 260,
             "x": 350
@@ -5642,11 +5642,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 49,
-        "heroHp": 4263,
+        "ticks": 27,
+        "heroHp": 4285,
         "enemyHp": 0,
-        "hits": 4,
-        "damage": 307,
+        "hits": 2,
+        "damage": 285,
         "marks": 0
       },
       "outcome": "win"
@@ -5673,7 +5673,7 @@
             "hp": 2043,
             "atk": 126,
             "def": 265,
-            "attackTicks": 19,
+            "spd": 103,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -5683,7 +5683,7 @@
             "hp": 1412,
             "atk": 163,
             "def": 139,
-            "attackTicks": 10,
+            "spd": 128,
             "moveSpeed": 90,
             "range": 12,
             "x": 83
@@ -5693,7 +5693,7 @@
             "hp": 789,
             "atk": 184,
             "def": 40,
-            "attackTicks": 19,
+            "spd": 123,
             "moveSpeed": 80,
             "range": 260,
             "x": 38
@@ -5705,7 +5705,7 @@
             "hp": 285,
             "atk": 80,
             "def": 14,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 55,
             "range": 260,
             "x": 350
@@ -5714,11 +5714,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 49,
-        "heroHp": 4222,
+        "ticks": 19,
+        "heroHp": 4244,
         "enemyHp": 0,
-        "hits": 4,
-        "damage": 307,
+        "hits": 1,
+        "damage": 285,
         "marks": 0
       },
       "outcome": "win"
@@ -5745,7 +5745,7 @@
             "hp": 1333,
             "atk": 79,
             "def": 171,
-            "attackTicks": 19,
+            "spd": 113,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -5755,7 +5755,7 @@
             "hp": 1329,
             "atk": 106,
             "def": 149,
-            "attackTicks": 18,
+            "spd": 115,
             "moveSpeed": 65,
             "range": 12,
             "x": 83
@@ -5765,7 +5765,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -5777,7 +5777,7 @@
             "hp": 285,
             "atk": 80,
             "def": 14,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 55,
             "range": 260,
             "x": 350
@@ -5786,11 +5786,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 89,
-        "heroHp": 3428,
+        "ticks": 90,
+        "heroHp": 3460,
         "enemyHp": 0,
-        "hits": 7,
-        "damage": 349,
+        "hits": 6,
+        "damage": 317,
         "marks": 0
       },
       "outcome": "win"
@@ -5817,7 +5817,7 @@
             "hp": 939,
             "atk": 111,
             "def": 92,
-            "attackTicks": 10,
+            "spd": 123,
             "moveSpeed": 90,
             "range": 12,
             "x": 128
@@ -5827,7 +5827,7 @@
             "hp": 702,
             "atk": 95,
             "def": 52,
-            "attackTicks": 13,
+            "spd": 138,
             "moveSpeed": 80,
             "range": 260,
             "x": 83
@@ -5837,7 +5837,7 @@
             "hp": 623,
             "atk": 142,
             "def": 33,
-            "attackTicks": 19,
+            "spd": 130,
             "moveSpeed": 80,
             "range": 260,
             "x": 38
@@ -5849,7 +5849,7 @@
             "hp": 285,
             "atk": 80,
             "def": 14,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 55,
             "range": 260,
             "x": 350
@@ -5858,10 +5858,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 33,
+        "ticks": 23,
         "heroHp": 2264,
         "enemyHp": 0,
-        "hits": 3,
+        "hits": 2,
         "damage": 285,
         "marks": 0
       },
@@ -5889,7 +5889,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 128
@@ -5899,7 +5899,7 @@
             "hp": 1029,
             "atk": 99,
             "def": 66,
-            "attackTicks": 19,
+            "spd": 145,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -5909,7 +5909,7 @@
             "hp": 830,
             "atk": 87,
             "def": 58,
-            "attackTicks": 19,
+            "spd": 140,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -5921,7 +5921,7 @@
             "hp": 285,
             "atk": 80,
             "def": 14,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 55,
             "range": 260,
             "x": 350
@@ -5930,11 +5930,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 75,
-        "heroHp": 2638,
+        "ticks": 91,
+        "heroHp": 2648,
         "enemyHp": 0,
-        "hits": 7,
-        "damage": 336,
+        "hits": 6,
+        "damage": 326,
         "marks": 0
       },
       "outcome": "win"
@@ -5961,7 +5961,7 @@
             "hp": 1329,
             "atk": 106,
             "def": 149,
-            "attackTicks": 18,
+            "spd": 115,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -5971,7 +5971,7 @@
             "hp": 830,
             "atk": 87,
             "def": 58,
-            "attackTicks": 19,
+            "spd": 140,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -5981,7 +5981,7 @@
             "hp": 1029,
             "atk": 99,
             "def": 66,
-            "attackTicks": 19,
+            "spd": 145,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -5993,7 +5993,7 @@
             "hp": 285,
             "atk": 80,
             "def": 14,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 55,
             "range": 260,
             "x": 350
@@ -6002,11 +6002,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 71,
-        "heroHp": 3156,
+        "ticks": 86,
+        "heroHp": 3162,
         "enemyHp": 0,
-        "hits": 6,
-        "damage": 317,
+        "hits": 5,
+        "damage": 311,
         "marks": 0
       },
       "outcome": "win"
@@ -6033,7 +6033,7 @@
             "hp": 1329,
             "atk": 106,
             "def": 149,
-            "attackTicks": 18,
+            "spd": 115,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -6043,7 +6043,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -6053,7 +6053,7 @@
             "hp": 1029,
             "atk": 99,
             "def": 66,
-            "attackTicks": 19,
+            "spd": 145,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -6065,7 +6065,7 @@
             "hp": 285,
             "atk": 80,
             "def": 14,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 55,
             "range": 260,
             "x": 350
@@ -6074,7 +6074,7 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 71,
+        "ticks": 86,
         "heroHp": 3156,
         "enemyHp": 0,
         "hits": 6,
@@ -6105,7 +6105,7 @@
             "hp": 2043,
             "atk": 126,
             "def": 265,
-            "attackTicks": 19,
+            "spd": 103,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -6115,7 +6115,7 @@
             "hp": 1412,
             "atk": 163,
             "def": 139,
-            "attackTicks": 10,
+            "spd": 128,
             "moveSpeed": 90,
             "range": 12,
             "x": 83
@@ -6125,7 +6125,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -6137,7 +6137,7 @@
             "hp": 514,
             "atk": 257,
             "def": 14,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 50,
             "range": 200,
             "x": 300
@@ -6146,11 +6146,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 122,
-        "heroHp": 4037,
+        "ticks": 97,
+        "heroHp": 4177,
         "enemyHp": 0,
-        "hits": 9,
-        "damage": 762,
+        "hits": 5,
+        "damage": 622,
         "marks": 1
       },
       "outcome": "win"
@@ -6177,7 +6177,7 @@
             "hp": 2043,
             "atk": 126,
             "def": 265,
-            "attackTicks": 19,
+            "spd": 103,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -6187,7 +6187,7 @@
             "hp": 1412,
             "atk": 163,
             "def": 139,
-            "attackTicks": 10,
+            "spd": 128,
             "moveSpeed": 90,
             "range": 12,
             "x": 83
@@ -6197,7 +6197,7 @@
             "hp": 789,
             "atk": 184,
             "def": 40,
-            "attackTicks": 19,
+            "spd": 123,
             "moveSpeed": 80,
             "range": 260,
             "x": 38
@@ -6209,7 +6209,7 @@
             "hp": 514,
             "atk": 257,
             "def": 14,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 50,
             "range": 200,
             "x": 300
@@ -6218,11 +6218,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 110,
-        "heroHp": 3996,
+        "ticks": 87,
+        "heroHp": 4136,
         "enemyHp": 0,
-        "hits": 8,
-        "damage": 762,
+        "hits": 4,
+        "damage": 622,
         "marks": 1
       },
       "outcome": "win"
@@ -6249,7 +6249,7 @@
             "hp": 1333,
             "atk": 79,
             "def": 171,
-            "attackTicks": 19,
+            "spd": 113,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -6259,7 +6259,7 @@
             "hp": 1329,
             "atk": 106,
             "def": 149,
-            "attackTicks": 18,
+            "spd": 115,
             "moveSpeed": 65,
             "range": 12,
             "x": 83
@@ -6269,7 +6269,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -6281,7 +6281,7 @@
             "hp": 514,
             "atk": 257,
             "def": 14,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 50,
             "range": 200,
             "x": 300
@@ -6290,12 +6290,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 204,
-        "heroHp": 3181,
+        "ticks": 176,
+        "heroHp": 3380,
         "enemyHp": 0,
-        "hits": 13,
-        "damage": 1013,
-        "marks": 2
+        "hits": 10,
+        "damage": 720,
+        "marks": 1
       },
       "outcome": "win"
     },
@@ -6321,7 +6321,7 @@
             "hp": 939,
             "atk": 111,
             "def": 92,
-            "attackTicks": 10,
+            "spd": 123,
             "moveSpeed": 90,
             "range": 12,
             "x": 128
@@ -6331,7 +6331,7 @@
             "hp": 702,
             "atk": 95,
             "def": 52,
-            "attackTicks": 13,
+            "spd": 138,
             "moveSpeed": 80,
             "range": 260,
             "x": 83
@@ -6341,7 +6341,7 @@
             "hp": 623,
             "atk": 142,
             "def": 33,
-            "attackTicks": 19,
+            "spd": 130,
             "moveSpeed": 80,
             "range": 260,
             "x": 38
@@ -6353,7 +6353,7 @@
             "hp": 514,
             "atk": 257,
             "def": 14,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 50,
             "range": 200,
             "x": 300
@@ -6362,11 +6362,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 107,
-        "heroHp": 1827,
+        "ticks": 80,
+        "heroHp": 1961,
         "enemyHp": 0,
-        "hits": 9,
-        "damage": 951,
+        "hits": 7,
+        "damage": 817,
         "marks": 1
       },
       "outcome": "win"
@@ -6393,7 +6393,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 128
@@ -6403,7 +6403,7 @@
             "hp": 1029,
             "atk": 99,
             "def": 66,
-            "attackTicks": 19,
+            "spd": 145,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -6413,7 +6413,7 @@
             "hp": 830,
             "atk": 87,
             "def": 58,
-            "attackTicks": 19,
+            "spd": 140,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -6425,7 +6425,7 @@
             "hp": 514,
             "atk": 257,
             "def": 14,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 50,
             "range": 200,
             "x": 300
@@ -6434,11 +6434,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 247,
-        "heroHp": 2226,
+        "ticks": 274,
+        "heroHp": 2296,
         "enemyHp": 0,
         "hits": 15,
-        "damage": 1399,
+        "damage": 1329,
         "marks": 2
       },
       "outcome": "win"
@@ -6465,7 +6465,7 @@
             "hp": 1329,
             "atk": 106,
             "def": 149,
-            "attackTicks": 18,
+            "spd": 115,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -6475,7 +6475,7 @@
             "hp": 830,
             "atk": 87,
             "def": 58,
-            "attackTicks": 19,
+            "spd": 140,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -6485,7 +6485,7 @@
             "hp": 1029,
             "atk": 99,
             "def": 66,
-            "attackTicks": 19,
+            "spd": 145,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -6497,7 +6497,7 @@
             "hp": 514,
             "atk": 257,
             "def": 14,
-            "attackTicks": 30,
+            "spd": 100,
             "moveSpeed": 50,
             "range": 200,
             "x": 300
@@ -6506,10 +6506,82 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 138,
-        "heroHp": 2819,
+        "ticks": 165,
+        "heroHp": 2892,
         "enemyHp": 0,
-        "hits": 11,
+        "hits": 10,
+        "damage": 810,
+        "marks": 1
+      },
+      "outcome": "win"
+    },
+    {
+      "band": "late",
+      "stage": 19,
+      "team": "healingBruiser",
+      "teamIds": [
+        "hk1",
+        "priest",
+        "mk1"
+      ],
+      "enemy": "bomber",
+      "input": {
+        "teamIds": [
+          "hk1",
+          "priest",
+          "mk1"
+        ],
+        "party": [
+          {
+            "id": "hk1",
+            "hp": 1329,
+            "atk": 106,
+            "def": 149,
+            "spd": 115,
+            "moveSpeed": 65,
+            "range": 12,
+            "x": 128
+          },
+          {
+            "id": "priest",
+            "hp": 830,
+            "atk": 78,
+            "def": 58,
+            "spd": 144,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 83
+          },
+          {
+            "id": "mk1",
+            "hp": 1029,
+            "atk": 99,
+            "def": 66,
+            "spd": 145,
+            "moveSpeed": 65,
+            "range": 260,
+            "x": 38
+          }
+        ],
+        "enemy": [
+          {
+            "id": "bomber",
+            "hp": 514,
+            "atk": 257,
+            "def": 14,
+            "spd": 100,
+            "moveSpeed": 50,
+            "range": 200,
+            "x": 300
+          }
+        ],
+        "pressureMultiplier": 2
+      },
+      "result": {
+        "ticks": 179,
+        "heroHp": 3007,
+        "enemyHp": 0,
+        "hits": 10,
         "damage": 883,
         "marks": 1
       },
@@ -6518,78 +6590,6 @@
     {
       "band": "late",
       "stage": 19,
-      "team": "healingBruiser",
-      "teamIds": [
-        "hk1",
-        "priest",
-        "mk1"
-      ],
-      "enemy": "bomber",
-      "input": {
-        "teamIds": [
-          "hk1",
-          "priest",
-          "mk1"
-        ],
-        "party": [
-          {
-            "id": "hk1",
-            "hp": 1329,
-            "atk": 106,
-            "def": 149,
-            "attackTicks": 18,
-            "moveSpeed": 65,
-            "range": 12,
-            "x": 128
-          },
-          {
-            "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
-            "attackTicks": 24,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 83
-          },
-          {
-            "id": "mk1",
-            "hp": 1029,
-            "atk": 99,
-            "def": 66,
-            "attackTicks": 19,
-            "moveSpeed": 65,
-            "range": 260,
-            "x": 38
-          }
-        ],
-        "enemy": [
-          {
-            "id": "bomber",
-            "hp": 514,
-            "atk": 257,
-            "def": 14,
-            "attackTicks": 30,
-            "moveSpeed": 50,
-            "range": 200,
-            "x": 300
-          }
-        ],
-        "pressureMultiplier": 2
-      },
-      "result": {
-        "ticks": 230,
-        "heroHp": 2732,
-        "enemyHp": 0,
-        "hits": 14,
-        "damage": 1252,
-        "marks": 2
-      },
-      "outcome": "win"
-    },
-    {
-      "band": "late",
-      "stage": 19,
       "team": "balanced",
       "teamIds": [
         "mk2",
@@ -6609,7 +6609,7 @@
             "hp": 2043,
             "atk": 126,
             "def": 265,
-            "attackTicks": 19,
+            "spd": 103,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -6619,7 +6619,7 @@
             "hp": 1412,
             "atk": 163,
             "def": 139,
-            "attackTicks": 10,
+            "spd": 128,
             "moveSpeed": 90,
             "range": 12,
             "x": 83
@@ -6629,7 +6629,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -6641,7 +6641,7 @@
             "hp": 371,
             "atk": 343,
             "def": 14,
-            "attackTicks": 24,
+            "spd": 110,
             "moveSpeed": 110,
             "range": 12,
             "x": 400
@@ -6650,12 +6650,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 137,
-        "heroHp": 3912,
+        "ticks": 75,
+        "heroHp": 4068,
         "enemyHp": 0,
-        "hits": 7,
-        "damage": 838,
-        "marks": 2
+        "hits": 4,
+        "damage": 588,
+        "marks": 1
       },
       "outcome": "win"
     },
@@ -6681,7 +6681,7 @@
             "hp": 2043,
             "atk": 126,
             "def": 265,
-            "attackTicks": 19,
+            "spd": 103,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -6691,7 +6691,7 @@
             "hp": 1412,
             "atk": 163,
             "def": 139,
-            "attackTicks": 10,
+            "spd": 128,
             "moveSpeed": 90,
             "range": 12,
             "x": 83
@@ -6701,7 +6701,7 @@
             "hp": 789,
             "atk": 184,
             "def": 40,
-            "attackTicks": 19,
+            "spd": 123,
             "moveSpeed": 80,
             "range": 260,
             "x": 38
@@ -6713,7 +6713,7 @@
             "hp": 371,
             "atk": 343,
             "def": 14,
-            "attackTicks": 24,
+            "spd": 110,
             "moveSpeed": 110,
             "range": 12,
             "x": 400
@@ -6722,12 +6722,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 73,
-        "heroHp": 3967,
+        "ticks": 31,
+        "heroHp": 4244,
         "enemyHp": 0,
-        "hits": 5,
-        "damage": 648,
-        "marks": 1
+        "hits": 2,
+        "damage": 371,
+        "marks": 0
       },
       "outcome": "win"
     },
@@ -6753,7 +6753,7 @@
             "hp": 1333,
             "atk": 79,
             "def": 171,
-            "attackTicks": 19,
+            "spd": 113,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -6763,7 +6763,7 @@
             "hp": 1329,
             "atk": 106,
             "def": 149,
-            "attackTicks": 18,
+            "spd": 115,
             "moveSpeed": 65,
             "range": 12,
             "x": 83
@@ -6773,7 +6773,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -6785,7 +6785,7 @@
             "hp": 371,
             "atk": 343,
             "def": 14,
-            "attackTicks": 24,
+            "spd": 110,
             "moveSpeed": 110,
             "range": 12,
             "x": 400
@@ -6794,12 +6794,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 150,
-        "heroHp": 3119,
+        "ticks": 120,
+        "heroHp": 3382,
         "enemyHp": 0,
-        "hits": 8,
-        "damage": 838,
-        "marks": 2
+        "hits": 7,
+        "damage": 621,
+        "marks": 1
       },
       "outcome": "win"
     },
@@ -6825,7 +6825,7 @@
             "hp": 939,
             "atk": 111,
             "def": 92,
-            "attackTicks": 10,
+            "spd": 123,
             "moveSpeed": 90,
             "range": 12,
             "x": 128
@@ -6835,7 +6835,7 @@
             "hp": 702,
             "atk": 95,
             "def": 52,
-            "attackTicks": 13,
+            "spd": 138,
             "moveSpeed": 80,
             "range": 260,
             "x": 83
@@ -6845,7 +6845,7 @@
             "hp": 623,
             "atk": 142,
             "def": 33,
-            "attackTicks": 19,
+            "spd": 130,
             "moveSpeed": 80,
             "range": 260,
             "x": 38
@@ -6857,7 +6857,7 @@
             "hp": 371,
             "atk": 343,
             "def": 14,
-            "attackTicks": 24,
+            "spd": 110,
             "moveSpeed": 110,
             "range": 12,
             "x": 400
@@ -6866,12 +6866,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 118,
-        "heroHp": 1723,
+        "ticks": 32,
+        "heroHp": 2264,
         "enemyHp": 0,
-        "hits": 7,
-        "damage": 912,
-        "marks": 2
+        "hits": 3,
+        "damage": 371,
+        "marks": 0
       },
       "outcome": "win"
     },
@@ -6897,7 +6897,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 128
@@ -6907,7 +6907,7 @@
             "hp": 1029,
             "atk": 99,
             "def": 66,
-            "attackTicks": 19,
+            "spd": 145,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -6917,7 +6917,7 @@
             "hp": 830,
             "atk": 87,
             "def": 58,
-            "attackTicks": 19,
+            "spd": 140,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -6929,7 +6929,7 @@
             "hp": 371,
             "atk": 343,
             "def": 14,
-            "attackTicks": 24,
+            "spd": 110,
             "moveSpeed": 110,
             "range": 12,
             "x": 400
@@ -6938,12 +6938,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 168,
-        "heroHp": 2344,
+        "ticks": 251,
+        "heroHp": 2353,
         "enemyHp": 0,
         "hits": 11,
-        "damage": 904,
-        "marks": 2
+        "damage": 1035,
+        "marks": 3
       },
       "outcome": "win"
     },
@@ -6969,7 +6969,7 @@
             "hp": 1329,
             "atk": 106,
             "def": 149,
-            "attackTicks": 18,
+            "spd": 115,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -6979,7 +6979,7 @@
             "hp": 830,
             "atk": 87,
             "def": 58,
-            "attackTicks": 19,
+            "spd": 140,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -6989,7 +6989,7 @@
             "hp": 1029,
             "atk": 99,
             "def": 66,
-            "attackTicks": 19,
+            "spd": 145,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -7001,7 +7001,7 @@
             "hp": 371,
             "atk": 343,
             "def": 14,
-            "attackTicks": 24,
+            "spd": 110,
             "moveSpeed": 110,
             "range": 12,
             "x": 400
@@ -7010,12 +7010,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 143,
-        "heroHp": 2733,
+        "ticks": 122,
+        "heroHp": 2941,
         "enemyHp": 0,
-        "hits": 9,
-        "damage": 826,
-        "marks": 2
+        "hits": 8,
+        "damage": 618,
+        "marks": 1
       },
       "outcome": "win"
     },
@@ -7041,7 +7041,7 @@
             "hp": 1329,
             "atk": 106,
             "def": 149,
-            "attackTicks": 18,
+            "spd": 115,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -7051,7 +7051,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -7061,7 +7061,7 @@
             "hp": 1029,
             "atk": 99,
             "def": 66,
-            "attackTicks": 19,
+            "spd": 145,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -7073,7 +7073,7 @@
             "hp": 371,
             "atk": 343,
             "def": 14,
-            "attackTicks": 24,
+            "spd": 110,
             "moveSpeed": 110,
             "range": 12,
             "x": 400
@@ -7082,12 +7082,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 168,
-        "heroHp": 2839,
+        "ticks": 122,
+        "heroHp": 3080,
         "enemyHp": 0,
-        "hits": 10,
-        "damage": 908,
-        "marks": 2
+        "hits": 7,
+        "damage": 619,
+        "marks": 1
       },
       "outcome": "win"
     },
@@ -7113,7 +7113,7 @@
             "hp": 2043,
             "atk": 126,
             "def": 265,
-            "attackTicks": 19,
+            "spd": 103,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -7123,7 +7123,7 @@
             "hp": 1412,
             "atk": 163,
             "def": 139,
-            "attackTicks": 10,
+            "spd": 128,
             "moveSpeed": 90,
             "range": 12,
             "x": 83
@@ -7133,7 +7133,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -7145,7 +7145,7 @@
             "hp": 1713,
             "atk": 148,
             "def": 34,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -7154,12 +7154,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 389,
-        "heroHp": 3934,
+        "ticks": 342,
+        "heroHp": 4027,
         "enemyHp": 0,
-        "hits": 26,
-        "damage": 2252,
-        "marks": 2
+        "hits": 22,
+        "damage": 2065,
+        "marks": 1
       },
       "outcome": "win"
     },
@@ -7185,7 +7185,7 @@
             "hp": 2043,
             "atk": 126,
             "def": 265,
-            "attackTicks": 19,
+            "spd": 103,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -7195,7 +7195,7 @@
             "hp": 1412,
             "atk": 163,
             "def": 139,
-            "attackTicks": 10,
+            "spd": 128,
             "moveSpeed": 90,
             "range": 12,
             "x": 83
@@ -7205,7 +7205,7 @@
             "hp": 789,
             "atk": 184,
             "def": 40,
-            "attackTicks": 19,
+            "spd": 123,
             "moveSpeed": 80,
             "range": 260,
             "x": 38
@@ -7217,7 +7217,7 @@
             "hp": 1713,
             "atk": 148,
             "def": 34,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -7226,11 +7226,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 286,
-        "heroHp": 3855,
+        "ticks": 249,
+        "heroHp": 3989,
         "enemyHp": 0,
-        "hits": 20,
-        "damage": 2102,
+        "hits": 16,
+        "damage": 1968,
         "marks": 1
       },
       "outcome": "win"
@@ -7257,7 +7257,7 @@
             "hp": 1333,
             "atk": 79,
             "def": 171,
-            "attackTicks": 19,
+            "spd": 113,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -7267,7 +7267,7 @@
             "hp": 1329,
             "atk": 106,
             "def": 149,
-            "attackTicks": 18,
+            "spd": 115,
             "moveSpeed": 65,
             "range": 12,
             "x": 83
@@ -7277,7 +7277,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -7289,7 +7289,7 @@
             "hp": 1713,
             "atk": 148,
             "def": 34,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -7298,12 +7298,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 674,
-        "heroHp": 3110,
+        "ticks": 639,
+        "heroHp": 3157,
         "enemyHp": 0,
-        "hits": 42,
-        "damage": 2847,
-        "marks": 3
+        "hits": 40,
+        "damage": 2612,
+        "marks": 2
       },
       "outcome": "win"
     },
@@ -7329,7 +7329,7 @@
             "hp": 939,
             "atk": 111,
             "def": 92,
-            "attackTicks": 10,
+            "spd": 123,
             "moveSpeed": 90,
             "range": 12,
             "x": 128
@@ -7339,7 +7339,7 @@
             "hp": 702,
             "atk": 95,
             "def": 52,
-            "attackTicks": 13,
+            "spd": 138,
             "moveSpeed": 80,
             "range": 260,
             "x": 83
@@ -7349,7 +7349,7 @@
             "hp": 623,
             "atk": 142,
             "def": 33,
-            "attackTicks": 19,
+            "spd": 130,
             "moveSpeed": 80,
             "range": 260,
             "x": 38
@@ -7361,7 +7361,7 @@
             "hp": 1713,
             "atk": 148,
             "def": 34,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -7370,12 +7370,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 266,
-        "heroHp": 1669,
+        "ticks": 210,
+        "heroHp": 2110,
         "enemyHp": 0,
-        "hits": 25,
-        "damage": 2308,
-        "marks": 1
+        "hits": 20,
+        "damage": 1867,
+        "marks": 0
       },
       "outcome": "win"
     },
@@ -7401,7 +7401,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 128
@@ -7411,7 +7411,7 @@
             "hp": 1029,
             "atk": 99,
             "def": 66,
-            "attackTicks": 19,
+            "spd": 145,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -7421,7 +7421,7 @@
             "hp": 830,
             "atk": 87,
             "def": 58,
-            "attackTicks": 19,
+            "spd": 140,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -7433,7 +7433,7 @@
             "hp": 1713,
             "atk": 148,
             "def": 34,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -7442,11 +7442,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 874,
-        "heroHp": 2388,
+        "ticks": 849,
+        "heroHp": 2345,
         "enemyHp": 0,
-        "hits": 52,
-        "damage": 3643,
+        "hits": 49,
+        "damage": 3180,
         "marks": 3
       },
       "outcome": "win"
@@ -7473,7 +7473,7 @@
             "hp": 1329,
             "atk": 106,
             "def": 149,
-            "attackTicks": 18,
+            "spd": 115,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -7483,7 +7483,7 @@
             "hp": 830,
             "atk": 87,
             "def": 58,
-            "attackTicks": 19,
+            "spd": 140,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -7493,7 +7493,7 @@
             "hp": 1029,
             "atk": 99,
             "def": 66,
-            "attackTicks": 19,
+            "spd": 145,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -7505,7 +7505,7 @@
             "hp": 1713,
             "atk": 148,
             "def": 34,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -7514,11 +7514,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 581,
-        "heroHp": 2533,
+        "ticks": 564,
+        "heroHp": 2394,
         "enemyHp": 0,
-        "hits": 40,
-        "damage": 2699,
+        "hits": 37,
+        "damage": 2507,
         "marks": 2
       },
       "outcome": "win"
@@ -7545,7 +7545,7 @@
             "hp": 1329,
             "atk": 106,
             "def": 149,
-            "attackTicks": 18,
+            "spd": 115,
             "moveSpeed": 65,
             "range": 12,
             "x": 128
@@ -7555,7 +7555,7 @@
             "hp": 830,
             "atk": 78,
             "def": 58,
-            "attackTicks": 24,
+            "spd": 144,
             "moveSpeed": 65,
             "range": 260,
             "x": 83
@@ -7565,7 +7565,7 @@
             "hp": 1029,
             "atk": 99,
             "def": 66,
-            "attackTicks": 19,
+            "spd": 145,
             "moveSpeed": 65,
             "range": 260,
             "x": 38
@@ -7577,7 +7577,7 @@
             "hp": 1713,
             "atk": 148,
             "def": 34,
-            "attackTicks": 28,
+            "spd": 95,
             "moveSpeed": 70,
             "range": 40,
             "x": 400
@@ -7586,12 +7586,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 670,
-        "heroHp": 2819,
+        "ticks": 631,
+        "heroHp": 2888,
         "enemyHp": 0,
-        "hits": 42,
-        "damage": 2974,
-        "marks": 3
+        "hits": 39,
+        "damage": 2671,
+        "marks": 2
       },
       "outcome": "win"
     }
@@ -7605,11 +7605,11 @@
     "inputLimitTicks": 2400,
     "result": {
       "ticks": 2400,
-      "heroHp": 3313,
-      "enemyHp": 10914,
-      "hits": 142,
-      "damage": 9215,
-      "marks": 8
+      "heroHp": 3342,
+      "enemyHp": 10363,
+      "hits": 143,
+      "damage": 9173,
+      "marks": 6
     },
     "interpretation": "A helper-capped stress run only; not an engine timeout."
   },
@@ -7628,7 +7628,7 @@
       "survivingHeroes": [
         {
           "id": "priest",
-          "hp": 180,
+          "hp": 183,
           "maxHp": 193
         },
         {
@@ -7642,7 +7642,7 @@
           "maxHp": 193
         }
       ],
-      "enemyHp": 999999891
+      "enemyHp": 999999904
     },
     {
       "team": "defensive",
@@ -7658,12 +7658,12 @@
       "survivingHeroes": [
         {
           "id": "mw2",
-          "hp": 316,
+          "hp": 319,
           "maxHp": 320
         },
         {
           "id": "hk1",
-          "hp": 307,
+          "hp": 290,
           "maxHp": 319
         },
         {
@@ -7672,7 +7672,7 @@
           "maxHp": 193
         }
       ],
-      "enemyHp": 999999899
+      "enemyHp": 999999908
     }
   ],
   "clusteredFrontlineComparison": [
@@ -7708,11 +7708,11 @@
       ],
       "startHp": 480,
       "result": {
-        "ticks": 666,
-        "heroHp": 827,
+        "ticks": 613,
+        "heroHp": 881,
         "enemyHp": 0,
-        "hits": 37,
-        "damage": 808,
+        "hits": 36,
+        "damage": 663,
         "marks": 0
       },
       "outcome": "win"
@@ -7749,11 +7749,11 @@
       ],
       "startHp": 480,
       "result": {
-        "ticks": 398,
-        "heroHp": 682,
+        "ticks": 316,
+        "heroHp": 814,
         "enemyHp": 0,
-        "hits": 30,
-        "damage": 700,
+        "hits": 23,
+        "damage": 568,
         "marks": 0
       },
       "outcome": "win"
@@ -7771,21 +7771,21 @@
         "hp": 1000000,
         "atk": 1,
         "def": 250,
-        "attackTicks": 28,
+        "spd": 95,
         "moveSpeed": 70,
         "x": 400
       },
       "result": {
         "ticks": 1200,
-        "heroHp": 1662,
-        "enemyHp": 999219,
-        "hits": 82,
-        "damage": 806,
-        "marks": 4
+        "heroHp": 1667,
+        "enemyHp": 999197,
+        "hits": 74,
+        "damage": 823,
+        "marks": 3
       },
-      "hpDamage": 781,
-      "bossHits": 57,
-      "damagePerBossHit": 13.701754385964913
+      "hpDamage": 803,
+      "bossHits": 54,
+      "damagePerBossHit": 14.87037037037037
     },
     {
       "team": "healingBruiser",
@@ -7798,21 +7798,21 @@
         "hp": 1000000,
         "atk": 1,
         "def": 250,
-        "attackTicks": 28,
+        "spd": 95,
         "moveSpeed": 70,
         "x": 400
       },
       "result": {
         "ticks": 1200,
-        "heroHp": 1662,
-        "enemyHp": 999279,
-        "hits": 88,
-        "damage": 746,
-        "marks": 4
+        "heroHp": 1667,
+        "enemyHp": 999262,
+        "hits": 82,
+        "damage": 758,
+        "marks": 3
       },
-      "hpDamage": 721,
-      "bossHits": 63,
-      "damagePerBossHit": 11.444444444444445
+      "hpDamage": 738,
+      "bossHits": 62,
+      "damagePerBossHit": 11.903225806451612
     }
   ]
 }

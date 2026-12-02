@@ -10,6 +10,8 @@ import { BODY, HEADING, LINE_BOX, fitSize, CSS_FONT_STACK, loadFonts, slotOffset
 import type { AtlasLibrary } from './atlas';
 import type { Action, GameState, ItemId } from './core/model';
 import { compactLaneLayout } from './compact-lane-layout';
+import { previewTurnOrder } from './core/party-combat';
+import { getPartyEnemyDefinition } from './core/party-enemies';
 import { stageCue } from './core/selectors';
 import { getPartyHeroDefinition } from './core/party-definitions';
 import { welcomeLayout } from './welcome-layout';
@@ -42,6 +44,7 @@ const portraitFocus: Readonly<Record<string, readonly [number, number]>> = {
   'medieval-king-pack': [15, 9], 'medieval-king-pack-2': [22, 10],
   'medieval-warrior-pack': [12, 9], 'medieval-warrior-pack-2': [22, 9], 'medieval-warrior-pack-3': [25, 9],
   'fantasy-warrior': [18, 9], 'martial-hero': [25, 24], 'martial-hero-2': [21, 10], 'martial-hero-3': [22, 13],
+  mushroom: [17, 18],
   huntress: [18, 11], 'huntress-2': [29, 11], 'wizard-pack': [17, 12], priest: [17, 12],
   'evil-wizard': [17, 17], 'evil-wizard-2': [16, 55], 'evil-wizard-3': [10, 10],
 };
@@ -220,11 +223,23 @@ export class PixelUI {
     const railEnd = width - this.compactControlInset - 5;
     const slot = railEnd < 240 ? 18 : 26;
     this.frame(ctx, { x: 0, y, width, height: 32 });
-    state.party.forEach((unit, i) => {
+    const battling = state.phase.kind === 'battle';
+    const currentActor = battling && [...state.party, ...state.enemies].find(unit =>
+      unit.hp > 0 && (unit.specialAction || (unit.action && unit.action.state !== 'idle')));
+    const count = Math.min(6, Math.max(1, Math.floor((railEnd - 126) / (slot + 2))));
+    const order = battling ? previewTurnOrder(state, count - (currentActor ? 1 : 0)) : state.party;
+    if (currentActor) order.unshift(currentActor);
+    order.forEach((unit, i) => {
       const x = 5 + i * (slot + 2);
-      ctx.fillStyle = '#666370'; ctx.fillRect(x, y + 3, slot, 26);
+      if (i === 0 && currentActor) {
+        ctx.fillStyle = '#ffca64';
+        ctx.fillRect(x - 2, y + 1, slot + 4, 30);
+      }
+      ctx.fillStyle = unit.side === 'hero' ? '#6bbfc9' : '#da8579';
+      ctx.fillRect(x, y + 3, slot, 26);
       ctx.fillStyle = '#151b27'; ctx.fillRect(x + 1, y + 4, slot - 2, 24);
-      const key = CONFIG.view.heroAssets[unit.sourceId as keyof typeof CONFIG.view.heroAssets];
+      const enemy = unit.side === 'enemy' ? getPartyEnemyDefinition(unit.sourceId) : undefined;
+      const key = enemy ? enemy.heroSprite ?? CONFIG.view.enemyAssets[enemy.visualKind] : CONFIG.view.heroAssets[unit.sourceId as keyof typeof CONFIG.view.heroAssets];
       const portrait = key && this.atlas.portrait(key);
       if (portrait) {
         const w = Math.min(slot - 2, portrait.width), h = Math.min(19, portrait.height);
@@ -233,12 +248,20 @@ export class PixelUI {
         const top = Math.max(0, Math.min(portrait.height - h, faceY - Math.floor(h / 2)));
         ctx.drawImage(portrait, left, top, w, h, x + Math.floor((slot - w) / 2), y + 5, w, h);
       }
-      ctx.fillStyle = palette.green; ctx.fillRect(x + 2, y + 25, Math.round((slot - 4) * unit.hp / unit.maxHp), 2);
+      if (unit.side === 'hero' && battling) {
+        const cooldown = unit.cooldowns?.[getPartyHeroDefinition(unit.sourceId).active.id] ?? 0;
+        if (cooldown) {
+          ctx.fillStyle = '#121824'; ctx.fillRect(x + slot - 11, y + 14, 10, 14);
+          this.text(ctx, String(cooldown), x + slot - 10, y + 13, '#bdecff', BODY);
+        } else {
+          ctx.fillStyle = '#91ebce'; ctx.fillRect(x + slot - 6, y + 23, 3, 3);
+        }
+      }
     });
     const gold = counter.format(state.gold), tickets = counter.format(state.tickets);
     const goldWidth = 18 + Math.ceil(this.measureText(gold));
     const ticketWidth = 18 + Math.ceil(this.measureText(tickets));
-    const start = 7 + 3 * (slot + 2);
+    const start = 9 + order.length * (slot + 2);
     const stackedWallet = railEnd - start - goldWidth - ticketWidth < 166;
     const walletX = railEnd - (stackedWallet ? Math.max(goldWidth, ticketWidth) : goldWidth + 8 + ticketWidth);
     const ticketX = stackedWallet ? walletX : railEnd - ticketWidth;

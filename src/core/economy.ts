@@ -6,7 +6,7 @@ import { compareItemIds, gearTemplateId, itemId } from './model';
 import type { GameState, Gear, ItemId, LevelChange, OwnedHero, TicketType } from './model';
 import { random } from './rng';
 import type { RandomState } from './rng';
-import { getPartyHeroDefinition, partyBasicDamageCoefficient } from './party-definitions';
+import { baseHeroSpd, getPartyHeroDefinition, partyBasicDamageCoefficient } from './party-definitions';
 
 export function getOwned(state: GameState, id: string): OwnedHero {
   const hero = state.roster.find(hero => hero.id === id);
@@ -32,24 +32,24 @@ export function heroStats(state: Pick<GameState, 'inventory'>, hero: OwnedHero) 
     critChanceBonus += (gear.stats.critChance ?? 0) * mult;
     critDamageBonus += (gear.stats.critDamage ?? 0) * mult;
   }
-  const baseAttackTicks = profile.attackTicks + (definition.mod.attackIntervalTicks ?? 0);
   const critConfig = CONFIG.combat.crit;
   const baseCritChance = critConfig.baseChance + (critConfig.roleChance[definition.role] ?? 0);
   const critChance = Math.min(critConfig.chanceCap, Math.round((baseCritChance + critChanceBonus) * CONFIG.runtime.percentPrecision) / CONFIG.runtime.percentPrecision);
   const critDamage = Math.min(critConfig.damageCap, Math.round((critConfig.baseDamage + critDamageBonus) * CONFIG.runtime.percentPrecision) / CONFIG.runtime.percentPrecision);
   return { maxHp: Math.round(hp * (1 + hpPct)), atk: Math.round(atk * (1 + atkPct)), def: Math.round(def),
-    attackTicks: Math.max(CONFIG.runtime.minAttackIntervalTicks, Math.round(baseAttackTicks / (1 + speedPct))), range: partyDefinition.basic.range,
+    spd: Math.round(baseHeroSpd(hero.id) * (1 + speedPct)), range: partyDefinition.basic.range,
     critChance, critDamage };
 }
-export function realizedBasicCycleTicks(stats: Pick<ReturnType<typeof heroStats>, 'attackTicks'>): number {
-  return Math.max(stats.attackTicks, 4 + 2);
+export function basicFillSteps(stats: Pick<ReturnType<typeof heroStats>, 'spd'>): number {
+  const { threshold, fillPerSpd } = CONFIG.combat.turns;
+  return Math.ceil(threshold / Math.round(stats.spd * fillPerSpd));
 }
 export function partyBasicDps(state: GameState, hero: OwnedHero): number {
   return partyBasicDpsForStats(hero.id, heroStats(state, hero));
 }
-export function partyBasicDpsForStats(heroId: string, stats: Pick<ReturnType<typeof heroStats>, 'atk' | 'attackTicks'> & Partial<Pick<ReturnType<typeof heroStats>, 'critChance' | 'critDamage'>>): number {
+export function partyBasicDpsForStats(heroId: string, stats: Pick<ReturnType<typeof heroStats>, 'atk' | 'spd'> & Partial<Pick<ReturnType<typeof heroStats>, 'critChance' | 'critDamage'>>): number {
   const critMult = 1 + (stats.critChance ?? 0) * ((stats.critDamage ?? 1) - 1);
-  return stats.atk * critMult * partyBasicDamageCoefficient(getPartyHeroDefinition(heroId)) * CONFIG.sim.ticksPerSecond / realizedBasicCycleTicks(stats);
+  return stats.atk * critMult * partyBasicDamageCoefficient(getPartyHeroDefinition(heroId)) * CONFIG.sim.ticksPerSecond / basicFillSteps(stats);
 }
 export function heroPower(state: GameState, hero: OwnedHero): number {
   const stats = heroStats(state, hero);
@@ -349,7 +349,7 @@ function autoPartyV2(state: GameState, preset: 'balanced' | 'fastFarm' | 'bossSu
   const def = (hero: OwnedHero) => getPartyHeroDefinition(hero.id);
   const stats = (hero: OwnedHero) => heroStats(state, hero);
   const ehp = (hero: OwnedHero) => { const value = stats(hero); return value.maxHp * (1 + value.def / 100); };
-  const cycle = (hero: OwnedHero) => realizedBasicCycleTicks(stats(hero));
+  const cycle = (hero: OwnedHero) => basicFillSteps(stats(hero));
   const dps = (hero: OwnedHero) => {
     const s = stats(hero);
     return s.atk * (1 + s.critChance * (s.critDamage - 1)) * partyBasicDamageCoefficient(def(hero)) / cycle(hero);
@@ -396,14 +396,14 @@ function placement(hero: OwnedHero): number {
   if (definition.tags.includes('aoe')) return 3;
   return 2;
 }
-/** Support output per tick = heal ATK output + effect uptime×ATK + shield maxHP output + intercept range×maxHP/cooldown. */
+/** Estimate healing and shields per AP fill step, plus the ATK value of buff/debuff uptime. */
 function supportOutput(definition: ReturnType<typeof getPartyHeroDefinition>, stats: ReturnType<typeof heroStats>): number {
   const active = definition.active;
-  const uptime = active.cooldownTicks > 0 ? Math.max(active.durationTicks ?? 0, 1) / active.cooldownTicks : 0;
-  const heal = ((active.healCoefficient ?? 0) / Math.max(active.cooldownTicks, 1) + (definition.basic.style === 'heal' ? definition.basic.coefficient / Math.max(stats.attackTicks, 6) : 0)) * stats.atk;
+  const uptime = active.cooldownTurns > 0 ? Math.max(active.durationTurns ?? 0, 1) / active.cooldownTurns : 0;
+  const heal = ((active.healCoefficient ?? 0) / Math.max(active.cooldownTurns, 1) + (definition.basic.style === 'heal' ? definition.basic.coefficient : 0)) * stats.atk;
   const effect = ((active.atkBonus ?? 0) + (active.atkReduction ?? 0) + (active.defReduction ?? 0)) * uptime * stats.atk;
-  const shields = (active.shieldFraction ?? 0) / Math.max(active.cooldownTicks, 1) * stats.maxHp;
-  return heal + effect + shields;
+  const shields = (active.shieldFraction ?? 0) / Math.max(active.cooldownTurns, 1) * stats.maxHp;
+  return (heal + shields) / basicFillSteps(stats) + effect;
 }
 export function togglePartyLock(state: GameState, heroId: string, locked: boolean): void {
   const hero = state.roster.find(value => value.id === heroId); if (!hero || hero.partyLocked === locked) return;
@@ -425,8 +425,8 @@ function gearUtility(state: GameState): number {
     if (!hero || !baselineHero) continue;
     const definition = getPartyHeroDefinition(id), current = heroStats(state, hero), base = heroStats(baselineState, baselineHero);
     const coefficient = partyBasicDamageCoefficient(definition);
-    const throughput = current.atk * (1 + current.critChance * (current.critDamage - 1)) * coefficient / realizedBasicCycleTicks(current),
-      baseThroughput = base.atk * (1 + base.critChance * (base.critDamage - 1)) * coefficient / realizedBasicCycleTicks(base);
+    const throughput = current.atk * (1 + current.critChance * (current.critDamage - 1)) * coefficient / basicFillSteps(current),
+      baseThroughput = base.atk * (1 + base.critChance * (base.critDamage - 1)) * coefficient / basicFillSteps(base);
     const ehp = current.maxHp * (1 + current.def / 100), baseEhp = base.maxHp * (1 + base.def / 100);
     const supportValue = supportOutput(definition, current), baseSupport = supportOutput(definition, base);
     const supportRatio = baseSupport > 0 ? supportValue / baseSupport : 1;
