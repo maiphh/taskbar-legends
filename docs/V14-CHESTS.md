@@ -25,10 +25,10 @@ future id or another seed's namespace, or a dry counter at or past the guarantee
 
 ## UI (minimal, inside the existing layout)
 - Strip progress island: while a choice waits, the heading reads `Chest: pick 1 of 2` (§16 fallback `Pick 1/2`) with a
-  chest icon; the heading is a hotspot that opens the Gear tab. A running boss countdown keeps the heading. BOSS_READY
+  chest icon; the heading is a hotspot that opens Heroes → Items. A running boss countdown keeps the heading. BOSS_READY
   keeps its Fight/Retry button in row 2.
-- Gear tab pip lights while a choice waits.
-- Gear panel: the oldest choice replaces the inventory grid with two cards (rarity/slot, stats, score, delta vs the
+- Heroes tab pip lights while a choice waits.
+- Heroes → Bag: the oldest choice appears above the inventory grid with two cards (rarity/slot, stats, score, delta vs the
   selected party slot, drop stage, salvage value of the other) and a Keep button each; `{n} WAITING` when more queue.
 - All of it sits inside the existing `progress` and `management` hit regions (checked in `shots/v14-chest-choice-checks.json`).
 
