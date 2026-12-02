@@ -7,28 +7,29 @@ import { beginEncounter, combatTick, spawnWave } from './combat';
 import { cancelPartyEncounterEffects, expireFriendlyDeadTargetProjectiles, hasPendingActionPresentation, hasPendingHostileImpact } from './party-combat';
 import { autoEnhance, autoEquip, autoParty, blankEquipment, chest, chooseChest, enhance, equip, farmChestRoll, grantXp, partyPower, pull, quickEquip, setLocked, setParty, togglePartyLock, unequipAll, ENHANCE_SEED_XOR } from './economy';
 import { emit, goldChange } from './events';
-import { cloneState, emptyMaterials, gearTemplateId, itemId, parseState } from './model';
+import { cloneState, emptyMaterials, emptyRunes, gearTemplateId, itemId, parseState } from './model';
 import type { Action, GameState, HallId } from './model';
 import { activeHall, defaultHall, hallLabel, hallStage, rollHallLoot, unlockedFloors } from './halls';
 import { normalizeSeed, random } from './rng';
 import { stageClearReward } from './rewards';
 import { recordSettledFarmClear } from './farm-proof';
+import { RUNE_DROP_XOR, RUNE_ENHANCE_XOR, autoEnhanceRune, clearRuneDrop, enhanceRune, equipRune, salvageRune, setRuneLocked, unequipAllRunes, unequipRune, useBestRunes } from './runes';
 
 export function stageName(stage: number): string { return stageConfig(stage).id; }
 export function isBoss(stage: number): boolean { return stageConfig(stage).isBoss; }
 export function createState(seed = 1, options: { starterGear?: boolean } = {}): GameState {
   const normalized = normalizeSeed(seed);
   const starters = CONFIG.heroes.filter(hero => hero.starter);
-  const roster = starters.map(hero => ({ id: hero.id, level: 1, xp: 0, stars: 1, equipment: blankEquipment() }));
-  for (const id of ['mw1', 'priest']) if (!roster.some(hero => hero.id === id)) roster.push({ id, level: 1, xp: 0, stars: 1, equipment: blankEquipment() });
+  const roster = starters.map(hero => ({ id: hero.id, level: 1, xp: 0, stars: 1, equipment: blankEquipment(), runes: emptyRunes() }));
+  for (const id of ['mw1', 'priest']) if (!roster.some(hero => hero.id === id)) roster.push({ id, level: 1, xp: 0, stars: 1, equipment: blankEquipment(), runes: emptyRunes() });
   const state: GameState = {
-    version: 2, balance: CONFIG.version, tick: 0, rng: normalized, seed: normalized, enhanceRng: (normalized ^ ENHANCE_SEED_XOR) >>> 0, shards: 0, gold: 0,
+    version: 3, balance: CONFIG.version, tick: 0, rng: normalized, seed: normalized, enhanceRng: (normalized ^ ENHANCE_SEED_XOR) >>> 0, runeRng: (normalized ^ RUNE_DROP_XOR) >>> 0, runeEnhanceRng: (normalized ^ RUNE_ENHANCE_XOR) >>> 0, shards: 0, gold: 0,
     quests: newQuestState(), eliteTickets: 0, elite: { pulls: 0, foundLegendary: false, pity: 0, newHero: 0 },
     tickets: CONFIG.rewards.startingTickets, pity: 0, highestCleared: 0, progress: { kind: 'PUSHING', stage: 1 },
     phase: { kind: 'battle' }, wave: 1, encounter: 0, stageStartedTick: 0, attemptPower: 0,
     combatRules: 'party-v2', partyPreset: 'balanced', roster, partyIds: ['mw2', 'mw1', 'priest'],
     halls: { best: { embers: [], hexes: [] } }, materials: emptyMaterials(),
-    inventory: [], nextGearId: 1, party: [], enemies: [], retryFailures: 0, economyRevision: 0,
+    inventory: [], nextGearId: 1, runes: [], nextRuneId: 1, party: [], enemies: [], retryFailures: 0, economyRevision: 0,
     stats: { clears: 0, losses: 0, retries: 0, bossFailures: 0, goldEarned: 0, pulls: 0, chests: 0, offlineClears: 0, offlineSeconds: 0 },
     metrics: { firstAttemptTicks: {}, firstClearTicks: {}, fullRosterTick: null, farmClearSeconds: [], farmMinSeconds: null,
       farmMaxSeconds: null, farmSamples: 0, maxNonBossStallSeconds: 0 }, eventSeq: 0, eventCounts: {}, events: [],
@@ -137,6 +138,8 @@ function awardClear(state: GameState, duration: number, nativeDuration = duratio
   dailyProgress(state, 'clears');
   state.stats.clears += 1;
   emit(state, { type: 'clear', stage: stage.index, first, durationSeconds: duration });
+  if (first) state.highestCleared = stage.index;
+  clearRuneDrop(state, stage.index, first);
   if (first) {
     state.highestCleared = stage.index; state.retryFailures = 0;
     state.metrics.firstClearTicks[String(stage.index)] ??= state.tick;
@@ -214,6 +217,14 @@ export function input(state: GameState, action: Action): void {
     case 'retry': retry(state, true); return;
     case 'pull': pull(state, action.ticket); powerRetry(state); return;
     case 'autoEquip': autoEquip(state); powerRetry(state); return;
+    case 'equipRune': equipRune(state, action.heroId, action.runeId); powerRetry(state); return;
+    case 'unequipRune': unequipRune(state, action.heroId, action.slot); powerRetry(state); return;
+    case 'useBestRunes': useBestRunes(state, action.heroId); powerRetry(state); return;
+    case 'unequipAllRunes': unequipAllRunes(state, action.heroId); powerRetry(state); return;
+    case 'enhanceRune': enhanceRune(state, action.runeId); powerRetry(state); return;
+    case 'autoEnhanceRune': autoEnhanceRune(state, action.runeId, action.target); powerRetry(state); return;
+    case 'lockRune': setRuneLocked(state, action.runeId, action.locked); return;
+    case 'salvageRune': salvageRune(state, action.runeId); return;
     case 'autoParty': autoParty(state, action.preset); powerRetry(state); return;
     case 'lockHero': togglePartyLock(state, action.heroId, action.locked); return;
     case 'upgrade': enhance(state, action.gearId); powerRetry(state); return;

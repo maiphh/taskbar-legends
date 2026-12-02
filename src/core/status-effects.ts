@@ -92,7 +92,7 @@ export function addUnitStatus(
     turns,
     magnitude,
     selfApplied: options.selfApplied ?? source.id === target.id,
-    display: options.display,
+    ...(options.display === undefined ? {} : { display: options.display }),
     appliedAtTick: now,
   });
   target.statuses = result.statuses;

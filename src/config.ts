@@ -6,6 +6,12 @@ export const roleSchema = z.enum(['tank', 'warrior', 'ranger', 'mage', 'support'
 export const raritySchema = z.enum(['common', 'rare', 'epic', 'legendary']);
 export const enemyKindSchema = z.enum(['grunt', 'archer', 'brute', 'boss_ch1', 'boss_ch2']);
 export const slotSchema = z.enum(['weapon', 'armor', 'charm']);
+export const runeSetSchema = z.enum(['swift', 'might', 'ward', 'fury', 'vigor', 'focus', 'leech', 'bastion']);
+export const runeStatSchema = z.enum(['atk', 'hp', 'def', 'spd', 'atkPct', 'hpPct', 'defPct', 'critChance', 'critDamage']);
+export const runeSlotSchema = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]);
+export type RuneSet = z.infer<typeof runeSetSchema>;
+export type RuneStat = z.infer<typeof runeStatSchema>;
+export type RuneSlot = z.infer<typeof runeSlotSchema>;
 export type Role = z.infer<typeof roleSchema>;
 export type Rarity = z.infer<typeof raritySchema>;
 export type EnemyKind = z.infer<typeof enemyKindSchema>;
@@ -223,6 +229,9 @@ export const altarOfferSchema = z.enum(['acolyte3', 'acolyte4', 'tome', 'ticket'
 export type AltarOffer = z.infer<typeof altarOfferSchema>;
 const altarAmount = z.number().int().positive();
 const parsedEnemies = enemiesConfig.parse(design.enemies);
+const runeRange = z.tuple([z.number().nonnegative(), z.number().nonnegative()]).refine(([lo, hi]) => hi >= lo);
+const runeBonus = z.object({ atkPct: z.number().nonnegative().optional(), hpPct: z.number().nonnegative().optional(), defPct: z.number().nonnegative().optional(), spdPct: z.number().nonnegative().optional(), critChance: z.number().nonnegative().optional(), critDamage: z.number().nonnegative().optional(), startShield: z.number().nonnegative().optional(), healingReceived: z.number().nonnegative().optional(), turnHeal: z.number().nonnegative().optional(), skillPotency: z.number().nonnegative().optional(), lifesteal: z.number().nonnegative().optional(), damageReduction: z.number().nonnegative().optional() }).strict();
+const runeConfig = z.object({ unlockStage: z.number().int().positive(), inventoryCap: z.number().int().positive(), lockMax: z.number().int().nonnegative(), firstClearCount: z.number().int().positive(), farmDropChance: z.number().min(0).max(1), offlineDropChance: z.number().min(0).max(1), salvageBaseGold: z.number().int().nonnegative(), salvageSpentFraction: z.number().min(0).max(1), rarityOdds: z.record(raritySchema, z.number().min(0).max(1)), rarityMult: z.record(raritySchema, z.number().positive()), flatStageGrowth: z.number().nonnegative(), mainPerLevel: z.number().positive(), mainBySlot: z.record(z.string(), z.partialRecord(runeStatSchema, runeRange)), startingSubs: z.record(raritySchema, z.number().int().min(0).max(4)), subRoll: z.partialRecord(runeStatSchema, runeRange), milestones: z.array(z.number().int().positive()).length(4), upgrade: z.object({ maxLevel: z.literal(15), costBase: z.number().positive(), costExp: z.number().positive(), successRate: z.array(z.number().min(0).max(1)).length(16) }).strict(), sets: z.record(runeSetSchema, z.object({ two: runeBonus, four: runeBonus }).strict()), powerEstimate: z.object({ startShield: z.number().nonnegative(), turnHeal: z.number().nonnegative(), healingReceived: z.number().nonnegative(), lifesteal: z.number().nonnegative(), damageReduction: z.number().nonnegative(), skillPotency: z.number().nonnegative() }).strict() }).strict().refine(value => Object.keys(value.mainBySlot).join() === '1,2,3,4,5,6').refine(value => Math.abs(Object.values(value.rarityOdds).reduce((sum, odds) => sum + odds, 0) - 1) < 1e-9);
 export const CONFIG = {
   ...design,
   enemies: parsedEnemies,
@@ -249,6 +258,7 @@ export const CONFIG = {
   statusEffects: parsedStatusEffects,
   vfx: parsedVfx,
   gear: { ...design.gear, salvage: { ...SALVAGE_DEFAULTS } },
+  runes: runeConfig.parse(design.runes),
   v14: v14Defaults(),
   combat: { ...design.combat, ...farmTempoSchema.parse(design.combat), crit: critConfigSchema.parse(design.combat.crit) },
   progression: { ...design.progression, ...z.object({ powerGainRetryMinSec: z.number().finite().nonnegative().default(0) }).parse(design.progression) },

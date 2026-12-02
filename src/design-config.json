@@ -1,5 +1,5 @@
 {
-  "version": "1.15.0",
+  "version": "1.16.0",
   "power": {
     "refSpd": 165, "atkWeight": 10, "hpWeight": 1, "defWeight": 4, "skillWeight": 0.5,
     "roleWeight": { "tank": 1, "warrior": 1, "ranger": 1, "mage": 1, "support": 1.65 }
@@ -1271,6 +1271,247 @@
       "lockMax": 30
     },
     "overflow": "auto-salvage lowest score for 10% of its total upgrade cost spent + 5*rarityMult gold"
+  },
+  "runes": {
+    "unlockStage": 10,
+    "inventoryCap": 120,
+    "lockMax": 80,
+    "firstClearCount": 1,
+    "farmDropChance": 0.025,
+    "offlineDropChance": 0.025,
+    "salvageBaseGold": 8,
+    "salvageSpentFraction": 0.08,
+    "rarityOdds": {
+      "common": 0.55,
+      "rare": 0.3,
+      "epic": 0.12,
+      "legendary": 0.03
+    },
+    "rarityMult": {
+      "common": 1,
+      "rare": 1.14,
+      "epic": 1.3,
+      "legendary": 1.5
+    },
+    "flatStageGrowth": 0.012,
+    "mainPerLevel": 0.18,
+    "mainBySlot": {
+      "1": {
+        "atk": [
+          2,
+          3
+        ]
+      },
+      "2": {
+        "spd": [
+          2,
+          3
+        ],
+        "atkPct": [
+          0.012,
+          0.018
+        ],
+        "hpPct": [
+          0.028,
+          0.038
+        ],
+        "defPct": [
+          0.03,
+          0.04
+        ]
+      },
+      "3": {
+        "hp": [
+          35,
+          48
+        ]
+      },
+      "4": {
+        "atkPct": [
+          0.012,
+          0.018
+        ],
+        "hpPct": [
+          0.028,
+          0.038
+        ],
+        "defPct": [
+          0.03,
+          0.04
+        ],
+        "critChance": [
+          0.009,
+          0.014
+        ],
+        "critDamage": [
+          0.018,
+          0.028
+        ]
+      },
+      "5": {
+        "def": [
+          5,
+          7
+        ]
+      },
+      "6": {
+        "atkPct": [
+          0.012,
+          0.018
+        ],
+        "hpPct": [
+          0.028,
+          0.038
+        ],
+        "defPct": [
+          0.03,
+          0.04
+        ],
+        "critChance": [
+          0.009,
+          0.014
+        ],
+        "critDamage": [
+          0.018,
+          0.028
+        ]
+      }
+    },
+    "startingSubs": {
+      "common": 0,
+      "rare": 1,
+      "epic": 2,
+      "legendary": 3
+    },
+    "subRoll": {
+      "atkPct": [
+        0.005,
+        0.009
+      ],
+      "hpPct": [
+        0.005,
+        0.009
+      ],
+      "defPct": [
+        0.005,
+        0.009
+      ],
+      "spd": [
+        1,
+        2
+      ],
+      "critChance": [
+        0.003,
+        0.006
+      ],
+      "critDamage": [
+        0.007,
+        0.012
+      ]
+    },
+    "milestones": [
+      3,
+      6,
+      9,
+      12
+    ],
+    "upgrade": {
+      "maxLevel": 15,
+      "costBase": 35,
+      "costExp": 1.35,
+      "successRate": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0.9,
+        0.85,
+        0.8,
+        0.75,
+        0.7,
+        0.65,
+        0.6,
+        0.56,
+        0.53,
+        0.5
+      ]
+    },
+    "sets": {
+      "swift": {
+        "two": {
+          "spdPct": 0.08
+        },
+        "four": {
+          "spdPct": 0.12
+        }
+      },
+      "might": {
+        "two": {
+          "atkPct": 0.1
+        },
+        "four": {
+          "atkPct": 0.15
+        }
+      },
+      "ward": {
+        "two": {
+          "hpPct": 0.1
+        },
+        "four": {
+          "startShield": 0.15
+        }
+      },
+      "fury": {
+        "two": {
+          "critChance": 0.06
+        },
+        "four": {
+          "critDamage": 0.3
+        }
+      },
+      "vigor": {
+        "two": {
+          "healingReceived": 0.15
+        },
+        "four": {
+          "turnHeal": 0.03
+        }
+      },
+      "focus": {
+        "two": {
+          "skillPotency": 0.08
+        },
+        "four": {
+          "skillPotency": 0.15
+        }
+      },
+      "leech": {
+        "two": {
+          "lifesteal": 0.06
+        },
+        "four": {
+          "lifesteal": 0.1
+        }
+      },
+      "bastion": {
+        "two": {
+          "defPct": 0.12
+        },
+        "four": {
+          "damageReduction": 0.08
+        }
+      }
+    },
+    "powerEstimate": {
+      "startShield": 0.16,
+      "turnHeal": 0.1,
+      "healingReceived": 0.05,
+      "lifesteal": 0.1,
+      "damageReduction": 0.12,
+      "skillPotency": 0.15
+    }
   },
   "gacha": {
     "costTickets": 1,

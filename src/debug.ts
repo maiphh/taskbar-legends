@@ -11,6 +11,7 @@ export interface GameDebug {
   isPaused(): boolean;
   input(action: unknown): GameState;
   setSeed(seed: number): GameState;
+  debugRunes(seed?: number): GameState;
   snapshot(): string;
   load(snapshot: unknown): GameState;
   getEvents(): GameEvent[];

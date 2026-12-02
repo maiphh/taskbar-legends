@@ -17,8 +17,9 @@ it('puts formation heroes first in slot order, then everyone by Power with the d
   expect(selectedEntry(sorted, 'b')?.id).toBe('b');
   expect(selectedEntry([], '')).toBeUndefined();
 });
-it('moves between Items, Skills and Stats using the tablist keys', () => {
-  expect(adjacentTab('items', 'ArrowRight')).toBe('skills');
+it('moves between Items, Runes, Skills and Stats using the tablist keys', () => {
+  expect(adjacentTab('items', 'ArrowRight')).toBe('runes');
+  expect(adjacentTab('runes', 'ArrowRight')).toBe('skills');
   expect(adjacentTab('items', 'ArrowLeft')).toBe('stats');
   expect(adjacentTab('skills', 'End')).toBe('stats');
   expect(adjacentTab('skills', 'Home')).toBe('items');
