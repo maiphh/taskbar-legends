@@ -1520,7 +1520,7 @@ export class ManagementView {
       const slot = index + 1, rune = state.runes.find(value => value.id === id), shape = runeShape(slot);
       return `<button type="button" class="rune-ring-slot" data-rarity="${rune?.rarity ?? 'common'}" data-rune-slot="${slot}" ${control(`rune-slot-${slot}`)} aria-label="Slot ${slot}${rune ? ` ${rune.set} ${rune.rarity} +${rune.level}` : ' empty'}"><img src="${asset(rune ? runeIcon(rune) : `assets/runes/empty-${shape}.png`)}" alt=""><b>${slot}</b>${rune ? `<small>+${rune.level}</small>` : '<strong>+</strong>'}</button>`;
     }).join('');
-    const loose = runeSetSchema.options.filter(set => counts[set] === 1 || counts[set] === 3).map(set => `${title(set)} ${counts[set]}`).join(' · ');
+    const loose = runeSetSchema.options.filter(set => counts[set] === 1).map(set => `${title(set)} ${counts[set]}`).join(' · ');
     const sets = runeSetSchema.options.filter(set => counts[set] >= 2).sort((a, b) => counts[b] - counts[a]).map(set => {
       const count = counts[set], config = CONFIG.runes.sets[set];
       return `<div class="rune-set-row" data-active="${count >= 2}"><img src="${asset(`assets/runes/${set}-pebble-rare.png`)}" alt=""><div><b>${title(set)} ${Math.min(count, 4)}/4${count >= 4 ? ' · 4pc' : count >= 2 ? ' · 2pc' : ''}</b><small class="${count >= 2 ? 'px-green' : 'px-muted'}">2pc ${this.runeBonusText(config.two)}</small><small class="${count >= 4 ? 'px-green' : 'px-muted'}">4pc ${this.runeBonusText(config.four)}</small></div></div>`;

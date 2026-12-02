@@ -1407,7 +1407,7 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 .rune-drawer-card small { left:50%; transform:translateX(-50%); bottom:14px !important; background:#171923cc; padding:0 2px; font-size:10px; line-height:12px; }
 .rune-detail .gear-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
 .rune-detail { overflow:auto; }
-@media(max-width:1000px) { .rune-ring { grid-template-columns:repeat(3,64px); grid-template-rows:repeat(2,64px); gap:6px; }.rune-ring-slot { width:64px; height:64px; }.rune-ring-slot img { width:48px; height:48px; }.rune-set-list { grid-template-columns:1fr; }.rune-total-list { grid-template-columns:repeat(2,minmax(0,1fr)); }.rune-drawer-footer { gap:6px; overflow-x:auto; } }
+@media(max-width:1000px) { .rune-ring { grid-template-columns:repeat(3,64px); grid-template-rows:repeat(2,64px); gap:6px; }.rune-ring-slot { width:64px; height:64px; }.rune-ring-slot img { width:48px; height:48px; }.rune-set-list { grid-template-columns:1fr; }.rune-total-list { grid-template-columns:repeat(3,minmax(0,1fr)); font-size:11px; }.rune-drawer-footer { gap:6px; overflow-x:auto; } }
 @media(prefers-reduced-motion:reduce) { .rune-drawer { animation:none; } }
 .gear-drawer-detail .rune-detail { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:1px; }
 .rune-detail h4 { margin:2px 0 0; }.rune-detail ul { margin:0; padding-left:16px; }.rune-detail p { margin:1px 0; }

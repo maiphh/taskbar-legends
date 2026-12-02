@@ -163,7 +163,7 @@ export function applyOffline(state: GameState, elapsedMs: number) {
   goldChange(state, gold, 'offline');
   const heroes = xp ? grantXp(state, xp, state.partyIds) : state.partyIds.map(id => { const level = state.roster.find(hero => hero.id === id)?.level ?? 1; return { id, levelBefore: level, levelAfter: level }; });
   for (let index = 0; index < chests; index += 1) chest(state, stage, expedition ? 'expedition' : 'chest');
-  if (!farm.hall) offlineRuneDrops(state, stage, clears);
+  offlineRuneDrops(state, farm.hall ? state.highestCleared : stage, clears);
   const tickets = away.ticketRateVsOnline > 0 ? offlineTickets(state, seconds, away.ticketRateVsOnline, farm.wallSeconds) : null;
   state.stats.offlineClears += clears;
   state.stats.offlineSeconds += splitWhole(bank.secondsFraction + seconds).whole;

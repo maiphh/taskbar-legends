@@ -50,8 +50,8 @@ describe('sets and equipment', () => {
     const counts=activeRuneSets(state,hero);
     expect(runeSetSchema.options.filter(set=>counts[set]).map(set=>`${set}:${counts[set]}`).sort()).toEqual([...expected].sort());
     const bonuses=runeBonuses(state,hero);
-    if(counts.might>=4) expect(bonuses.atkPct).toBeCloseTo(.25);
-    else if(counts.might>=2) expect(bonuses.atkPct).toBeCloseTo(.1);
+    if(counts.might>=4) expect(bonuses.atkPct).toBeCloseTo(CONFIG.runes.sets.might.two.atkPct!+CONFIG.runes.sets.might.four.atkPct!);
+    else if(counts.might>=2) expect(bonuses.atkPct).toBeCloseTo(CONFIG.runes.sets.might.two.atkPct!);
   });
   it('moves a worn rune but Use best never strips another hero', () => {
     const state=unlocked(), [one,two]=state.roster; const a=make(state,1), b=make(state,1,'swift'); state.runes.push(a,b);

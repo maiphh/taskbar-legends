@@ -135,14 +135,15 @@ async function clip() {
     const page = await context.newPage(); const started = Date.now();
     await page.goto(url, { waitUntil: 'networkidle' });
     const w = await seed(page); const root = page.locator('#management'); const hold = ms => page.waitForTimeout(ms);
-    // swap hero A's slot-4 Swift out so equipping a Swift rune visibly completes the 4-set again
-    await page.evaluate(async h => { await window.__management.execute({ type: 'unequipRune', heroId: h, slot: 4 }); await window.__management.openRunes('tab', h, 1); }, w.heroA);
+    await page.evaluate(async h => { await window.__management.openRunes('tab', h, 1); }, w.heroA);
     await root.locator('.rune-layout').waitFor(); await page.evaluate(async () => { await document.fonts.ready; });
     const setup = (Date.now() - started) / 1000;
     await hold(1800);
     await root.locator('[data-rune-slot="4"]').click(); await root.locator('.rune-drawer').waitFor(); await hold(1800);
+    // remove the worn Swift (set drops to 3/4), filter Swift, then equip the best Swift card (back to 4/4)
+    await root.locator('[data-action="rune-remove"]').click(); await hold(1500);
     await root.locator('[data-rune-filter="swift"]').click(); await hold(1400);
-    await root.locator('.rune-drawer-card').first().click(); await hold(1600);
+    await root.locator('.rune-drawer-card').first().click(); await hold(1400);
     await root.locator('[data-action="rune-equip"]').click(); await hold(2000);
     await root.locator('[data-action="rune-enhance-open"]').click(); await root.locator('.gear-enhance-screen').waitFor(); await hold(1400);
     for (let i = 0; i < 3; i++) { await root.locator('[data-action="rune-enhance-one"]').click(); await hold(1300); }

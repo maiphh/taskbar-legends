@@ -126,6 +126,7 @@ function awardClear(state: GameState, duration: number, nativeDuration = duratio
       emit(state, { type: 'tickets', amount: 1, total: state.tickets });
     }
     dailyProgress(state, 'halls');
+    clearRuneDrop(state, state.highestCleared, false);
     state.stats.clears++;
     emit(state, { type: 'clear', stage: stage.index, hall: hall.hall, first: previous === undefined, durationSeconds: duration });
     return;

@@ -1277,8 +1277,8 @@
     "inventoryCap": 120,
     "lockMax": 80,
     "firstClearCount": 1,
-    "farmDropChance": 0.025,
-    "offlineDropChance": 0.025,
+    "farmDropChance": 0.012,
+    "offlineDropChance": 0.012,
     "salvageBaseGold": 8,
     "salvageSpentFraction": 0.08,
     "rarityOdds": {
@@ -1294,7 +1294,7 @@
       "legendary": 1.5
     },
     "flatStageGrowth": 0.012,
-    "mainPerLevel": 0.18,
+    "mainPerLevel": 0.16,
     "mainBySlot": {
       "1": {
         "atk": [
@@ -1441,66 +1441,66 @@
     "sets": {
       "swift": {
         "two": {
-          "spdPct": 0.08
+          "spdPct": 0.06
         },
         "four": {
-          "spdPct": 0.12
+          "spdPct": 0.1
         }
       },
       "might": {
         "two": {
-          "atkPct": 0.1
+          "atkPct": 0.08
         },
         "four": {
-          "atkPct": 0.15
+          "atkPct": 0.12
         }
       },
       "ward": {
         "two": {
-          "hpPct": 0.1
+          "hpPct": 0.08
         },
         "four": {
-          "startShield": 0.15
+          "startShield": 0.12
         }
       },
       "fury": {
         "two": {
-          "critChance": 0.06
+          "critChance": 0.05
         },
         "four": {
-          "critDamage": 0.3
+          "critDamage": 0.25
         }
       },
       "vigor": {
         "two": {
-          "healingReceived": 0.15
+          "healingReceived": 0.12
         },
         "four": {
-          "turnHeal": 0.03
+          "turnHeal": 0.025
         }
       },
       "focus": {
         "two": {
-          "skillPotency": 0.08
+          "skillPotency": 0.06
         },
         "four": {
-          "skillPotency": 0.15
+          "skillPotency": 0.12
         }
       },
       "leech": {
         "two": {
-          "lifesteal": 0.06
+          "lifesteal": 0.05
         },
         "four": {
-          "lifesteal": 0.1
+          "lifesteal": 0.08
         }
       },
       "bastion": {
         "two": {
-          "defPct": 0.12
+          "defPct": 0.1
         },
         "four": {
-          "damageReduction": 0.08
+          "damageReduction": 0.06
         }
       }
     },
