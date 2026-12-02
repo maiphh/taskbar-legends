@@ -398,3 +398,7 @@ The camp and strip reuse the existing character atlases, role and status art. Ga
 The Taskbar Legends project drew the Recruit chamber, altar, banners and celestial dial for this game. The generated [Summoning Hall PNG](../public/ui/dungeon/summoning-hall.png) is dedicated to [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Its [Pillow drawing script](../scripts/summoning-hall.py) records the source.
 
 The four hero rarity frames in `public/ui/dungeon/hero-*.png` are CC0 1.0 artwork derived from the Taskbar Legends dungeon panel. Regenerate them with `python3 scripts/hero-frames.py`.
+
+### Rune icons
+
+The 96 rune icons and three empty slot images in `public/assets/runes/` combine CC0 artwork from [Idylwild's Arcanum](https://opengameart.org/content/idylwilds-arcanum) and [Idylwild's Alchemical Codex](https://opengameart.org/content/idylwilds-alchemical-codex). `scripts/make-rune-icons.py` reproduces the composites and the contact sheet. The game and generator code retain the repository code licence.
