@@ -12,7 +12,7 @@ const round = (n: number) => Math.round(n * 1000) / 1000;
 const slots = [1, 2, 3, 4, 5, 6] as const;
 const statKeys = runeStatSchema.options;
 export const runeShape = (slot: number) => slot % 3 === 1 ? 'pebble' : slot % 3 === 2 ? 'tablet' : 'hex';
-export const runeIcon = (rune: Rune) => `/assets/runes/${rune.set}-${runeShape(rune.slot)}-${rune.rarity}.png`;
+export const runeIcon = (rune: Rune) => `assets/runes/${rune.set}-${runeShape(rune.slot)}-${rune.rarity}.png`;
 export const runeId = (seed: number, serial: number): RuneId => runeIdSchema.parse(`run_${(seed >>> 0).toString(16).padStart(8, '0')}_${serial.toString(16).padStart(8, '0')}`);
 export function runeSlots(hero: OwnedHero) { return hero.runes ?? emptyRunes(); }
 export function wornBy(state: Pick<GameState, 'roster'>, id: RuneId) { return state.roster.find(hero => runeSlots(hero).includes(id)); }

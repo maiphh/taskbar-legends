@@ -112,7 +112,7 @@ describe('rune combat hooks', () => {
     target.def=0;target.hp=target.maxHp=1000;enemy.atk=100;enemy.critChance=0;enemy.x=target.x;
     enemy.statuses=[];enemy.action={state:'windup',kind:'attack',targetId:target.id,startTick:0,impactTick:1,abilityId:'grunt-basic'};
     state.tick=1;partyCombatTick(state);
-    const hit=state.events.findLast(event=>event.data.type==='hit'&&event.data.targetId===target.id);
+    const hit=[...state.events].reverse().find(event=>event.data.type==='hit'&&event.data.targetId===target.id);
     expect(hit?.data.type==='hit' ? hit.data.damage : 0).toBeGreaterThan(0);
     expect(hit?.data.type==='hit' ? hit.data.damage : 100).toBeLessThan(100);
 
