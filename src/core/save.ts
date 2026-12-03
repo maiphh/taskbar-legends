@@ -47,20 +47,22 @@ function migrateProgression(raw: Record<string, unknown>): Record<string, unknow
     const { stars, pendingStars, anointRank, ...rest } = hero;
     return { ...rest, evolve: anointRank === 3 ? 6 : stars === 6 ? 5 : 0, stones: pendingStars ?? 0 };
   });
-  const halls = { ...(raw.halls as Record<string, unknown>) };
-  if (halls.fractions) {
-    const { acolytes: _retired, ...remaining } = halls.fractions as Record<string, unknown>;
-    halls.fractions = { ...remaining, rations: { basic: 0, fine: 0, rich: 0 } };
-    void _retired;
+  const halls = raw.halls && typeof raw.halls === 'object' ? { ...(raw.halls as Record<string, unknown>) } : undefined;
+  if (halls?.fractions && typeof halls.fractions === 'object') {
+    const tomes = typeof (halls.fractions as { tomes?: unknown }).tomes === 'number' ? (halls.fractions as { tomes: number }).tomes : 0;
+    halls.fractions = { tomes, rations: { basic: 0, fine: 0, rich: 0 } };
   }
   const quests = raw.quests && typeof raw.quests === 'object' ? { ...(raw.quests as Record<string, unknown>) } : undefined;
   if (quests) {
     const oldStars = Number(quests.bestStars ?? 0), oldAnoint = Number(quests.bestAnoint ?? 0);
-    quests.bestEvolve = Math.max(oldAnoint === 3 ? 6 : oldStars === 6 ? 5 : 0, 0);
+    const courtesy = Math.max(0, ...roster.map(hero => Number(hero.evolve) || 0));
+    // 6★ maps to E5 and Anoint III to E6, matching the hero courtesy ranks. Claimed milestone ids move with them.
+    quests.bestEvolve = Math.max(oldAnoint === 3 ? 6 : oldStars === 6 ? 5 : 0, courtesy);
     delete quests.bestStars; delete quests.bestAnoint;
-    quests.claimed = (quests.claimed as string[]).map(id => id === 'anoint' ? 'evolve2' : id === 'stars' ? 'evolve6' : id);
+    const claimed = Array.isArray(quests.claimed) ? quests.claimed as string[] : [];
+    quests.claimed = claimed.map(id => id === 'anoint' ? 'evolve2' : id === 'stars' ? 'evolve6' : id);
   }
-  return { ...raw, version: 4, roster, materials: { tomes: materials.tomes ?? 0, essence: 0, rations }, halls, ...(quests ? { quests } : {}) };
+  return { ...raw, version: 4, roster, materials: { tomes: materials.tomes ?? 0, essence: 0, rations }, ...(halls ? { halls } : {}), ...(quests ? { quests } : {}) };
 }
 export function encodeSave(data: SaveData): SaveV2 {
   const { gold, tickets, eliteTickets, shards, inventory, ...rest } = stateSchema.parse(data.state);
