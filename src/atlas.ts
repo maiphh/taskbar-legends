@@ -9,6 +9,29 @@ const manifestSchema = z.object({ heroes: z.array(assetSchema), enemies: z.array
 type Atlas = z.infer<typeof atlasSchema>;
 export type AnimationName = 'idle' | 'run' | 'attack' | 'cast' | 'hit' | 'death';
 interface LoadedAtlas { atlas: Atlas; image: HTMLImageElement; white: HTMLCanvasElement }
+
+// Square crops from the first idle frame, measured in sprite pixels relative to the atlas anchor.
+const heroFaceCrops: Record<string, readonly [centerX: number, centerY: number, size: number]> = {
+  'hero-knight': [0, -39, 16],
+  'hero-knight-2': [0, -42, 14],
+  'medieval-king-pack': [2, -44, 14],
+  'medieval-king-pack-2': [4, -43, 14],
+  'medieval-warrior-pack': [1, -44, 12],
+  'medieval-warrior-pack-2': [5, -44, 14],
+  'medieval-warrior-pack-3': [3, -44, 14],
+  'fantasy-warrior': [2, -41, 14],
+  'martial-hero': [0, -35, 16],
+  'martial-hero-2': [2, -41, 14],
+  'martial-hero-3': [-9, -39, 16],
+  huntress: [2, -40, 16],
+  'huntress-2': [13, -39, 16],
+  'wizard-pack': [2, -40, 16],
+  priest: [3, -40, 16],
+  'evil-wizard': [-4, -37, 14],
+  'evil-wizard-2': [0, -42, 16],
+  'evil-wizard-3': [-4, -43, 16],
+};
+
 async function json(url: URL): Promise<unknown> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url.pathname}: ${response.status}`);
@@ -54,6 +77,20 @@ export class AtlasLibrary {
   portrait(key: string): HTMLCanvasElement | null {
     const loaded = this.loaded.get(key), index = loaded?.atlas.animations.idle?.frames[0];
     return index === undefined ? null : this.portraitFrame(key, index);
+  }
+  heroFace(key: string): HTMLCanvasElement | null {
+    const loaded = this.loaded.get(key), crop = heroFaceCrops[key];
+    const index = loaded?.atlas.animations.idle?.frames[0];
+    const frame = index === undefined ? undefined : loaded?.atlas.frames[index];
+    if (!loaded || !frame || !crop) return null;
+    const [centerX, centerY, size] = crop;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    const { x, y } = loaded.atlas.anchor;
+    ctx.drawImage(loaded.image, frame.x + x + centerX - size / 2, frame.y + y + centerY - size / 2, size, size, 0, 0, size, size);
+    return canvas;
   }
   private idlePortraits(key: string): Map<number, HTMLCanvasElement | null> {
     const cached = this.portraitCache.get(key); if (cached) return cached;
