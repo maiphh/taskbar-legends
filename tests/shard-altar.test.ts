@@ -48,8 +48,8 @@ it('converts fully Anointed overflow to shards without consuming another draw or
     pull(max); pull(lower);
     const event = max.events.at(-1)!.data;
     if (event.type !== 'pull') throw Error('Missing receipt');
-    if (event.rarity === 'common' || event.rarity === 'rare') expect(event.reward).toBe('essence');
-    else { expect(event.reward).toBe('shards'); total += CONFIG.shardAltar.releaseShards[event.rarity]; }
+    expect(event.reward).toBe('shards');
+    total += CONFIG.shardAltar.releaseShards[event.rarity];
     expect(max.shards).toBe(total);
   }
   expect(max.rng).toBe(lower.rng);

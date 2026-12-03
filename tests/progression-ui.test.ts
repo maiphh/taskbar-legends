@@ -4,11 +4,11 @@ import { createState } from '../src/core/game';
 import { blankEquipment } from '../src/core/economy';
 import { xpToNext } from '../src/core/hero-progression';
 import { emptyRunes } from '../src/core/model';
-import { e2AnchorText, heroRankLabel, pullRewardText, renderEvolve, renderEvolveConfirm, renderLevelUp, statPercent, type ProgressionIcons } from '../src/management/progression-view';
+import { e2AnchorText, heroRankLabel, heroStoneCount, heroStoneIcon, pullRewardText, renderEvolve, renderEvolveConfirm, renderLevelUp, statPercent, type ProgressionIcons } from '../src/management/progression-view';
 
 const icons: ProgressionIcons = {
   basic: '/ui/icon-ration-basic.png', fine: '/ui/icon-ration-fine.png', rich: '/ui/icon-ration-rich.png',
-  stone: '/ui/icon-stone.png', essence: '/ui/icon-essence.png', gold: '/ui/icon-gold.png',
+  stone: '/ui/icon-stone.png', gold: '/ui/icon-gold.png',
 };
 
 function hero(id: string, level: number, evolve: number, stones = 0, xp = 0) {
@@ -17,7 +17,6 @@ function hero(id: string, level: number, evolve: number, stones = 0, xp = 0) {
   const owned = state.roster.find(entry => entry.id === id)!;
   owned.level = level; owned.xp = xp; owned.evolve = evolve; owned.stones = stones;
   state.materials.rations = { basic: 6, fine: 2, rich: 1 };
-  state.materials.essence = 80;
   state.gold = 500_000;
   return { state, owned };
 }
@@ -33,12 +32,21 @@ it('labels a hero by level and evolve rank', () => {
   expect(e2AnchorText('wiz')).toBe('+20% Fireball potency');
 });
 
-it('describes duplicate pulls as an Evolve Stone, Essence, or shards', () => {
-  expect(pullRewardText('stone', 'rare')).toBe('+1 Evolve Stone');
-  expect(pullRewardText('copy', 'common')).toBe('+1 Evolve Stone');
-  expect(pullRewardText(undefined, 'epic')).toBe('+1 Evolve Stone');
-  expect(pullRewardText('essence', 'rare')).toBe(`+${CONFIG.heroProgression.excessEssence} Essence`);
-  expect(pullRewardText('shards', 'legendary')).toBe(`+${CONFIG.shardAltar.releaseShards.legendary} shards`);
+it('names a hero Stone, pluralizes it, and badges the gem with that hero', () => {
+  expect(heroStoneCount('wiz', 1)).toBe('1 Wizard Stone');
+  expect(heroStoneCount('priest', 1)).toBe('1 Priest Stone');
+  expect(heroStoneCount('priest', 2)).toBe('2 Priest Stones');
+  expect(heroStoneCount('mh1', 1)).toBe('1 Martial 1 Stone');
+  expect(heroStoneCount('mw2', 3)).toBe('3 Warrior 2 Stones');
+  expect(pullRewardText('stone', 'rare', 'priest')).toBe('+1 Priest Stone');
+  expect(pullRewardText('copy', 'common', 'priest')).toBe('+1 Priest Stone');
+  expect(pullRewardText(undefined, 'epic', 'wiz')).toBe('+1 Wizard Stone');
+  expect(pullRewardText('shards', 'legendary', 'mk2')).toBe(`+${CONFIG.shardAltar.releaseShards.legendary} shards`);
+  const icon = heroStoneIcon('priest', '/ui/icon-stone.png', '<img class="px-portrait" alt="" src="face">');
+  expect(icon).toContain('alt="Priest Stone"');
+  expect(icon).toContain('class="hero-stone"');
+  expect(icon).toContain('class="hero-stone-face"');
+  expect(icon).toContain('src="face"');
 });
 
 it('renders ration pills, the XP bar, and a capped level', () => {
@@ -89,34 +97,37 @@ it('draws the E0–E6 track with larger E2 and E4 anchors', () => {
   expect(html).toContain('+8% stats');
   expect(html).toContain('+32% stats');
   expect(html).toContain('+84% stats');
-  expect(html).toContain('2 Evolve Stones');
-  expect(html).toContain('80 Essence');
-  expect(html).toContain('Evolve with Stone');
-  expect(html).toContain('Evolve with Essence');
-  expect(html).toContain('1 Evolve Stone or 60 Essence');
+  expect(html).toContain('2 Wizard Stones');
+  expect(html).toContain('alt="Wizard Stone"');
+  expect(html).toContain('Evolve');
+  expect(html).not.toContain('Essence');
+  expect(html).toContain('Next rank pays 1 Wizard Stone.');
   expect(html).not.toMatch(/data-control="evolve-stone"[^>]*disabled/);
 
   const epic = hero('fw', 10, 1, 0);
   const epicHtml = renderEvolve(epic.state, epic.owned, icons);
-  expect(epicHtml).not.toContain('Evolve with Essence');
-  expect(epicHtml).not.toContain('Essence</span>');
-  expect(epicHtml).toContain('Need an Evolve Stone.');
+  expect(epicHtml).toContain('Need a Fantasy Warrior Stone.');
+  expect(epicHtml).toMatch(/data-control="evolve-stone"[^>]*disabled/);
+
+  const common = hero('priest', 4, 0, 0);
+  expect(renderEvolve(common.state, common.owned, icons)).toContain('Need a Priest Stone.');
 
   owned.evolve = 6;
   const done = renderEvolve(state, owned, icons);
-  expect(done).toContain(`Extra copies become ${CONFIG.heroProgression.excessEssence} Essence.`);
-  expect(done).not.toContain('Evolve with Stone');
+  expect(done).toContain(`Extra copies become ${CONFIG.shardAltar.releaseShards.common} common shards.`);
+  expect(done).not.toContain('>Evolve<');
   const legendary = hero('mk2', 20, 6, 1);
   expect(renderEvolve(legendary.state, legendary.owned, icons)).toContain(`Extra copies become ${CONFIG.shardAltar.releaseShards.legendary} legendary shards.`);
 });
 
 it('confirms an evolve with stats and anchor text only at E2 and E4', () => {
   const early = hero('wiz', 12, 1, 1);
-  const e2 = renderEvolveConfirm(early.state, early.owned, false, icons);
+  const e2 = renderEvolveConfirm(early.state, early.owned, icons);
   expect(e2).toContain('role="dialog"');
   expect(e2).toContain('aria-modal="true"');
   expect(e2).toContain('E1 → E2');
-  expect(e2).toContain('1 Evolve Stone');
+  expect(e2).toContain('1 Wizard Stone');
+  expect(e2).toContain('alt="Wizard Stone"');
   expect(e2).toContain('class="evolve-anchor"');
   expect(e2).toContain('+20% Fireball potency');
   expect(e2).toContain('<dt>HP</dt>');
@@ -127,21 +138,18 @@ it('confirms an evolve with stats and anchor text only at E2 and E4', () => {
   expect(e2).toContain('data-control="evolve-pay"');
 
   const mid = hero('wiz', 32, 3, 2);
-  const e4 = renderEvolveConfirm(mid.state, mid.owned, false, icons);
+  const e4 = renderEvolveConfirm(mid.state, mid.owned, icons);
   expect(e4).toContain('E3 → E4');
   expect(e4).toContain(heroConfig('wiz').evolveE4.text);
   expect(e4).toContain('class="evolve-anchor"');
 
   const plain = hero('wiz', 8, 0, 1);
-  const e1 = renderEvolveConfirm(plain.state, plain.owned, false, icons);
+  const e1 = renderEvolveConfirm(plain.state, plain.owned, icons);
   expect(e1).not.toContain('evolve-anchor');
 
   plain.state.gold = 0;
-  const broke = renderEvolveConfirm(plain.state, plain.owned, false, icons);
+  const broke = renderEvolveConfirm(plain.state, plain.owned, icons);
   expect(broke).toContain('more gold');
   expect(broke).toMatch(/data-control="evolve-pay"[^>]*disabled/);
-
-  const essence = renderEvolveConfirm(mid.state, mid.owned, true, icons);
-  expect(essence).toContain('60 Essence');
-  expect(essence).not.toContain('1 Evolve Stone');
+  expect(broke).not.toContain('Essence');
 });

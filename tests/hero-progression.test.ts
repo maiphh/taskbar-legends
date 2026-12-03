@@ -4,7 +4,8 @@ import { CONFIG, heroConfig } from '../src/config';
 import { spawnParty } from '../src/core/combat';
 import { blankEquipment, heroStats, pull } from '../src/core/economy';
 import { createState, input } from '../src/core/game';
-import { applyEvolve, evolveAnchor, evolveCost, evolvePreview, nextRationPlan, rationPlan } from '../src/core/hero-progression';
+import { heroStoneNeed } from '../src/hero-name';
+import { applyEvolve, evolveAnchor, evolveCost, evolvePreview, evolveReason, nextRationPlan, rationPlan } from '../src/core/hero-progression';
 import { partyCombatTick } from '../src/core/party-combat';
 import { decodeSave, encodeSave } from '../src/core/save';
 import { rankedActive, rankPotency } from '../src/core/skill-tomes';
@@ -30,7 +31,7 @@ describe('hero progression', () => {
     expect(state.materials.rations).toEqual(before);
     expect(rationPlan(hero, before, 'cap')).toEqual({ basic: 0, fine: 0, rich: 0 });
   });
-  it('uses a stone or Essence and reaches 1.84 base stat growth at E6', () => {
+  it('uses one own stone per rank and reaches 1.84 base stat growth at E6', () => {
     const state = createState(5, { starterGear: false }), hero = state.roster[0]!;
     const base = heroStats(state, hero);
     state.gold = CONFIG.heroProgression.evolveGold.reduce((sum, gold) => sum + gold, 0);
@@ -47,10 +48,20 @@ describe('hero progression', () => {
     expect(evolveAnchor(hero.id, 2)).toContain('20%');
     expect(evolveAnchor(hero.id, 4)).toBe(heroConfig(hero.id).evolveE4.text);
     expect(applyEvolve(state, { type: 'evolveHero', heroId: hero.id, rank: 6 })).toBe(false);
-    const rare = state.roster.find(h => heroConfig(h.id).rarity === 'common')!;
-    rare.evolve = 0; rare.stones = 0; state.gold = 2000; state.materials.essence = 20;
-    expect(applyEvolve(state, { type: 'evolveHero', heroId: rare.id, rank: 1, useEssence: true })).toBe(true);
-    expect(state.materials.essence).toBe(0);
+  });
+  it('refuses a Common evolve without that hero\'s own stone', () => {
+    const state = createState(5, { starterGear: false });
+    const common = state.roster.find(h => heroConfig(h.id).rarity === 'common')!;
+    common.evolve = 0; common.stones = 0; state.gold = 2000;
+    expect(evolveReason(state, { type: 'evolveHero', heroId: common.id, rank: 1 })).toBe(heroStoneNeed(common.id));
+    expect(applyEvolve(state, { type: 'evolveHero', heroId: common.id, rank: 1 })).toBe(false);
+    expect(common.evolve).toBe(0);
+    expect(state.gold).toBe(2000);
+    common.stones = 1;
+    expect(applyEvolve(state, { type: 'evolveHero', heroId: common.id, rank: 1 })).toBe(true);
+    expect(common.stones).toBe(0);
+    expect(common.evolve).toBe(1);
+    expect(state.gold).toBe(0);
   });
   it('stacks E2 potency multiplicatively with Tome ranks and changes every E4 signature by kind', () => {
     expect(rankPotency(2, 2)).toBeCloseTo(CONFIG.skillTomes.ranks[1]!.potency * 1.2);
@@ -92,7 +103,7 @@ describe('hero progression', () => {
     state.tick += 1; partyCombatTick(state);
     expect(enemy.statuses?.find(status => status.id === 'defDown')?.magnitude).toBeCloseTo(0.25 * 1.2 + 0.1);
   });
-  it('converts duplicate copies to stones, then Essence or shards at E6 without changing draw RNG', () => {
+  it('converts duplicate copies to stones, then shards at E6 without changing draw RNG', () => {
     const a = roster(), b = roster();
     a.tickets = b.tickets = 1;
     pull(a); pull(b);
@@ -104,9 +115,49 @@ describe('hero progression', () => {
     expect(a.roster.find(h => h.id === event.heroId)?.stones).toBe(1);
     for (const h of a.roster) h.evolve = 6;
     a.tickets = 10;
-    for (let i = 0; i < 10; i++) pull(a);
+    let shards = 0;
+    for (let i = 0; i < 10; i++) {
+      pull(a);
+      const dupe = a.events.at(-1)!.data;
+      if (dupe.type !== 'pull') throw new Error('Missing receipt');
+      expect(dupe.reward).toBe('shards');
+      shards += CONFIG.shardAltar.releaseShards[dupe.rarity];
+    }
     expect(a.materials.tomes).toBe(0);
-    expect(a.materials.essence + a.shards).toBeGreaterThan(0);
+    expect(a.shards).toBe(shards);
+    expect(shards).toBeGreaterThan(0);
+  });
+  it('turns an E6 Common copy into common shards', () => {
+    const state = roster();
+    for (const hero of state.roster) if (heroConfig(hero.id).rarity === 'common') hero.evolve = 6;
+    state.tickets = 40;
+    let saw = false;
+    while (state.tickets && !saw) {
+      const before = state.shards;
+      pull(state);
+      const event = state.events.at(-1)!.data;
+      if (event.type === 'pull' && event.duplicate && heroConfig(event.heroId).rarity === 'common') {
+        expect(event.reward).toBe('shards');
+        expect(state.shards - before).toBe(CONFIG.shardAltar.releaseShards.common);
+        saw = true;
+      }
+    }
+    expect(saw).toBe(true);
+  });
+  it('converts a leftover essence balance into shards', () => {
+    const state = createState(3, { starterGear: false });
+    state.shards = 4;
+    const saved = encodeSave({ state, savedAtMs: 0, remainderMs: 0 });
+    const materials = saved.state.materials as Record<string, unknown>;
+    materials.essence = 7;
+    const events = saved.state.events as { seq: number; tick: number; data: { type: string; reward?: string } }[];
+    events.push({ seq: 900_000, tick: 0, data: { type: 'pull', heroId: 'priest', rarity: 'common', duplicate: true, reward: 'essence', pity: false } as { type: string; reward?: string } });
+    const loaded = decodeSave(saved).state;
+    expect(loaded.shards).toBe(11);
+    expect(loaded.materials).not.toHaveProperty('essence');
+    const rewritten = loaded.events.find(event => event.seq === 900_000);
+    expect(rewritten?.data.type).toBe('pull');
+    if (rewritten?.data.type === 'pull') expect(rewritten.data.reward).toBe('shards');
   });
   it('migrates a legacy fixture, preserving banked copies and granting courtesy ranks', () => {
     const raw = JSON.parse(readFileSync('tests/fixtures/save-v2-pre-quests.json', 'utf8'));

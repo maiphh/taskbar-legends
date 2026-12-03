@@ -36,10 +36,29 @@ const saveV1Schema = z.object({ format: z.literal('taskbar-legends-save-v1'), ..
     events: z.array(z.looseObject({ data: z.looseObject({ type: z.string() }) })) }) }).strict();
 export type SaveV2 = z.infer<typeof saveV4Schema>;
 
+/** Drop retired Essence. A leftover balance becomes the same number of shards. Old pull receipts that named Essence become shard receipts. */
+function dropEssence(raw: Record<string, unknown>): Record<string, unknown> {
+  const materials = raw.materials && typeof raw.materials === 'object' ? { ...(raw.materials as Record<string, unknown>) } : undefined;
+  let shards = typeof raw.shards === 'number' ? raw.shards : 0;
+  if (materials && 'essence' in materials) {
+    const amount = materials.essence;
+    if (typeof amount === 'number' && amount > 0) shards += Math.floor(amount);
+    delete materials.essence;
+  }
+  const events = Array.isArray(raw.events) ? raw.events.map(event => {
+    if (!event || typeof event !== 'object' || !('data' in event)) return event;
+    const data = (event as { data?: unknown }).data;
+    if (!data || typeof data !== 'object' || (data as { reward?: unknown }).reward !== 'essence') return event;
+    return { ...(event as object), data: { ...(data as object), reward: 'shards' } };
+  }) : raw.events;
+  return { ...raw, shards, ...(materials ? { materials } : {}), ...(events ? { events } : {}) };
+}
 /** Upgrade retired progression fields before the strict v4 state parser runs. */
 function migrateProgression(raw: Record<string, unknown>): Record<string, unknown> {
-  const old = (raw.roster as Record<string, unknown>[]).some(hero => 'stars' in hero) || !!(raw.materials as Record<string, unknown>)?.acolytes;
-  if (!old) return raw;
+  const cleaned = dropEssence(raw);
+  const old = (cleaned.roster as Record<string, unknown>[]).some(hero => 'stars' in hero) || !!(cleaned.materials as Record<string, unknown>)?.acolytes;
+  if (!old) return cleaned;
+  raw = cleaned;
   const materials = (raw.materials ?? {}) as Record<string, unknown>;
   const counts = (materials.acolytes ?? {}) as Record<string, number>;
   const rations = { basic: 2 * ((counts['1'] ?? 0) + (counts['2'] ?? 0)), fine: (counts['3'] ?? 0) + (counts['4'] ?? 0), rich: (counts['5'] ?? 0) + (counts['6'] ?? 0) };
@@ -62,7 +81,7 @@ function migrateProgression(raw: Record<string, unknown>): Record<string, unknow
     const claimed = Array.isArray(quests.claimed) ? quests.claimed as string[] : [];
     quests.claimed = claimed.map(id => id === 'anoint' ? 'evolve2' : id === 'stars' ? 'evolve6' : id);
   }
-  return { ...raw, version: 4, roster, materials: { tomes: materials.tomes ?? 0, essence: 0, rations }, ...(halls ? { halls } : {}), ...(quests ? { quests } : {}) };
+  return { ...raw, version: 4, roster, materials: { tomes: materials.tomes ?? 0, rations }, ...(halls ? { halls } : {}), ...(quests ? { quests } : {}) };
 }
 export function encodeSave(data: SaveData): SaveV2 {
   const { gold, tickets, eliteTickets, shards, inventory, ...rest } = stateSchema.parse(data.state);

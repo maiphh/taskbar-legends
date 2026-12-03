@@ -249,8 +249,7 @@ export const CONFIG = {
   heroProgression: z.object({
     evolveGold: z.array(z.number().int().positive()).length(6),
     evolveMult: z.array(z.number().positive()).length(7),
-    essenceCost: z.array(z.number().int().positive()).length(6),
-    excessEssence: z.number().int().positive(), e2Potency: z.number().gt(1),
+    e2Potency: z.number().gt(1),
     rations: z.object({ basic: z.number().int().positive(), fine: z.number().int().positive(), rich: z.number().int().positive() }).strict(),
     stageBasicChance: chance, chestBasic: z.number().int().nonnegative(),
   }).strict().parse(design.heroProgression),

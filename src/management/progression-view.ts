@@ -2,6 +2,7 @@ import { CONFIG, heroConfig, type Rarity } from '../config';
 import { heroStats } from '../core/economy';
 import { evolveCost, evolveReason, feedReason, rationPlan, xpToNext } from '../core/hero-progression';
 import type { GameState, OwnedHero } from '../core/model';
+import { shortHeroName } from '../pixel-ui';
 
 /** Snapshot fields the hero screens read. Management snapshots satisfy this. */
 export type ProgressionState = Pick<GameState, 'gold' | 'materials' | 'roster' | 'inventory'> & Partial<Pick<GameState, 'runes'>>;
@@ -11,8 +12,9 @@ export interface ProgressionIcons {
   fine: string;
   rich: string;
   stone: string;
-  essence: string;
   gold: string;
+  /** Roster portrait markup layered on the stone. Empty until the atlas is ready. */
+  face?: (heroId: string) => string;
 }
 
 const sizes = ['basic', 'fine', 'rich'] as const;
@@ -46,13 +48,27 @@ export function statPercent(rank: number): number {
   return Math.round(((CONFIG.heroProgression.evolveMult[rank] ?? 1) - 1) * 100);
 }
 
-/** Pull-result phrase for a duplicate. Stone, copy, and unknown rewards read as one Evolve Stone. */
-export function pullRewardText(reward: string | undefined, rarity: Rarity): string {
-  if (reward === 'essence') return `+${CONFIG.heroProgression.excessEssence} Essence`;
+/** Counted stone label. "1 Priest Stone", "2 Priest Stones". */
+export function heroStoneCount(heroId: string, count: number): string {
+  return `${fmt(count)} ${shortHeroName(heroId)} Stone${count === 1 ? '' : 's'}`;
+}
+
+/**
+ * Stone gem with a small face badge from the same portrait the roster card uses.
+ * The image alt is the hero's stone name ("Priest Stone").
+ */
+export function heroStoneIcon(heroId: string, stoneSrc: string, faceHtml = ''): string {
+  const name = `${shortHeroName(heroId)} Stone`;
+  const face = faceHtml ? `<span class="hero-stone-face">${faceHtml}</span>` : '';
+  return `<span class="hero-stone"><img class="hero-stone-gem" src="${esc(stoneSrc)}" alt="${esc(name)}" width="16" height="16">${face}</span>`;
+}
+
+/** Pull-result phrase for a duplicate. Stone, copy, and unknown rewards read as one of that hero's Stones. */
+export function pullRewardText(reward: string | undefined, rarity: Rarity, heroId: string): string {
   if (reward === 'shards') return `+${CONFIG.shardAltar.releaseShards[rarity]} shards`;
   if (reward === 'tome') return `+${CONFIG.skillTomes.overflowTomes} Skill Tome`;
   if (reward === 'gold') return 'gold';
-  return '+1 Evolve Stone';
+  return `+${heroStoneCount(heroId, 1)}`;
 }
 
 function pxButton(id: string, label: string, attrs: string, options: { disabled?: boolean; primary?: boolean } = {}): string {
@@ -86,11 +102,6 @@ export function renderLevelUp(state: ProgressionState, hero: OwnedHero, icons: P
   return `<section class="level-up${capped ? ' is-capped' : ''}" aria-label="Level up"><div class="level-head"><p class="level-figure"><span>Lv</span><b>${hero.level}</b><small>/ ${cap}</small></p><div class="xp-meter"><div class="xp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${current}" aria-valuetext="${capped ? 'Level cap' : `${fmt(hero.xp)} of ${fmt(need)} XP`}"><i style="width:${width}%"></i></div><p>${capped ? 'Max level' : `${fmt(hero.xp)} / ${fmt(need)} XP`}</p></div></div>${capped ? '<p class="level-cap">Level cap reached. Rations are not spent.</p>' : ''}<div class="ration-pills">${pills}</div><div class="level-actions">${pxButton('feed-next', 'To next level', 'data-progression-control="next"', { disabled: !!nextReason, primary: !nextReason })}${pxButton('feed-cap', 'To cap', 'data-progression-control="cap"', { disabled: !!capReason })}</div>${reasonLine ? `<p class="level-reason">${esc(reasonLine)}</p>` : ''}${splitReasons.map(line => `<p class="level-reason">${esc(line)}</p>`).join('')}${nextText ? `<p class="level-plan">${esc(nextText)}</p>` : ''}<p class="level-note">Battle XP still applies.</p></section>`;
 }
 
-function usesEssence(heroId: string): boolean {
-  const rarity = heroConfig(heroId).rarity;
-  return rarity === 'common' || rarity === 'rare';
-}
-
 function anchorText(heroId: string, rank: number): string {
   if (rank === 2) return e2AnchorText(heroId);
   if (rank === 4) return heroConfig(heroId).evolveE4.text;
@@ -104,35 +115,32 @@ export function renderEvolve(state: ProgressionState, hero: OwnedHero, icons: Pr
     const classes = ['evolve-node', anchor ? 'is-anchor' : '', rank === hero.evolve ? 'is-current' : '', rank < hero.evolve ? 'is-done' : ''].filter(Boolean).join(' ');
     return `<li class="${classes}"${rank === hero.evolve ? ' aria-current="step"' : ''}><b>E${rank}</b><span>${esc(text)}</span></li>`;
   }).join('');
-  const rare = usesEssence(hero.id);
   const cost = evolveCost(hero.evolve + 1);
-  const stoneReason = cost ? evolveReason(state, { type: 'evolveHero', heroId: hero.id, rank: hero.evolve + 1, useEssence: false }) : undefined;
-  const essenceReason = cost && rare ? evolveReason(state, { type: 'evolveHero', heroId: hero.id, rank: hero.evolve + 1, useEssence: true }) : undefined;
-  const wallet = `<div class="evolve-wallet"><span><img src="${esc(icons.stone)}" alt="" width="16" height="16">${fmt(hero.stones)} Evolve Stone${hero.stones === 1 ? '' : 's'}</span>${rare ? `<span><img src="${esc(icons.essence)}" alt="" width="16" height="16">${fmt(state.materials.essence)} Essence</span>` : ''}${cost ? `<span><img src="${esc(icons.gold)}" alt="" width="16" height="16">${fmt(cost.gold)} gold</span>` : ''}</div>`;
-  const pay = cost ? `<p class="evolve-pay">Next rank pays 1 Evolve Stone${rare ? ` or ${fmt(cost.essence)} Essence` : ''}.</p>` : '';
-  const reasons = [...new Set([stoneReason, essenceReason].filter((value): value is string => !!value))];
+  const reason = cost ? evolveReason(state, { type: 'evolveHero', heroId: hero.id, rank: hero.evolve + 1 }) : undefined;
+  const stone = heroStoneIcon(hero.id, icons.stone, icons.face?.(hero.id) ?? '');
+  const wallet = `<div class="evolve-wallet"><span>${stone}${heroStoneCount(hero.id, hero.stones)}</span>${cost ? `<span><img src="${esc(icons.gold)}" alt="" width="16" height="16">${fmt(cost.gold)} gold</span>` : ''}</div>`;
+  const pay = cost ? `<p class="evolve-pay">Next rank pays ${heroStoneCount(hero.id, 1)}.</p>` : '';
   const actions = cost
-    ? `<div class="evolve-actions">${pxButton('evolve-stone', 'Evolve with Stone', 'data-progression-control="review"', { disabled: !!stoneReason, primary: !stoneReason })}${rare ? pxButton('evolve-essence', 'Evolve with Essence', 'data-progression-control="review" data-value="essence"', { disabled: !!essenceReason }) : ''}</div>${reasons.map(reason => `<p class="evolve-reason">${esc(reason)}</p>`).join('')}`
+    ? `<div class="evolve-actions">${pxButton('evolve-stone', 'Evolve', 'data-progression-control="review"', { disabled: !!reason, primary: !reason })}</div>${reason ? `<p class="evolve-reason">${esc(reason)}</p>` : ''}`
     : '';
   const note = hero.evolve >= 6 ? `<p class="evolve-note">${esc(extraCopyNote(hero.id))}</p>` : '';
   return `<section class="evolve-screen" aria-label="Evolve"><ol class="evolve-track" aria-label="Evolution ranks">${nodes}</ol>${wallet}${pay}${actions}${note}</section>`;
 }
 
 function extraCopyNote(heroId: string): string {
-  if (usesEssence(heroId)) return `Extra copies become ${CONFIG.heroProgression.excessEssence} Essence.`;
   const rarity = heroConfig(heroId).rarity;
   return `Extra copies become ${CONFIG.shardAltar.releaseShards[rarity]} ${rarity} shards.`;
 }
 
-export function renderEvolveConfirm(state: ProgressionState, hero: OwnedHero, useEssence: boolean, icons: ProgressionIcons): string {
+export function renderEvolveConfirm(state: ProgressionState, hero: OwnedHero, icons: ProgressionIcons): string {
   const rank = hero.evolve + 1;
   const cost = evolveCost(rank);
-  const reason = evolveReason(state, { type: 'evolveHero', heroId: hero.id, rank, useEssence });
+  const reason = evolveReason(state, { type: 'evolveHero', heroId: hero.id, rank });
   const before = heroStats(state, hero);
   const after = heroStats(state, { ...hero, evolve: rank });
   const anchor = anchorText(hero.id, rank);
-  const price = cost ? `${fmt(cost.gold)} gold + ${useEssence ? `${fmt(cost.essence)} Essence` : '1 Evolve Stone'}` : '';
-  const priceIcon = useEssence ? icons.essence : icons.stone;
+  const price = cost ? `${fmt(cost.gold)} gold + ${heroStoneCount(hero.id, 1)}` : '';
+  const stone = heroStoneIcon(hero.id, icons.stone, icons.face?.(hero.id) ?? '');
   const row = (label: string, from: number, to: number) => `<div><dt>${label}</dt><dd>${fmt(from)} → ${fmt(to)}</dd></div>`;
-  return `<div class="star-overlay"><section class="gear-panel star-confirm evolve-confirm" role="dialog" aria-modal="true" aria-label="Confirm evolve"><h3>E${hero.evolve} → E${rank}</h3><p class="star-price"><img src="${esc(icons.gold)}" alt="" width="16" height="16"><img src="${esc(priceIcon)}" alt="" width="16" height="16"> ${esc(price)}</p><dl class="evolve-deltas">${row('HP', before.maxHp, after.maxHp)}${row('ATK', before.atk, after.atk)}${row('DEF', before.def, after.def)}</dl>${anchor ? `<p class="evolve-anchor">${esc(anchor)}</p>` : ''}<div class="evolve-actions">${pxButton('evolve-cancel', 'Cancel', 'data-progression-control="cancel"')}${pxButton('evolve-pay', 'Confirm', 'data-progression-control="pay"', { primary: true, disabled: !!reason })}</div>${reason ? `<p class="star-reason">${esc(reason)}</p>` : ''}</section></div>`;
+  return `<div class="star-overlay"><section class="gear-panel star-confirm evolve-confirm" role="dialog" aria-modal="true" aria-label="Confirm evolve"><h3>E${hero.evolve} → E${rank}</h3><p class="star-price"><img src="${esc(icons.gold)}" alt="" width="16" height="16">${stone} ${esc(price)}</p><dl class="evolve-deltas">${row('HP', before.maxHp, after.maxHp)}${row('ATK', before.atk, after.atk)}${row('DEF', before.def, after.def)}</dl>${anchor ? `<p class="evolve-anchor">${esc(anchor)}</p>` : ''}<div class="evolve-actions">${pxButton('evolve-cancel', 'Cancel', 'data-progression-control="cancel"')}${pxButton('evolve-pay', 'Confirm', 'data-progression-control="pay"', { primary: true, disabled: !!reason })}</div>${reason ? `<p class="star-reason">${esc(reason)}</p>` : ''}</section></div>`;
 }

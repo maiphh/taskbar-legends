@@ -18,18 +18,17 @@ import { welcomeLayout } from './welcome-layout';
 import { heroFrameFile } from './management/rarity-frame';
 import { raritySchema } from './config';
 import { drawRoleIcon, roleIconName } from './management/role-icons';
+import { heroStoneCount, shortHeroName } from './hero-name';
+
+export { shortHeroName };
 
 export type PanelTab = 'heroes' | 'gear' | 'recruit';
 export interface Rect { x: number; y: number; width: number; height: number }
-/** compactMenu.shortName: drop a leading 'Medieval ' and 'Martial Hero' â†’ 'Martial' (cards and compact pull cards). */
-export function shortHeroName(heroId: string): string {
-  return heroConfig(heroId).name.replace(' (recolored Wizard)', '').replace(/\s*\([^)]*\)/g, '').trim().replace(/^Medieval /, '').replace(/^Martial Hero\b/, 'Martial');
-}
 export const REVEAL_STAGE = { width: 896, height: 452 } as const;
 export interface SourceHitRegion extends Rect { kind: 'hud' | 'panel'; id: string }
 interface Control extends Rect { id: string; label: string; disabled: boolean; click(): void; tooltip: string; cardIndex?: number; layer?: number }
 /** One recruit result as the reveal shows it (gacha.md Â§9: badge kind from the post-pull star count, pity from the event). */
-export interface RevealPull { heroId: string; rarity: Rarity; pity: boolean; badge: 'new' | 'stone' | 'essence' | 'shards'; gold: number }
+export interface RevealPull { heroId: string; rarity: Rarity; pity: boolean; badge: 'new' | 'stone' | 'shards'; gold: number }
 interface Reveal { plan: RevealSchedule; count: 1 | 10; pulls: RevealPull[]; startedAt: number; skipped: boolean; cued: boolean; flash: boolean | null }
 /** What the welcome-back panel shows: the offline result (already credited) plus the farm stage and best item. */
 export interface WelcomeData { seconds: number; rawSeconds: number; capped: boolean; clears: number; gold: number; xp: number; chests: number;
@@ -473,7 +472,7 @@ export class PixelUI {
     this.current = state; this.width = width; this.coreY = coreY; this.scaleToCss = scaleToCss; this.controls.clear();
     if (!this.readyFlag) { this.syncControls(); return; }
     for (const event of state.events) if (event.seq > this.lastPullSeq && event.data.type === 'pull') {
-      const dupe = event.data.reward === 'shards' ? ` · +${CONFIG.shardAltar.releaseShards[event.data.rarity]} shards` : event.data.reward === 'tome' ? ' · Skill Tome' : event.data.reward === 'gold' ? ' · gold' : event.data.reward === 'essence' ? ` · +${CONFIG.heroProgression.excessEssence} Essence` : ' · +1 Evolve Stone';
+      const dupe = event.data.reward === 'shards' ? ` · +${CONFIG.shardAltar.releaseShards[event.data.rarity]} shards` : event.data.reward === 'tome' ? ' · Skill Tome' : event.data.reward === 'gold' ? ' · gold' : ` · +${heroStoneCount(event.data.heroId, 1)}`;
       this.history.unshift(`${heroConfig(event.data.heroId).name} · ${event.data.rarity}${event.data.duplicate ? dupe : ' · NEW'}`);
       if (this.history.length > 10) this.history.pop(); this.lastPullSeq = event.seq;
     }
@@ -490,9 +489,9 @@ export class PixelUI {
     for (let y = -1; y <= h; y += 1) for (let x = -1; x <= w; x += 1) if (!inked(x, y) && (inked(x - 1, y) || inked(x + 1, y) || inked(x, y - 1) || inked(x, y + 1))) ctx.fillRect(x0 + x, y0 + y, 1, 1);
     for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const cell = map[y]?.[x]; if (cell && cell !== '.') { ctx.fillStyle = colors[cell] ?? '#ffffff'; ctx.fillRect(x0 + x, y0 + y, 1, 1); } }
   }
-  private drawBadge(ctx: CanvasRenderingContext2D, kind: 'new' | 'duplicateStar' | 'duplicateTome' | 'duplicateShards' | 'duplicateGold' | 'duplicateEssence' | 'pity', x: number, y: number, amount = 0, alignRight = false): void {
-    const spec = CONFIG.ui.badges[kind], prefix = kind === 'duplicateStar' || kind === 'duplicateEssence' ? '' : kind.startsWith('duplicate') ? 'DUPE ' : '';
-    const label = prefix + spec.label.replace('{gold}', String(amount)).replace('{shards}', String(amount)).replace('{tomes}', String(CONFIG.skillTomes.overflowTomes)).replace('{essence}', String(amount)), width = this.measureText(label, BODY, true) + 8, left = alignRight ? x - width : x;
+  private drawBadge(ctx: CanvasRenderingContext2D, kind: 'new' | 'duplicateStar' | 'duplicateTome' | 'duplicateShards' | 'duplicateGold' | 'pity', x: number, y: number, amount = 0, alignRight = false, labelOverride?: string): void {
+    const spec = CONFIG.ui.badges[kind], prefix = kind === 'duplicateStar' ? '' : kind.startsWith('duplicate') ? 'DUPE ' : '';
+    const label = labelOverride ?? prefix + spec.label.replace('{gold}', String(amount)).replace('{shards}', String(amount)).replace('{tomes}', String(CONFIG.skillTomes.overflowTomes)), width = this.measureText(label, BODY, true) + 8, left = alignRight ? x - width : x;
     ctx.fillStyle = spec.fill; ctx.fillRect(left, y, width, CONFIG.ui.badges.heightPx);
     this.text(ctx, label, left + 4, y + 1, spec.ink, BODY, true, undefined, { exactY: true });
   }
@@ -526,8 +525,7 @@ export class PixelUI {
       this.drawBadge(ctx, 'duplicateShards', right, y, CONFIG.shardAltar.releaseShards[pull.rarity], true);
       return;
     }
-    if (pull.badge === 'essence') { this.drawBadge(ctx, 'duplicateEssence', right, y, CONFIG.heroProgression.excessEssence, true); return; }
-    if (pull.badge === 'stone') { this.drawBadge(ctx, 'duplicateStar', right, y, 1, true); return; }
+    if (pull.badge === 'stone') { this.drawBadge(ctx, 'duplicateStar', right, y, 1, true, `+${heroStoneCount(pull.heroId, 1)}`); return; }
     this.drawBadge(ctx, pull.badge === 'new' ? 'new' : 'duplicateGold', right, y, pull.gold, true);
   }
 

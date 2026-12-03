@@ -324,15 +324,6 @@
       1.6,
       1.84
     ],
-    "essenceCost": [
-      20,
-      30,
-      45,
-      60,
-      80,
-      100
-    ],
-    "excessEssence": 10,
     "e2Potency": 1.2,
     "rations": {
       "basic": 4000,

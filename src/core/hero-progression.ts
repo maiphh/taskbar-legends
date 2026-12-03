@@ -1,4 +1,5 @@
 import { CONFIG, heroConfig } from '../config';
+import { heroStoneNeed } from '../hero-name';
 import { goldChange } from './events';
 import { grantXp, heroStats } from './economy';
 import type { EvolveHero, FeedRations, GameState, OwnedHero } from './model';
@@ -7,7 +8,7 @@ type Ration = keyof GameState['materials']['rations'];
 const sizes: Ration[] = ['basic', 'fine', 'rich'];
 export const xpToNext = (level: number) => Math.round(CONFIG.growth.xpToNext.a * level ** CONFIG.growth.xpToNext.p);
 export const evolveCost = (rank: number) => rank >= 1 && rank <= 6 ? {
-  gold: CONFIG.heroProgression.evolveGold[rank - 1]!, essence: CONFIG.heroProgression.essenceCost[rank - 1]!, stones: 1,
+  gold: CONFIG.heroProgression.evolveGold[rank - 1]!, stones: 1,
 } : undefined;
 export const evolveAnchor = (heroId: string, rank: number) => rank === 2 ? `Signature potency +${Math.round((CONFIG.heroProgression.e2Potency - 1) * 100)}%` : rank === 4 ? heroConfig(heroId).evolveE4.text : '';
 export function evolvePreview(state: GameState, hero: OwnedHero) {
@@ -27,17 +28,13 @@ export function evolveReason(state: Pick<GameState, 'gold' | 'materials' | 'rost
   if (!cost) return 'Maximum evolution reached.';
   if (action.rank !== hero.evolve + 1) return 'Review the current rank.';
   if (state.gold < cost.gold) return `Need ${cost.gold - state.gold} more gold.`;
-  const rarity = heroConfig(hero.id).rarity;
-  if (action.useEssence && rarity !== 'common' && rarity !== 'rare') return 'Only Common and Rare heroes use Essence.';
-  if (action.useEssence ? state.materials.essence < cost.essence : hero.stones < 1)
-    return action.useEssence ? `Need ${cost.essence} Essence.` : 'Need an Evolve Stone.';
+  if (hero.stones < 1) return heroStoneNeed(hero.id);
 }
 export function applyEvolve(state: GameState, action: EvolveHero): boolean {
   if (evolveReason(state, action)) return false;
   const hero = state.roster.find(h => h.id === action.heroId)!;
   const cost = evolveCost(action.rank)!;
-  if (action.useEssence) state.materials.essence -= cost.essence;
-  else hero.stones--;
+  hero.stones--;
   hero.evolve = action.rank;
   state.quests.bestEvolve = Math.max(state.quests.bestEvolve, hero.evolve);
   goldChange(state, -cost.gold, 'evolve');

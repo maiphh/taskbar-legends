@@ -175,10 +175,8 @@ export function pull(state: GameState, ticket: TicketType = 'normal'): void {
   }
   const existing = state.roster.find(hero => hero.id === draw.hero.id);
   const capped = existing?.evolve === 6;
-  const excessRarity = draw.rarity === 'common' || draw.rarity === 'rare';
   if (existing) {
     if (!capped) existing.stones++;
-    else if (excessRarity) state.materials.essence += CONFIG.heroProgression.excessEssence;
     else state.shards += CONFIG.shardAltar.releaseShards[draw.rarity];
   } else {
     const averageLevel = state.partyIds.reduce((sum, id) => sum + getOwned(state, id).level, 0) / state.partyIds.length;
@@ -188,7 +186,7 @@ export function pull(state: GameState, ticket: TicketType = 'normal'): void {
   state.stats.pulls += 1; state.economyRevision += 1;
   if (state.roster.length === CONFIG.heroes.length && state.metrics.fullRosterTick === null) state.metrics.fullRosterTick = state.tick;
   // 1.3.0 logs pity as a boolean; with recruitPity on it names the guarantee (designer answer 4).
-  emit(state, { type: 'pull', ticket, heroId: draw.hero.id, rarity: draw.rarity, duplicate: !!existing, ...(existing ? { reward: !capped ? 'stone' as const : excessRarity ? 'essence' as const : 'shards' as const } : {}), pity: luckOn ? draw.kind : draw.pity });
+  emit(state, { type: 'pull', ticket, heroId: draw.hero.id, rarity: draw.rarity, duplicate: !!existing, ...(existing ? { reward: !capped ? 'stone' as const : 'shards' as const } : {}), pity: luckOn ? draw.kind : draw.pity });
 }
 export function gearScore(item: Gear): number {
   const stats = item.stats;

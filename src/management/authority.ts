@@ -35,7 +35,7 @@ export interface ManagementSnapshot {
   eliteTickets: number;
   quests: { step: number; day: number; rows: ReturnType<typeof questRows> };
   recruit: { cost: number; normal: ReturnType<typeof recruitMeters>; elite: ReturnType<typeof recruitMeters>; beginnerRemaining: number };
-  recentPulls: { seq: number; heroId: string; rarity: Rarity; duplicate: boolean; reward?: 'copy' | 'gold' | 'tome' | 'shards' | 'stone' | 'essence'; pity: string | boolean | null }[];
+  recentPulls: { seq: number; heroId: string; rarity: Rarity; duplicate: boolean; reward?: 'copy' | 'gold' | 'tome' | 'shards' | 'stone'; pity: string | boolean | null }[];
   lastEnhance?: Extract<GameState['events'][number]['data'], { type: 'enhanceAttempt' }>;
   lastAutoEnhance?: Extract<GameState['events'][number]['data'], { type: 'autoEnhance' }>;
   lastQuickEquip?: Extract<GameState['events'][number]['data'], { type: 'quickEquip' }>;

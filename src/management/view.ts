@@ -22,7 +22,7 @@ import { formationDrop } from './formation';
 import { ManagementTooltip } from './tooltip';
 import { drawerItems, type EquipSlot } from './equip-model';
 import { shouldRunManagementAnimation } from './animation';
-import { heroRankLabel, pullRewardText, renderEvolveConfirm, renderEvolve, renderLevelUp } from './progression-view';
+import { heroRankLabel, heroStoneIcon, pullRewardText, renderEvolveConfirm, renderEvolve, renderLevelUp } from './progression-view';
 import { rosterScroll, syncRosterRail } from './roster-scroll';
 import { heroFrameStyle } from './rarity-frame';
 import { heroGearStats, powerParts } from '../core/power';
@@ -424,7 +424,7 @@ export class ManagementView {
     this.skillReview = null; this.evolveReview = null; this.equipOpen = false; this.runeOpen = false;
     const hero = state.roster.find(value => value.id === this.selectedHero);
     if (confirm && tab === 'evolve' && hero && hero.evolve < 6) {
-      this.evolveReview = { action: { type: 'evolveHero', heroId: hero.id, rank: hero.evolve + 1, useEssence: false }, revision: state.revision, returnFocus: 'evolve-stone' };
+      this.evolveReview = { action: { type: 'evolveHero', heroId: hero.id, rank: hero.evolve + 1 }, revision: state.revision, returnFocus: 'evolve-stone' };
       this.restoreFocusControl = 'evolve-cancel';
     }
     this.contentKey = ''; this.renderNav(); this.renderContent();
@@ -535,7 +535,7 @@ export class ManagementView {
       const pulls: RevealPull[] = reply.snapshot.recentPulls.filter(pull => pull.seq > lastSeq).map(pull => {
         const rarity = raritySchema.parse(pull.rarity);
         return { heroId: pull.heroId, rarity, pity: pull.pity !== false && pull.pity !== null,
-          badge: !pull.duplicate ? 'new' : pull.reward === 'shards' ? 'shards' : pull.reward === 'essence' ? 'essence' : 'stone', gold: Math.round(CONFIG.runtime.duplicateGold * CONFIG.rarity.statMult[rarity]) };
+          badge: !pull.duplicate ? 'new' : pull.reward === 'shards' ? 'shards' : 'stone', gold: Math.round(CONFIG.runtime.duplicateGold * CONFIG.rarity.statMult[rarity]) };
       });
       if (!pulls.length || this.closed || this.tab !== 'recruit') return;
       const ui = this.ensureRevealUi();
@@ -575,8 +575,8 @@ export class ManagementView {
     const list = this.revealHost.querySelector<HTMLUListElement>('#recruit-result-description'); if (!list) return;
     list.innerHTML = pulls.map(pull => {
       const hero = CONFIG.heroes.find(value => value.id === pull.heroId), role = hero ? getPartyHeroDefinition(hero.id).role : 'unknown';
-      const reward = pull.badge === 'essence' ? 'essence' : pull.badge === 'shards' ? 'shards' : 'stone';
-      const outcome = pull.badge === 'new' ? 'New hero' : `Duplicate, ${pullRewardText(reward, pull.rarity)}`;
+      const reward = pull.badge === 'shards' ? 'shards' : 'stone';
+      const outcome = pull.badge === 'new' ? 'New hero' : `Duplicate, ${pullRewardText(reward, pull.rarity, pull.heroId)}`;
       return `<li>${esc(shortName(pull.heroId))}, ${esc(pull.rarity)}, ${esc(role)}, ${outcome}${pull.pity ? ', pity' : ''}</li>`;
     }).join('');
   }
@@ -859,9 +859,8 @@ export class ManagementView {
       if (control === 'feed') { void this.command({ type: 'feedRations', heroId: hero.id, mode: 'one', size: button.dataset.value as 'basic' | 'fine' | 'rich' }); return; }
       if (control === 'next' || control === 'cap') { void this.command({ type: 'feedRations', heroId: hero.id, mode: control }); return; }
       if (control === 'review') {
-        const returnFocus = button.dataset.value === 'essence' ? 'evolve-essence' : 'evolve-stone';
         this.skillReview = null;
-        this.evolveReview = { action: { type: 'evolveHero', heroId: hero.id, rank: hero.evolve + 1, useEssence: button.dataset.value === 'essence' }, revision: state.revision, returnFocus };
+        this.evolveReview = { action: { type: 'evolveHero', heroId: hero.id, rank: hero.evolve + 1 }, revision: state.revision, returnFocus: 'evolve-stone' };
         this.restoreFocusControl = 'evolve-cancel';
         this.contentKey = ''; this.renderContent(); return;
       }
@@ -1041,7 +1040,7 @@ export class ManagementView {
   private renderContent(): void {
     const state = this.snapshotValue; if (!state || this.closed) return;
     if (this.evolveReview && !state.roster.some(hero => hero.id === this.evolveReview?.action.heroId)) this.evolveReview = null;
-    const evolveToken = this.evolveReview ? `${this.evolveReview.action.heroId}:${this.evolveReview.action.rank}:${this.evolveReview.action.useEssence}` : '';
+    const evolveToken = this.evolveReview ? `${this.evolveReview.action.heroId}:${this.evolveReview.action.rank}` : '';
     const signature = `${this.root.dataset.preset}:${this.tab}:${this.gearPage}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${evolveToken}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.enhancePanel}:${this.enhancePicker}:${this.enhanceTarget}:${this.enhanceResult?.attempts}:${this.enhanceFeedback}:${this.runeOpen}:${this.runeSlot}:${this.runeItem}:${this.runeFilter}:${this.runeEnhance}:${this.runePicker}:${this.runeTarget}:${this.runeResult?.attempts}:${this.runeNote}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}`;
     if (signature === this.contentKey || this.rosterPanning()) return;
     if (this.formationGesture) { this.deferredFormationRender = true; return; }
@@ -1411,7 +1410,8 @@ export class ManagementView {
   private progressionIcons() {
     return {
       basic: asset('ui/icon-ration-basic.png'), fine: asset('ui/icon-ration-fine.png'), rich: asset('ui/icon-ration-rich.png'),
-      stone: asset('ui/icon-stone.png'), essence: asset('ui/icon-essence.png'), gold: asset('ui/icon-gold.png'),
+      stone: asset('ui/icon-stone.png'), gold: asset('ui/icon-gold.png'),
+      face: (heroId: string) => this.heroAvatar(heroId, 16),
     };
   }
   private progressionScreen(state: ManagementSnapshot, hero: LoadoutHero, tab: 'levelUp' | 'evolve'): string {
@@ -1613,7 +1613,7 @@ export class ManagementView {
       ${detail}<div class="roster-toolbar"><h3>Roster</h3><small>${state.roster.length} / ${CONFIG.heroes.length} owned</small>${filters}<span class="roster-order" title="Formation heroes first, then highest Power">Order: Formation → Power</span></div>
       <div class="hero-shelf"><section class="hero-strip" data-scroll="hero-strip" aria-label="Hero roster" data-control="roster-strip" tabindex="0">${cards}${locked}</section><input class="roster-rail" aria-label="Scroll hero roster" data-control="roster-rail" type="range" min="0" max="100" value="0"></div></section>`;
     if (this.skillReview && entry) return [`<div inert class="hero-backdrop">${book}</div>${this.skillScreen(state, entry.hero, true)}`, ''];
-    if (this.evolveReview && entry && this.evolveReview.action.heroId === entry.id) return [`<div inert class="hero-backdrop">${book}</div>${renderEvolveConfirm(state, entry.hero, this.evolveReview.action.useEssence === true, this.progressionIcons())}`, ''];
+    if (this.evolveReview && entry && this.evolveReview.action.heroId === entry.id) return [`<div inert class="hero-backdrop">${book}</div>${renderEvolveConfirm(state, entry.hero, this.progressionIcons())}`, ''];
     return [book, ''];
   }
 
@@ -1867,8 +1867,13 @@ export class ManagementView {
     const options = (['normal', 'elite'] as const).map(ticket => `<button class="ticket-choice" type="button" ${control('pool-' + ticket)} data-ticket="${ticket}" aria-pressed="${selected === ticket}">
       <b><i class="ticket-icon ${ticket === 'elite' ? 'elite-ticket' : ''}"></i>${title(ticket)}</b>
       ${raritySchema.options.map(rarity => `<span>${pct(ticketRates[ticket][rarity])}</span>`).join('')}</button>`).join('');
-    const history = [...state.recentPulls].reverse().map(result => `<li data-rarity="${esc(result.rarity)}">${shape(result.rarity)}${esc(shortName(result.heroId))}${result.duplicate ? ` <span class="px-badge">${esc(pullRewardText(result.reward, result.rarity))}</span>` : ' <span class="px-badge px-green">NEW</span>'}${result.pity ? ' <span class="px-badge px-gold">PITY</span>' : ''}</li>`).join('') || '<li class="px-muted">No pulls yet.</li>';
-    const details = `Epic+ guaranteed within ${epicWindow} pulls in each pool. Normal stops at Epic. Copies grant one Evolve Stone. At E6, extra Common/Rare copies become Essence and Epic/Legendary copies become shards.`;
+    const history = [...state.recentPulls].reverse().map(result => {
+      const stone = result.duplicate && result.reward !== 'shards' && result.reward !== 'tome' && result.reward !== 'gold';
+      const icon = stone ? heroStoneIcon(result.heroId, asset('ui/icon-stone.png'), this.heroAvatar(result.heroId, 16)) : '';
+      const badge = result.duplicate ? `<span class="px-badge">${esc(pullRewardText(result.reward, result.rarity, result.heroId))}</span>` : '<span class="px-badge px-green">NEW</span>';
+      return `<li data-rarity="${esc(result.rarity)}">${shape(result.rarity)}${icon}${esc(shortName(result.heroId))} ${badge}${result.pity ? ' <span class="px-badge px-gold">PITY</span>' : ''}</li>`;
+    }).join('') || '<li class="px-muted">No pulls yet.</li>';
+    const details = `Epic+ guaranteed within ${epicWindow} pulls in each pool. Normal stops at Epic. Copies grant that hero's Stone. At E6, extra copies become that rarity's shards.`;
     const actions = this.bulkRevision !== null ? `<strong>Spend ${cost * 10} ${title(selected)} tickets?</strong>${button('bulk-cancel', 'Cancel', 'data-action="bulk-cancel"')}${button('bulk-confirm', 'Confirm x10', 'data-action="bulk-confirm"', { primary: true, disabled: balance < cost * 10 })}`
       : `${button('pull-one', `Recruit x1 · ${cost} ${title(selected)}`, 'data-action="pull-one"', { disabled: balance < cost, primary: true })}${button('pull-ten', `Recruit x10 · ${cost * 10} ${title(selected)}`, 'data-action="pull-ten"', { disabled: balance < cost * 10, primary: true })}`;
     return [`<h2>Recruit</h2><div class="summon-desk"><section class="px-banner"><h3>Summoning Hall</h3><span class="px-pview" ${heroFrameStyle(heroConfig(featured).rarity)}>${this.portrait(featured, this.portraitScale(featured, 160, 112))}</span>

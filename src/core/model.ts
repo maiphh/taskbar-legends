@@ -21,10 +21,10 @@ export const hallIdSchema = z.enum(['embers', 'hexes']);
 export type HallId = z.infer<typeof hallIdSchema>;
 const floorNumber = positive.max(CONFIG.halls.gold.length);
 export const emptyRations = () => ({ basic: 0, fine: 0, rich: 0 });
-export const emptyMaterials = () => ({ rations: emptyRations(), tomes: 0, essence: 0 });
+export const emptyMaterials = () => ({ rations: emptyRations(), tomes: 0 });
 const fraction = finite.nonnegative().lt(1);
 const rationCounts = (value: typeof natural | typeof fraction) => z.object({ basic: value, fine: value, rich: value }).strict();
-const materialsSchema = z.object({ rations: rationCounts(natural), tomes: natural, essence: natural }).strict();
+const materialsSchema = z.object({ rations: rationCounts(natural), tomes: natural }).strict();
 const hallRecords = z.array(finite.positive()).max(CONFIG.halls.gold.length);
 const hallsSchema = z.object({
   best: z.object({ embers: hallRecords, hexes: hallRecords }).strict(),
@@ -123,7 +123,7 @@ const progressSchema = z.union([campaignSchema, z.object({
 export type Progress = z.infer<typeof progressSchema>;
 export const feedRationsSchema = z.object({ type: z.literal('feedRations'), heroId: z.string(), mode: z.enum(['one','next','cap']), size: z.enum(['basic','fine','rich']).optional() }).strict();
 export type FeedRations = z.infer<typeof feedRationsSchema>;
-export const evolveHeroSchema = z.object({ type: z.literal('evolveHero'), heroId: z.string(), rank: positive.max(6), useEssence: z.boolean().optional() }).strict();
+export const evolveHeroSchema = z.object({ type: z.literal('evolveHero'), heroId: z.string(), rank: positive.max(6) }).strict();
 export type EvolveHero = z.infer<typeof evolveHeroSchema>;
 const rankSkillSchema = z.object({ type: z.literal('rankSkill'), heroId: z.string(), rank: positive.max(CONFIG.skillTomes.ranks.length) }).strict();
 export type RankSkill = z.infer<typeof rankSkillSchema>;
@@ -194,7 +194,7 @@ const eventDataSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('pinHall'), hall: hallIdSchema, floor: floorNumber }).strict(),
   z.object({ type: z.literal('unpinHall') }).strict(),
   z.object({ type: z.literal('retry'), stage: stageNumber, manual: z.boolean() }),
-  z.object({ type: z.literal('pull'), ticket: ticketTypeSchema.optional(), heroId: z.string(), rarity: raritySchema, duplicate: z.boolean(), reward: z.enum(['copy', 'gold', 'tome', 'shards', 'stone', 'essence']).optional(), pity: z.union([z.boolean(), z.enum(['legend', 'epic', 'newHero']), z.null()]) }),
+  z.object({ type: z.literal('pull'), ticket: ticketTypeSchema.optional(), heroId: z.string(), rarity: raritySchema, duplicate: z.boolean(), reward: z.enum(['copy', 'gold', 'tome', 'shards', 'stone']).optional(), pity: z.union([z.boolean(), z.enum(['legend', 'epic', 'newHero']), z.null()]) }),
   z.object({ type: z.literal('gear'), gearId: itemIdSchema, slot: slotSchema, rarity: raritySchema }),
   z.object({ type: z.literal('rune'), runeId: runeIdSchema, slot: runeSlotSchema, rarity: raritySchema }),
   z.object({ type: z.literal('runeSalvage'), runeId: runeIdSchema, gold: natural, reason: z.enum(['manual', 'overflow']) }),

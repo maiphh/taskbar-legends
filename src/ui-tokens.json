@@ -309,11 +309,6 @@
       "ink": "#1a1214",
       "label": "+1 STONE"
     },
-    "duplicateEssence": {
-      "fill": "#9dcf9a",
-      "ink": "#102014",
-      "label": "+{essence} ESSENCE"
-    },
     "duplicateTome": {
       "fill": "#c19cd9",
       "ink": "#0d121b",

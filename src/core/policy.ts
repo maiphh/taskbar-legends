@@ -40,13 +40,12 @@ export function referencePolicy(state: GameState, cursor: PolicyCursor): void {
       upgrade(state, item.id);
     }
     // Evolve after equipped upgrades. Early gold still finishes gear, as in the pre-evolve
-    // reference sink. Once upgrades no longer fit, leftover gold buys the next evolve rank.
+    // reference sink. Once upgrades no longer fit, leftover gold buys the next rank
+    // when that hero already holds their own stone.
     for (const id of state.partyIds) {
       const hero = state.roster.find(value => value.id === id)!;
       while (hero.evolve < 6 && state.gold >= evolveCost(hero.evolve + 1)!.gold) {
-        const rarity = heroConfig(id).rarity;
-        const useEssence = hero.stones === 0 && (rarity === 'common' || rarity === 'rare');
-        if (!applyEvolve(state, { type: 'evolveHero', heroId: id, rank: hero.evolve + 1, useEssence })) break;
+        if (!applyEvolve(state, { type: 'evolveHero', heroId: id, rank: hero.evolve + 1 })) break;
       }
     }
     for (;;) {

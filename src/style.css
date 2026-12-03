@@ -1411,6 +1411,10 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 .evolve-wallet { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
 .evolve-wallet span { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
 .evolve-wallet img { width:16px; height:16px; image-rendering:pixelated; }
+.hero-stone { position:relative; display:inline-block; width:16px; height:16px; flex:none; vertical-align:middle; }
+.hero-stone-gem { display:block; width:16px; height:16px; image-rendering:pixelated; }
+.hero-stone-face { position:absolute; right:0; bottom:0; width:8px; height:8px; overflow:hidden; box-shadow:0 0 0 1px #1a1214; background:#241c18; line-height:0; }
+.hero-stone-face .px-portrait { width:8px; height:8px; max-width:8px; max-height:8px; object-fit:cover; image-rendering:pixelated; display:block; }
 .evolve-deltas { display:grid; gap:4px; margin:8px 0; }
 .evolve-deltas div { display:flex; justify-content:space-between; gap:12px; }
 .evolve-deltas dt { color:#b9bdc8; }
@@ -1419,6 +1423,7 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 .star-confirm.evolve-confirm { width:min(440px,calc(100% - 24px)); max-height:calc(100% - 24px); overflow:auto; }
 .evolve-confirm .star-price { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .evolve-confirm .star-price img { width:16px; height:16px; image-rendering:pixelated; }
+.evolve-wallet .hero-stone-face img,.evolve-confirm .hero-stone-face img,.px-list .hero-stone-face img { width:8px; height:8px; }
 [data-preset="960"] .level-up,[data-preset="960"] .evolve-screen { gap:4px; }
 [data-preset="960"] .level-figure b { font-size:28px; line-height:32px; }
 [data-preset="960"] .level-head { gap:8px; }

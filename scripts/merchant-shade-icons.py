@@ -32,12 +32,11 @@ PICKS = {
     'ration-fine': ('pixelquest16-aug-2025-tavern.png', 0, 2),     # ham
     'ration-rich': ('pixelquest16-aug-2025-tavern.png', 0, 3),     # roast
     'stone': ('pixelquest16-july-2025-cave.png', 1, 3),            # red gem
-    'essence': ('pixelquest16-july-2025-cave.png', 1, 2),          # green gem
 }
 
 def main() -> None:
     icons = {key: cell(*pick) for key, pick in PICKS.items()}
-    for key in ('gold', 'shard', 'tome', 'ticket', 'role-tank', 'role-dps', 'role-support', 'ration-basic', 'ration-fine', 'ration-rich', 'stone', 'essence'):
+    for key in ('gold', 'shard', 'tome', 'ticket', 'role-tank', 'role-dps', 'role-support', 'ration-basic', 'ration-fine', 'ration-rich', 'stone'):
         icons[key].save(UI / f'icon-{key}.png')
     # insignia: home, heroes, formation(kept), gear, recruit, stages(kept), settings(kept), ticket, quests(new slot 8)
     old = Image.open(UI / 'dungeon/insignia.png').convert('RGBA')

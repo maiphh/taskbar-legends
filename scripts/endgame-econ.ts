@@ -31,8 +31,7 @@ export function endgameEconomy(seed = 1, days = 7, openSeconds = CONFIG.referenc
       const hero = state.roster.find(h => h.id === id)!;
       while (hero.evolve < 6) {
         const cost = evolveCost(hero.evolve + 1)!;
-        const useEssence = !hero.stones && ['common', 'rare'].includes(heroConfig(id).rarity);
-        if (!applyEvolve(state, { type: 'evolveHero', heroId: id, rank: hero.evolve + 1, useEssence })) break;
+        if (!applyEvolve(state, { type: 'evolveHero', heroId: id, rank: hero.evolve + 1 })) break;
         spending.evolve += cost.gold;
       }
       applyFeed(state, { type: 'feedRations', heroId: id, mode: 'cap' });

@@ -63,7 +63,7 @@ it('commits ten overflow rewards once and preserves the ten reveal identities an
   }
   const full = recruit(6), base = recruit(0);
   expect(full.pulls).toHaveLength(10);
-  expect(full.pulls.every(p => p.reward === 'essence' || p.reward === 'shards')).toBe(true);
+  expect(full.pulls.every(p => p.reward === 'shards')).toBe(true);
   expect(full.pulls.map(p => [p.heroId, p.pity])).toEqual(base.pulls.map(p => [p.heroId, p.pity]));
   expect([full.state.materials.tomes, full.state.gold, full.state.rng]).toEqual([0, 0, base.state.rng]);
 });
