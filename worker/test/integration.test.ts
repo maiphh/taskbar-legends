@@ -25,7 +25,9 @@ afterAll(async () => {
 });
 async function post(path: string, body: unknown, token?: string, key?: string) {
   const response = await fetch(`${base}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(key ? { 'Idempotency-Key': key } : {}) }, body: JSON.stringify(body) });
-  return { status: response.status, body: await response.json() };
+  const text = await response.text();
+  let parsed: unknown; try { parsed = JSON.parse(text); } catch { throw new Error(`${path}: HTTP ${response.status}: ${text.slice(0, 200)}`); }
+  return { status: response.status, body: parsed };
 }
 describe('Neon Worker integration', () => {
   it.skipIf(!databaseUrl)('creates, syncs, retries, enhances, and resolves a second device conflict', async () => {
@@ -88,5 +90,8 @@ describe('Neon Worker integration', () => {
     expect((resolved.body as SyncResponse).revision).toBe(current.revision + 1);
     const ledger = await pool.query('SELECT currency, delta FROM wallet_ledger WHERE player_id=$1', [playerId]);
     expect(ledger.rows.filter(row => row.currency === 'tickets' && Number(row.delta) < 0)).toHaveLength(1);
+    const materials = await pool.query("SELECT currency,balance FROM wallets WHERE player_id=$1 AND currency LIKE 'acolyte%' OR player_id=$1 AND currency='tomes'", [playerId]);
+    expect(materials.rows).toHaveLength(7);
+    expect(materials.rows.every(row => Number(row.balance) >= 0)).toBe(true);
   }, 180_000);
 });
