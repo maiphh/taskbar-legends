@@ -13,7 +13,7 @@ These are base odds, before guarantees. Normal retains the former Common, Rare a
 
 - **First Elite Legendary.** If the first nine Elite pulls miss, the tenth gives a Legendary. Any earlier Elite Legendary fulfills the guarantee. Single pulls and batches share the same saved counter. Normal pulls never advance it.
 - **Continuing pity.** Each pool tracks its own Epic-or-better drought. On the 30th pull after 29 misses, Normal gives an Epic and Elite rolls 60% Epic / 40% Legendary unless Legendary pity is due. With the standard recruit-pity rule enabled, Elite guarantees Legendary within 60 pulls. Both pools prefer a new eligible hero after 19 consecutive duplicates while one remains. If the rarity guarantee takes precedence, the new-hero guarantee carries forward on a duplicate.
-- **Copies.** A duplicate banks a discounted one-star promotion up through 6★. Further copies grant a Skill Tome, or rarity shards at maximum Anoint.
+- **Copies.** A duplicate of a hero below E6 grants one Evolve Stone. At E6, a Common or Rare copy grants 10 Essence and an Epic or Legendary copy grants that rarity's shards. See [Level Up and Evolve](progression.md).
 - **Ticket sources.** Starter, campaign, hall, offline and Shard Altar tickets are Normal. Elite tickets come from graduation and the milestones below. Elite rolls use their own seeded stream, which is saved after each pull.
 
 ## Quest rewards
@@ -44,14 +44,16 @@ Daily battle tasks count clears during open play. Progress and unclaimed daily r
 |---|---|
 | Clear chapter 1 (stage 1-10) | 3 Normal and 500 gold |
 | Complete the campaign (stage 2-10) | 1 Elite |
-| Anoint a hero | 1 Elite |
-| Raise a hero to 6★ | 2 Normal |
+| Reach E2 | 1 Elite |
+| Reach E6 | 2 Normal |
 | Clear floor 5 in either hall | 2 Normal |
 | Make 50 total pulls across both pools | 1 Elite |
 
 Reward amounts and targets live in `src/design-config.json` under `quests`. Elite odds and the beginner guarantee live under `eliteRecruit`.
 
 ## Seven-day fresh-account economy
+
+The table below is the historical measurement from the retired star and Anoint economy. It is not the 1.17.0 reference sim. Current gold figures are in [Level Up and Evolve](progression.md).
 
 | Seed 1, seven days | Gold earned | Gold spent | Gold left | Share spent | Single-pool tickets | Normal earned | Elite earned |
 |---|---:|---:|---:|---:|---:|---:|---:|

@@ -12,11 +12,11 @@ const veteran = { ...base('fw'), level: 25, evolve: 6, stones: 0 };
 const equipped = { ...veteran, equipment: { ...veteran.equipment, weapon: starterWeapon.id } };
 const examples: OwnedHero[] = [
   ...['mw1', 'hk1', 'mh2', 'hu2', 'ew1', 'priest', 'fw', 'mk2'].map(base),
-  veteran, equipped, { ...equipped, evolve: 1 }, { ...equipped, evolve: 1, skillRank: 4 },
+  veteran, equipped, { ...equipped, skillRank: 4 },
 ];
 
 const table = [
-  '| Hero | Rarity · role | Level | Stars | Anoint | Gear | Tome rank | HP / ATK / DEF | SPD | Power |',
+  '| Hero | Rarity · role | Level | Evolve | Stones | Gear | Tome rank | HP / ATK / DEF | SPD | Power |',
   '| --- | --- | ---: | ---: | ---: | --- | ---: | --- | ---: | ---: |',
   ...examples.map(hero => {
     const { name, role, rarity } = heroConfig(hero.id);

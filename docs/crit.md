@@ -40,7 +40,7 @@ The reference SPD is 165 in balance 1.14.0. Power is a pure display estimate and
 
 ## Stats tab
 
-CRIT chance and CRIT damage use the existing "hero + gear" format, e.g. `5% + 4%` and `150% + 20%`. Hero-only values include base, role, rarity, level, stars and Anoint; the `+ N` is from equipped items.
+CRIT chance and CRIT damage use the existing "hero + gear" format, e.g. `5% + 4%` and `150% + 20%`. Hero-only values include base, role, rarity, and level. Evolve rank does not change crit. The `+ N` is from equipped items.
 
 ## Popups
 
