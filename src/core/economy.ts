@@ -362,11 +362,11 @@ export function enhance(state: GameState, id: ItemId): EnhanceAttempt | null {
 }
 /** Legacy action name and reference policy both use the same success-roll path. */
 export const upgrade = enhance;
-export function autoEnhance(state: GameState, id: ItemId, target: number) {
+export function autoEnhance(state: GameState, id: ItemId, target: number, maxAttempts?: number) {
   const item = state.inventory.find(value => value.id === id);
   if (!item || !ENHANCE_TARGETS.includes(target as typeof ENHANCE_TARGETS[number]) || target <= item.level) return null;
   const from = item.level;
-  const { attempts, successes, failures, goldSpent, stop } = runAutoEnhance({ target, maxLevel: CONFIG.gear.upgrade.maxLevel, level: () => item.level, nextCost: () => upgradeCost(item), gold: () => state.gold, attempt: () => enhance(state,id) });
+  const { attempts, successes, failures, goldSpent, stop } = runAutoEnhance({ target, maxLevel: CONFIG.gear.upgrade.maxLevel, level: () => item.level, nextCost: () => upgradeCost(item), gold: () => state.gold, attempt: () => enhance(state,id), maxAttempts });
   const summary = { gearId: id, target, from, to: item.level, attempts, successes, failures, goldSpent, stop } as const;
   emit(state, { type: 'autoEnhance', ...summary });
   return summary;

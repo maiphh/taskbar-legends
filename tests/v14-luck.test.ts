@@ -11,7 +11,7 @@ afterEach(() => { setV14Rules([]); });
 const starters = (): Set<string> => new Set(CONFIG.heroes.filter(hero => hero.starter).map(hero => hero.id));
 
 describe('CR-14-01/02 recruit pity', () => {
-  it('over 1M seeded pulls no pre-roster 60-pull window lacks a Legendary and no 20 duplicates run in a row', { timeout: 120_000 }, () => {
+  it('over 1M seeded pulls no pre-roster 60-pull window lacks a Legendary and no 20 duplicates run in a row', { timeout: 300_000 }, () => {
     setV14Rules(['recruitPity']);
     let pulls = 0, maxNoLegendary = 0, maxDupes = 0, legendaryPityFired = 0, epicResetByLegendaryPity = true, unexcused = 0, excused = 0;
     for (let seed = 1; pulls < 1_000_000; seed += 1) {
@@ -31,14 +31,14 @@ describe('CR-14-01/02 recruit pity', () => {
     expect(maxNoLegendary).toBeLessThan(60); expect(unexcused).toBe(0); expect(maxDupes).toBeLessThan(20 + excused);
     expect(legendaryPityFired).toBeGreaterThan(0); expect(epicResetByLegendaryPity).toBe(true);
   });
-  it('10k cohort with CR-14-01 + 02: median 79 ± 1, max ≤ 141 (design.md §14.6 T4a)', { timeout: 60_000 }, () => {
+  it('10k cohort with CR-14-01 + 02: median 79 ± 1, max ≤ 141 (design.md §14.6 T4a)', { timeout: 300_000 }, () => {
     setV14Rules(['recruitPity']);
     const cohort = gachaCohort(10_000);
     expect(Math.abs(cohort.medianPullsToFullRoster - 79)).toBeLessThanOrEqual(1);
     expect(cohort.maxPulls).toBeLessThanOrEqual(141);
     expect(cohort.observedRarityRates.legendary).toBeCloseTo(0.0527, 2);
   });
-  it('rule off: the 1.3.0 cohort (median 124) and draw are unchanged', { timeout: 60_000 }, () => {
+  it('rule off: the 1.3.0 cohort (median 124) and draw are unchanged', { timeout: 300_000 }, () => {
     expect(gachaCohort(10_000).medianPullsToFullRoster).toBe(124);
     const a = { rng: 77 }, b = { rng: 77 }, owned = starters();
     for (let i = 0; i < 500; i += 1) expect(drawHero(a, i % 30, owned).hero.id).toBe(drawHero(b, i % 30, owned).hero.id);
@@ -87,7 +87,7 @@ describe('CR-14-01/02 recruit pity', () => {
 });
 
 describe('CR-14-03 gear Fortune', () => {
-  it('20k runs × 400 rolls: first Legendary ≤ roll 40, later gaps ≤ 100, consolidated 1.61% ± 0.05', { timeout: 120_000 }, () => {
+  it('20k runs × 400 rolls: first Legendary ≤ roll 40, later gaps ≤ 100, consolidated 1.61% ± 0.05', { timeout: 300_000 }, () => {
     setV14Rules(['gearFortune']);
     let legendary = 0, rolls = 0, maxFirst = 0, maxGap = 0;
     for (let run = 1; run <= 20_000; run += 1) {

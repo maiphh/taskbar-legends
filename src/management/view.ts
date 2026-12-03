@@ -28,6 +28,12 @@ import { rosterScroll, syncRosterRail } from './roster-scroll';
 import { heroFrameStyle } from './rarity-frame';
 import { heroGearStats, powerParts } from '../core/power';
 import { roleIconName } from './role-icons';
+import { connectionBlock, unconfiguredStatus } from '../online/status';
+import type { OnlineStatus } from '../online/status';
+import type { OnlineAccountAction } from '../online/actions';
+import type { OnlineAccountResult } from '../online/runtime';
+import type { SyncScreen } from '../online/sync-engine';
+import { accountSectionHtml, conflictDialogHtml, connectionNoteHtml, homeChipHtml, loginDialogHtml, syncIndicatorHtml } from '../online/ui';
 
 export interface ManagementClient {
   snapshot(): Promise<ManagementSnapshot>;
@@ -43,6 +49,9 @@ export interface ManagementClient {
   close(): void;
   /** Optional UI sound (ui_click, ui_open, ui_close, gacha cues); the host maps it to its audio buses. */
   cue?(key: string): void;
+  onlineStatus(): Promise<OnlineStatus>;
+  onlineAccount(action: OnlineAccountAction): Promise<OnlineAccountResult>;
+  onlineScreen(screen: SyncScreen): void;
 }
 type Tab = 'home' | 'heroes' | 'formation' | 'recruit' | 'stages' | 'quests' | 'settings';
 const esc = (value: string): string => value.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] ?? ch);
@@ -179,6 +188,12 @@ export class ManagementView {
   private stageSelection = 0;
   private lockedHeroId = '';
   private snapshotValue: ManagementSnapshot | null = null;
+  private online: OnlineStatus = unconfiguredStatus();
+  private login = { open: false, mode: 'sign-in' as 'sign-in' | 'sign-up', email: '', password: '', error: '', googlePending: false };
+  private advanced = false;
+  private conflictOpen = false;
+  private conflictHidden = false;
+  private lastScreen: SyncScreen | null = null;
   private selectedHero = '';
   private selectedGear = '';
   private selectedPartySlot: 0 | 1 | 2 = 0;
@@ -279,7 +294,7 @@ export class ManagementView {
     for (const name of ['panel', 'button', 'hover', 'pressed', 'disabled', 'gold']) {
       this.root.style.setProperty(`--px-${name}-9slice`, `url("${asset(`ui/dungeon/${name}.png`)}")`);
     }
-    this.root.innerHTML = `<header class="management-header"><h1>Taskbar Legends</h1><span class="px-run" data-run></span><span class="px-wallet" data-wallet></span>${button('menu-close', 'X', 'data-close', { aria: 'Close management', className: 'px-close' })}</header>`
+    this.root.innerHTML = `<header class="management-header"><h1>Taskbar Legends</h1><span class="px-run" data-run></span><span class="online-sync" data-sync role="status"></span><span class="px-wallet" data-wallet></span>${button('menu-close', 'X', 'data-close', { aria: 'Close management', className: 'px-close' })}</header>`
       + `<nav aria-label="Management tabs"></nav><div class="campaign-row"><span class="campaign-status" data-campaign></span><span data-campaign-action></span></div><div class="management-status" role="status" aria-live="polite"></div><div class="px-legendary-toast" role="status" aria-live="polite" hidden></div><main></main><div class="px-divider"></div><footer class="px-footer"></footer>`
       + `<aside class="guide-hint gear-panel" aria-label="Newbie walkthrough" hidden></aside><section class="reveal-stage" aria-label="Recruit reveal" hidden><canvas width="${REVEAL_STAGE.width}" height="${REVEAL_STAGE.height}" role="img" aria-label="Recruit results" aria-describedby="recruit-result-description"></canvas><ul id="recruit-result-description" class="px-sr" aria-label="Recruit results"></ul><div class="reveal-controls"></div></section>`;
     this.header = this.root.querySelector('.management-header')!; this.nav = this.root.querySelector('nav')!;
@@ -294,6 +309,19 @@ export class ManagementView {
     }, { signal: this.abort.signal });
     this.header.querySelector('[data-close]')?.addEventListener('click', () => this.close(), { signal: this.abort.signal });
     this.root.addEventListener('click', event => this.onClick(event), { signal: this.abort.signal });
+    this.root.addEventListener('input', event => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement)) return;
+      if (target.matches('[data-online-email]')) this.login.email = target.value;
+      if (target.matches('[data-online-password]')) this.login.password = target.value;
+    }, { signal: this.abort.signal });
+    this.root.addEventListener('submit', event => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement) || !form.closest('.online-login')) return;
+      event.preventDefault();
+      const submit = form.querySelector<HTMLButtonElement>('[data-online="submit"]');
+      if (submit) void this.onOnline(submit);
+    }, { signal: this.abort.signal });
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => this.syncAnimationClock(), { signal: this.abort.signal });
     document.addEventListener('visibilitychange', () => this.syncAnimationClock(), { signal: this.abort.signal });
     this.root.addEventListener('keydown', event => this.onKey(event), { signal: this.abort.signal });
@@ -426,11 +454,27 @@ export class ManagementView {
   private async refresh(generation = this.generation): Promise<void> {
     if (!this.isLive(generation)) return;
     try {
-      const fresh = await this.client.snapshot(); if (!this.isLive(generation) || !this.isNewer(fresh, this.snapshotValue)) return;
+      const [fresh, online] = await Promise.all([this.client.snapshot(), this.client.onlineStatus()]);
+      if (!this.isLive(generation)) return;
+      const onlineChanged = this.onlineStamp(online) !== this.onlineStamp(this.online);
+      this.applyOnline(online);
+      if (!this.isNewer(fresh, this.snapshotValue)) {
+        if (onlineChanged) { this.renderHeader(); this.contentKey = ''; this.renderContent(); }
+        return;
+      }
       const prior = this.snapshotValue; this.acceptSnapshot(fresh); this.renderHeader(); this.renderNav();
-      if (!prior || this.contentSignature(prior) !== this.contentSignature(fresh)) { if (!this.dragging) this.renderContent(); }
+      if (!prior || this.contentSignature(prior) !== this.contentSignature(fresh) || onlineChanged) { if (!this.dragging) this.renderContent(); }
     } catch (error) { if (this.isLive(generation)) { this.message = `Management could not refresh: ${String(error)}`; this.renderStatus(); } }
   }
+  private onlineStamp(status: OnlineStatus): string {
+    return `${status.phase}:${status.pending}:${status.label}:${status.playerId}:${status.email}:${status.lastSyncedAt}:${status.revision}:${status.conflict?.device.revision}:${status.conflict?.cloud.revision}`;
+  }
+  private applyOnline(status: OnlineStatus): void {
+    this.online = status;
+    if (status.phase === 'conflict' && status.conflict && !this.conflictHidden) this.conflictOpen = true;
+    if (status.phase !== 'conflict') { this.conflictOpen = false; this.conflictHidden = false; }
+  }
+  private actionBlocked(): string | null { return connectionBlock(this.online); }
   private acceptSnapshot(next: ManagementSnapshot): void {
     const previous = this.snapshotValue;
     this.snapshotValue = next;
@@ -451,7 +495,10 @@ export class ManagementView {
   private renderHeader(): void {
     const state = this.snapshotValue; if (!state) return;
     const wallet = this.root.querySelector<HTMLElement>('[data-wallet]'), run = this.header.querySelector<HTMLElement>('[data-run]');
-    if (wallet) wallet.innerHTML = `<span class="camp-wallet" aria-label="${state.gold} gold">${icon('gold')}${shortGold(state.gold)}</span><span class="camp-wallet" aria-label="${state.tickets} Normal tickets"><i class="ticket-icon"></i>${state.tickets} Normal</span><span class="camp-wallet" aria-label="${state.eliteTickets} Elite tickets"><i class="ticket-icon elite-ticket"></i>${state.eliteTickets} Elite</span><span class="camp-wallet altar-wallet" aria-label="${state.shards} shards">${icon('shard')}${fmt(state.shards)} shards</span>`;
+    const sync = this.header.querySelector<HTMLElement>('[data-sync]');
+    if (sync) sync.outerHTML = syncIndicatorHtml(this.online);
+    const pending = this.online.configured && this.online.pending > 0;
+    if (wallet) wallet.innerHTML = `<span class="camp-wallet${pending ? ' is-pending' : ''}" aria-label="${state.gold} gold${pending ? ', pending confirmation' : ''}">${icon('gold')}${shortGold(state.gold)}${pending ? '<i class="online-pending">Pending</i>' : ''}</span><span class="camp-wallet" aria-label="${state.tickets} Normal tickets"><i class="ticket-icon"></i>${state.tickets} Normal</span><span class="camp-wallet" aria-label="${state.eliteTickets} Elite tickets"><i class="ticket-icon elite-ticket"></i>${state.eliteTickets} Elite</span><span class="camp-wallet altar-wallet" aria-label="${state.shards} shards">${icon('shard')}${fmt(state.shards)} shards</span>`;
     if (run) { run.textContent = state.paused ? 'BATTLE PAUSED' : 'BATTLE CONTINUES'; run.dataset.paused = String(state.paused); }
     const campaign = campaignPresentation(state.progress, state.paused), label = this.root.querySelector<HTMLElement>('[data-campaign]'), actionHost = this.root.querySelector<HTMLElement>('[data-campaign-action]');
     if (label) { label.textContent = campaign.management; label.dataset.tone = campaign.tone; label.title = campaign.management; }
@@ -482,7 +529,7 @@ export class ManagementView {
     this.nav.innerHTML = html; this.nav.dataset.html = html; this.renderGuide();
     if (focused) this.nav.querySelector<HTMLButtonElement>(`[data-tab="${focused}"]`)?.focus({ preventScroll: true });
   }
-  private renderStatus(): void { this.status.textContent = this.message; this.status.dataset.quiet = String(this.message === 'Updated.' || (this.gearNote !== '' && this.message === this.gearNote)); }
+  private renderStatus(): void { this.status.textContent = this.message; this.status.dataset.quiet = String(this.message === 'Updated.' || this.message === 'Synced.' || (this.gearNote !== '' && this.message === this.gearNote)); }
   private async settingRequest(operation: Promise<unknown>): Promise<void> {
     const generation = this.generation;
     try { await operation; }
@@ -615,6 +662,8 @@ export class ManagementView {
     if (event.key === 'Escape' && this.bulkRevision !== null) { event.preventDefault(); this.bulkRevision = null; this.contentKey = ''; this.renderContent(); return; }
     if (event.key === 'Escape') {
       event.preventDefault(); event.stopPropagation();
+      if (this.login.open) { this.login.open = false; this.login.googlePending = false; this.contentKey = ''; this.renderContent(); return; }
+      if (this.conflictOpen) { this.conflictOpen = false; this.conflictHidden = true; this.contentKey = ''; this.renderContent(); return; }
       if (this.lockedHeroId) {
         this.restoreFocusControl = 'locked-' + this.lockedHeroId;
         this.lockedHeroId = ''; this.contentKey = ''; this.renderContent(); return;
@@ -807,6 +856,7 @@ export class ManagementView {
     }
     if (this.openDropdown && !target.closest('.px-dd')) { this.openDropdown = null; this.contentKey = ''; this.renderContent(); }
     if (!button || !state || button.disabled) return;
+    if (button.dataset.online) { void this.onOnline(button); return; }
     const action = button.dataset.action;
     if (action === 'abilities') {
       this.showAbilities = !this.showAbilities; this.contentKey = ''; this.renderContent(); return;
@@ -1015,7 +1065,8 @@ export class ManagementView {
   }
   private renderContent(): void {
     const state = this.snapshotValue; if (!state || this.closed) return;
-    const signature = `${this.root.dataset.preset}:${this.tab}:${this.gearPage}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.enhancePanel}:${this.enhancePicker}:${this.enhanceTarget}:${this.enhanceResult?.attempts}:${this.enhanceFeedback}:${this.runeOpen}:${this.runeSlot}:${this.runeItem}:${this.runeFilter}:${this.runeEnhance}:${this.runePicker}:${this.runeTarget}:${this.runeResult?.attempts}:${this.runeNote}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}`;
+    if (this.typing()) { this.renderHeader(); return; }
+    const signature = `${this.root.dataset.preset}:${this.tab}:${this.gearPage}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.enhancePanel}:${this.enhancePicker}:${this.enhanceTarget}:${this.enhanceResult?.attempts}:${this.enhanceFeedback}:${this.runeOpen}:${this.runeSlot}:${this.runeItem}:${this.runeFilter}:${this.runeEnhance}:${this.runePicker}:${this.runeTarget}:${this.runeResult?.attempts}:${this.runeNote}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}:${this.onlineStamp(this.online)}:${this.login.open}:${this.login.mode}:${this.login.error}:${this.login.googlePending}:${this.advanced}:${this.conflictOpen}:${this.actionBlocked() ?? ''}`;
     if (signature === this.contentKey || this.rosterPanning()) return;
     if (this.formationGesture) { this.deferredFormationRender = true; return; }
     this.tooltip.hide();
@@ -1063,6 +1114,77 @@ export class ManagementView {
       else if ((this.enhancePanel || this.runeEnhance) && !this.main.contains(document.activeElement)) this.main.querySelector<HTMLElement>('.gear-enhance-screen button:not(:disabled)')?.focus({ preventScroll: true });
     }
     if (this.revealUi && !this.revealHost.hidden) this.drawReveal();
+    this.renderOnlineChrome();
+    this.watchScreen();
+  }
+  private typing(): boolean {
+    const active = document.activeElement;
+    return (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) && this.root.contains(active);
+  }
+  private renderOnlineChrome(): void {
+    this.root.querySelector('.online-shade')?.remove();
+    const html = this.conflictOpen && this.online.conflict ? conflictDialogHtml(this.online.conflict) : this.login.open ? loginDialogHtml(this.login) : '';
+    if (!html) return;
+    this.root.insertAdjacentHTML('beforeend', html);
+    const dialog = this.root.querySelector<HTMLElement>('.online-shade [role="dialog"]');
+    if (dialog && !dialog.contains(document.activeElement)) (dialog.querySelector<HTMLElement>('input, button') ?? dialog).focus();
+  }
+  private watchScreen(): void {
+    const screen: SyncScreen | null = this.tab === 'recruit' ? 'recruit' : this.enhancePanel || this.runeEnhance ? 'enhance' : this.runeOpen || (this.tab === 'heroes' && this.heroDetailTab === 'runes') ? 'runes' : this.equipOpen || (this.tab === 'heroes' && this.heroDetailTab === 'items') ? 'items' : null;
+    if (screen === this.lastScreen) return;
+    this.lastScreen = screen;
+    if (screen) this.client.onlineScreen(screen);
+  }
+  private async onOnline(button: HTMLButtonElement): Promise<void> {
+    const kind = button.dataset.online;
+    if (kind === 'toggle-advanced') { this.advanced = !this.advanced; this.contentKey = ''; this.renderContent(); return; }
+    if (kind === 'open-login') {
+      this.login = { ...this.login, open: true, mode: button.dataset.mode === 'sign-up' ? 'sign-up' : 'sign-in', error: '', googlePending: false };
+      this.contentKey = ''; this.renderContent(); return;
+    }
+    if (kind === 'close-login') { this.login.open = false; this.login.googlePending = false; this.contentKey = ''; this.renderContent(); return; }
+    if (kind === 'show-conflict') { this.conflictHidden = false; this.conflictOpen = !!this.online.conflict; this.contentKey = ''; this.renderContent(); return; }
+    if (kind === 'save-api') {
+      const url = this.root.querySelector<HTMLInputElement>('[data-online-api]')?.value ?? '';
+      const result = await this.client.onlineAccount({ type: 'set-api', url });
+      this.applyOnline(result.status);
+      this.message = result.ok ? 'Server setting saved.' : result.message ?? 'Could not save the server.';
+      this.contentKey = ''; this.renderHeader(); this.renderContent(); this.renderStatus(); return;
+    }
+    let action: OnlineAccountAction | null = null;
+    if (kind === 'sync') action = { type: 'sync' };
+    else if (kind === 'sign-out') action = { type: 'sign-out' };
+    else if (kind === 'google') action = { type: 'google' };
+    else if (kind === 'google-finish') action = { type: 'google-finish' };
+    else if (kind === 'resolve') action = { type: 'resolve', choice: button.dataset.choice === 'cloud' ? 'cloud' : 'device' };
+    else if (kind === 'submit') action = { type: this.login.mode === 'sign-up' ? 'sign-up' : 'sign-in', email: this.login.email, password: this.login.password };
+    if (!action) return;
+    const result = await this.client.onlineAccount(action);
+    this.applyOnline(result.status);
+    if (kind === 'google' && result.ok && result.message?.startsWith('http')) {
+      window.open(result.message, '_blank', 'noopener');
+      this.login.googlePending = true;
+      this.login.error = '';
+    } else if (kind === 'submit' || kind === 'google' || kind === 'google-finish') {
+      if (result.ok) { this.login.open = false; this.login.googlePending = false; this.login.error = ''; this.message = result.message ?? 'Signed in.'; }
+      else this.login.error = result.message ?? 'Sign-in failed.';
+    } else if (kind === 'resolve' && result.ok) { this.conflictOpen = false; this.conflictHidden = false; this.message = 'Progress saved.'; }
+    else if (!result.ok) this.message = result.message ?? 'Could not reach the server.';
+    else if (kind === 'sync') this.message = 'Synced.';
+    else if (kind === 'sign-out') this.message = 'Signed out.';
+    this.contentKey = ''; this.renderHeader(); this.renderContent(); this.renderStatus();
+  }
+  /** Dev hook: paint a forced sync status, including the conflict prompt, without waiting for the next poll. */
+  showOnline(status: OnlineStatus): void {
+    this.applyOnline(status);
+    if (status.phase === 'conflict') { this.conflictHidden = false; this.conflictOpen = !!status.conflict; }
+    this.contentKey = ''; this.renderHeader(); this.renderContent();
+  }
+  /** Dev hook: open Settings and fill the email form. */
+  fillLogin(draft: { email: string; password: string; mode?: 'sign-in' | 'sign-up' }): void {
+    this.tab = 'settings';
+    this.login = { open: true, mode: draft.mode ?? 'sign-in', email: draft.email, password: draft.password, error: '', googlePending: false };
+    this.contentKey = ''; this.renderNav(); this.renderContent();
   }
   private home(state: ManagementSnapshot): [string, string] {
     const progress = state.progress.kind === 'HALL' ? state.progress.campaign : state.progress, stage = progress.kind === 'BOSS_READY' ? progress.bossStage : progress.stage;
@@ -1079,7 +1201,7 @@ export class ManagementView {
     const campaignAction = state.progress.kind !== 'HALL' && progress.kind === 'BOSS_READY' ? button('home-fight-boss', 'Fight boss', 'data-action="retry"', { primary: true, className: 'px-large-action' }) : '';
     const chapter = Math.ceil(stage / 10), info = CONFIG.stages[stage - 1];
     const steps = Array.from({ length: 10 }, (_, i) => `<i class="${i === 9 ? 'boss-step ' : ''}${i < (stage - 1) % 10 ? 'cleared' : i === (stage - 1) % 10 ? 'current' : ''}"></i>`).join('');
-    return [`<h2>Dungeon camp</h2><div class="px-home-layout">
+    return [`<h2>Dungeon camp</h2>${homeChipHtml(this.online)}<div class="px-home-layout">
       <section class="px-home-campaign"><div class="campaign-scene">
         <h3>Chapter ${chapter} · Campaign</h3><strong>Stage ${esc(info?.id ?? '1-1')}</strong>
         <p>${state.progress.kind === 'HALL' ? esc(campaignPresentation(state.progress, false).management) : esc(label)} · ${info?.isBoss ? 'Boss encounter' : `${info?.waves.length ?? 3} waves`}</p>
@@ -1269,7 +1391,8 @@ export class ManagementView {
     const main = `${currentLines[0] ?? ''} → ${nextLines[0] ?? ''}`;
     const other = currentLines.slice(1).map((line, index) => `<p>${line} → ${nextLines[index + 1] ?? line}</p>`).join('');
     const targets = ENHANCE_TARGETS.map(target => button(`enhance-target-${target}`, `+${target}`, `data-action="enhance-target" data-value="${target}"`, { selected: this.enhanceTarget === target, disabled: target <= item.level })).join('');
-    const picker = this.enhancePicker ? `<div class="gear-modal-shade"><section class="gear-panel gear-enhance-modal" role="dialog" aria-modal="true" aria-label="Select desired enhancement level" tabindex="-1"><h3>SELECT DESIRED ENHANCEMENT LEVEL</h3><div class="gear-targets">${targets}</div><p>Estimated cost including failures: <b>${fmt(expectedEnhanceCost(item, this.enhanceTarget))} G</b></p><p>Gold available: ${fmt(state.gold)} G</p><footer>${button('enhance-cancel', 'Cancel', 'data-action="enhance-cancel"')}${button('enhance-auto', 'Auto Enhance', 'data-action="enhance-auto"', { primary: true, disabled: this.enhanceTarget <= item.level })}</footer></section></div>` : '';
+    const blocked = this.actionBlocked() !== null;
+    const picker = this.enhancePicker ? `<div class="gear-modal-shade"><section class="gear-panel gear-enhance-modal" role="dialog" aria-modal="true" aria-label="Select desired enhancement level" tabindex="-1"><h3>SELECT DESIRED ENHANCEMENT LEVEL</h3><div class="gear-targets">${targets}</div><p>Estimated cost including failures: <b>${fmt(expectedEnhanceCost(item, this.enhanceTarget))} G</b></p><p>Gold available: ${fmt(state.gold)} G</p><footer>${button('enhance-cancel', 'Cancel', 'data-action="enhance-cancel"')}${button('enhance-auto', 'Auto Enhance', 'data-action="enhance-auto"', { primary: true, disabled: blocked || this.enhanceTarget <= item.level })}</footer></section></div>` : '';
     const result = this.enhanceResult;
     const summary = result ? `<div class="gear-modal-shade"><section class="gear-panel gear-enhance-modal" role="dialog" aria-modal="true" aria-label="Enhancement result" tabindex="-1"><h3>ENHANCEMENT RESULT</h3><p>+${result.from} → +${result.to}</p><p>${plural(result.attempts, 'attempt')} · ${plural(result.successes, 'success', 'successes')} · ${plural(result.failures, 'failure')}</p><p>${fmt(result.goldSpent)} gold spent</p><p>${result.stop === 'target' ? 'Reached target' : result.stop === 'gold' ? 'Stopped: out of gold' : result.stop === 'max' ? 'Stopped: maximum level' : 'Stopped: safety limit'}</p>${button('enhance-result-close', 'Close', 'data-action="enhance-result-close"', { primary: true })}</section></div>` : '';
     const book = this.heroLoadout(state, hero)[0];
@@ -1279,7 +1402,7 @@ export class ManagementView {
       <strong class="gear-enhance-level">${maxed ? 'MAX' : `+${item.level} → +${next}`}</strong><p class="gear-enhance-rate" data-rate="${rate >= 0.75 ? 'high' : rate >= 0.6 ? 'mid' : 'low'}">${maxed ? 'Maximum level' : `Success Rate: ${Math.round(rate * 100)}%`}</p>
       <p>Gear can be enhanced up to +${CONFIG.gear.upgrade.maxLevel}. Failed attempts spend gold and keep the level.</p>
       <div class="gear-enhance-stats gear-panel"><h3>Main stat</h3><strong>${main}</strong>${other ? `<h4>Other stats</h4>${other}` : ''}</div>
-      <p class="gear-enhance-feedback" role="status">${esc(this.enhanceFeedback)}</p><footer>${button('enhance-picker', 'Auto Enhance', 'data-action="enhance-picker"', { disabled: maxed })}${button('enhance-one', maxed ? 'MAX' : `Enhance · ${fmt(cost)} G`, 'data-action="enhance-one"', { primary: true, disabled: maxed || state.gold < cost })}</footer>
+      <p class="gear-enhance-feedback" role="status">${esc(this.enhanceFeedback)}</p>${connectionNoteHtml(this.actionBlocked())}<footer>${button('enhance-picker', 'Auto Enhance', 'data-action="enhance-picker"', { disabled: blocked || maxed })}${button('enhance-one', maxed ? 'MAX' : `Enhance · ${fmt(cost)} G`, 'data-action="enhance-one"', { primary: true, disabled: blocked || maxed || state.gold < cost })}</footer>
       </section>${picker}${summary}`, ''];
   }
 
@@ -1623,10 +1746,11 @@ export class ManagementView {
   private runeEnhanceScreen(state: ManagementSnapshot): [string,string] {
     const rune = state.runes.find(value => value.id === this.runeItem)!;
     const maxed = rune.level >= 15, next = rune.level + 1, cost = runeEnhanceCost(rune), rate = runeEnhanceRate(next);
-    const picker = this.runePicker ? `<div class="gear-modal-shade"><section class="gear-panel gear-enhance-modal" role="dialog" aria-modal="true" aria-label="Select rune enhancement target" tabindex="-1"><h3>SELECT DESIRED LEVEL</h3><div class="gear-targets">${ENHANCE_TARGETS.map(target => button(`rune-target-${target}`,`+${target}`,`data-action="rune-target" data-value="${target}"`,{selected:this.runeTarget===target,disabled:target<=rune.level})).join('')}</div><p>Estimated cost: ${fmt(expectedRuneEnhanceCost(rune,this.runeTarget))} G</p><footer>${button('rune-cancel','Cancel','data-action="rune-cancel"')}${button('rune-auto','Auto Enhance','data-action="rune-auto"',{primary:true})}</footer></section></div>` : '';
+    const blocked = this.actionBlocked() !== null;
+    const picker = this.runePicker ? `<div class="gear-modal-shade"><section class="gear-panel gear-enhance-modal" role="dialog" aria-modal="true" aria-label="Select rune enhancement target" tabindex="-1"><h3>SELECT DESIRED LEVEL</h3><div class="gear-targets">${ENHANCE_TARGETS.map(target => button(`rune-target-${target}`,`+${target}`,`data-action="rune-target" data-value="${target}"`,{selected:this.runeTarget===target,disabled:target<=rune.level})).join('')}</div><p>Estimated cost: ${fmt(expectedRuneEnhanceCost(rune,this.runeTarget))} G</p><footer>${button('rune-cancel','Cancel','data-action="rune-cancel"')}${button('rune-auto','Auto Enhance','data-action="rune-auto"',{primary:true,disabled:blocked})}</footer></section></div>` : '';
     const result = this.runeResult ? `<div class="gear-modal-shade"><section class="gear-panel gear-enhance-modal" role="dialog" aria-modal="true" aria-label="Rune enhancement result" tabindex="-1"><h3>ENHANCEMENT RESULT</h3><p>+${this.runeResult.from} → +${this.runeResult.to}</p><p>${this.runeResult.attempts} attempts · ${this.runeResult.successes} successes · ${this.runeResult.failures} failures</p><p>${fmt(this.runeResult.goldSpent)} gold spent</p><p>Substats: ${rune.subs.map(sub => this.runeStat(sub.stat,sub.value)).join(' · ') || 'None'}</p><p>${({ target: 'Reached target level', gold: 'Stopped: not enough gold', max: 'Reached max level', safety: 'Stopped: attempt cap' } as Record<string,string>)[this.runeResult.stop] ?? title(this.runeResult.stop)}</p>${button('rune-result-close','Close','data-action="rune-result-close"',{primary:true})}</section></div>` : '';
     const hero = state.roster.find(value => value.id === this.selectedHero);
-    return [`<div class="hero-gear-underlay" inert>${this.heroLoadout(state, hero)[0]}</div><section class="gear-enhance-screen gear-panel" aria-label="Rune enhancement" tabindex="-1"><header>${button('rune-enhance-back','‹ Runes','data-action="rune-enhance-back"')}<h2>Rune Enhancement</h2><span>Gold ${fmt(state.gold)}</span></header><div class="gear-enhance-art" data-rarity="${rune.rarity}"><img src="${asset(runeIcon(rune))}" alt=""><b>+${rune.level}</b></div><h3>${title(rune.set)} · Slot ${rune.slot}</h3><strong class="gear-enhance-level">${maxed?'MAX':`+${rune.level} → +${next}`}</strong><p class="gear-enhance-rate" data-rate="${rate>=.75?'high':rate>=.6?'mid':'low'}">${maxed?'Maximum level':`Success Rate: ${Math.round(rate*100)}%`}</p><p>Failed attempts cost gold and keep the level.</p><div class="gear-enhance-stats gear-panel"><h3>Main stat</h3><strong>${this.runeStat(rune.main.stat,runeMainValue(rune))} → ${this.runeStat(rune.main.stat,runeMainValue(rune,next))}</strong>${CONFIG.runes.milestones.includes(next)?`<p class="px-green">New substat or substat roll at +${next}</p>`:`<p class="px-muted">Next substat roll at +${CONFIG.runes.milestones.find(level => level > rune.level) ?? 15}</p>`}<h3>Substats</h3><ul class="rune-sub-list">${rune.subs.map(sub => `<li>${this.runeStat(sub.stat,sub.value)} <small>${'◆'.repeat(sub.rolls)}</small></li>`).join('') || '<li>None yet</li>'}</ul></div><footer>${button('rune-picker','Auto Enhance','data-action="rune-picker"',{disabled:maxed})}${button('rune-enhance-one',maxed?'MAX':`Enhance · ${fmt(cost)} G`,'data-action="rune-enhance-one"',{primary:true,disabled:maxed||state.gold<cost})}</footer>${picker}${result}</section>`,''];
+    return [`<div class="hero-gear-underlay" inert>${this.heroLoadout(state, hero)[0]}</div><section class="gear-enhance-screen gear-panel" aria-label="Rune enhancement" tabindex="-1"><header>${button('rune-enhance-back','‹ Runes','data-action="rune-enhance-back"')}<h2>Rune Enhancement</h2><span>Gold ${fmt(state.gold)}</span></header><div class="gear-enhance-art" data-rarity="${rune.rarity}"><img src="${asset(runeIcon(rune))}" alt=""><b>+${rune.level}</b></div><h3>${title(rune.set)} · Slot ${rune.slot}</h3><strong class="gear-enhance-level">${maxed?'MAX':`+${rune.level} → +${next}`}</strong><p class="gear-enhance-rate" data-rate="${rate>=.75?'high':rate>=.6?'mid':'low'}">${maxed?'Maximum level':`Success Rate: ${Math.round(rate*100)}%`}</p><p>Failed attempts cost gold and keep the level.</p><div class="gear-enhance-stats gear-panel"><h3>Main stat</h3><strong>${this.runeStat(rune.main.stat,runeMainValue(rune))} → ${this.runeStat(rune.main.stat,runeMainValue(rune,next))}</strong>${CONFIG.runes.milestones.includes(next)?`<p class="px-green">New substat or substat roll at +${next}</p>`:`<p class="px-muted">Next substat roll at +${CONFIG.runes.milestones.find(level => level > rune.level) ?? 15}</p>`}<h3>Substats</h3><ul class="rune-sub-list">${rune.subs.map(sub => `<li>${this.runeStat(sub.stat,sub.value)} <small>${'◆'.repeat(sub.rolls)}</small></li>`).join('') || '<li>None yet</li>'}</ul></div>${connectionNoteHtml(this.actionBlocked())}<footer>${button('rune-picker','Auto Enhance','data-action="rune-picker"',{disabled:blocked||maxed})}${button('rune-enhance-one',maxed?'MAX':`Enhance · ${fmt(cost)} G`,'data-action="rune-enhance-one"',{primary:true,disabled:blocked||maxed||state.gold<cost})}</footer>${picker}${result}</section>`,''];
   }
 
   private heroDossier(state: ManagementSnapshot, entry: HeroEntry): string {
@@ -1930,15 +2054,16 @@ export class ManagementView {
       ${raritySchema.options.map(rarity => `<span>${pct(ticketRates[ticket][rarity])}</span>`).join('')}</button>`).join('');
     const history = [...state.recentPulls].reverse().map(result => `<li data-rarity="${esc(result.rarity)}">${shape(result.rarity)}${esc(shortName(result.heroId))}${result.duplicate ? ` <span class="px-badge">${result.reward === 'shards' ? `+${CONFIG.shardAltar.releaseShards[result.rarity]} SHARDS` : result.reward === 'tome' ? `+${CONFIG.skillTomes.overflowTomes} TOME` : result.reward === 'gold' ? 'GOLD' : result.reward === 'copy' ? 'BANKED ★' : 'DUPE'}</span>` : ' <span class="px-badge px-green">NEW</span>'}${result.pity ? ' <span class="px-badge px-gold">PITY</span>' : ''}</li>`).join('') || '<li class="px-muted">No pulls yet.</li>';
     const details = `Epic+ guaranteed within ${epicWindow} pulls in each pool. Normal stops at Epic. Copies bank one discounted star up to ${CONFIG.growth.starMax}★. Extra copies give Tomes, or shards at maximum Anoint.`;
-    const actions = this.bulkRevision !== null ? `<strong>Spend ${cost * 10} ${title(selected)} tickets?</strong>${button('bulk-cancel', 'Cancel', 'data-action="bulk-cancel"')}${button('bulk-confirm', 'Confirm x10', 'data-action="bulk-confirm"', { primary: true, disabled: balance < cost * 10 })}`
-      : `${button('pull-one', `Recruit x1 · ${cost} ${title(selected)}`, 'data-action="pull-one"', { disabled: balance < cost, primary: true })}${button('pull-ten', `Recruit x10 · ${cost * 10} ${title(selected)}`, 'data-action="pull-ten"', { disabled: balance < cost * 10, primary: true })}`;
+    const blocked = this.actionBlocked() !== null;
+    const actions = this.bulkRevision !== null ? `<strong>Spend ${cost * 10} ${title(selected)} tickets?</strong>${button('bulk-cancel', 'Cancel', 'data-action="bulk-cancel"')}${button('bulk-confirm', 'Confirm x10', 'data-action="bulk-confirm"', { primary: true, disabled: blocked || balance < cost * 10 })}`
+      : `${button('pull-one', `Recruit x1 · ${cost} ${title(selected)}`, 'data-action="pull-one"', { disabled: blocked || balance < cost, primary: true })}${button('pull-ten', `Recruit x10 · ${cost * 10} ${title(selected)}`, 'data-action="pull-ten"', { disabled: blocked || balance < cost * 10, primary: true })}`;
     return [`<h2>Recruit</h2><div class="summon-desk"><section class="px-banner"><h3>Summoning Hall</h3><span class="px-pview" ${heroFrameStyle(heroConfig(featured).rarity)}>${this.portrait(featured, this.portraitScale(featured, 160, 112))}</span>
       <p class="summon-cost"><b>${shortName(featured)}</b>${rarityText(heroConfig(featured).rarity, title(heroConfig(featured).rarity))}</p></section>
       <section class="gear-panel pool-options"><header><h3>Choose a ticket</h3>${button('recruit-help', 'Odds & copies', `data-help-toggle data-help="${esc(details)}"`)}</header><div class="ticket-labels"><span>Base odds</span>${raritySchema.options.map(r => rarityText(r, title(r))).join('')}</div>${options}
       <p>${state.recruit.beginnerRemaining ? `First Legendary within ${state.recruit.beginnerRemaining} more Elite pulls.` : 'First Elite Legendary received.'}</p></section></div>
       <section class="px-recruit-pity" aria-label="Pity meters"><h3>${title(selected)} guarantees</h3>${pity}</section>
       <section class="px-history"><div class="px-heading px-heading-left"><h3>History</h3><span>${state.stats.pulls} pull${state.stats.pulls === 1 ? '' : 's'}</span></div><ol class="px-list" data-scroll="history">${history}</ol></section>`,
-      `${button('altar-open', 'Shard Altar', 'data-altar-control="release"')}<div class="px-row">${actions}</div>`];
+      `${connectionNoteHtml(this.actionBlocked())}${button('altar-open', 'Shard Altar', 'data-altar-control="release"')}<div class="px-row">${actions}</div>`];
   }
   /** Upgrades (§7.4): 48 px rows of equipped gear with the wearer portrait and cost, plus the gear inspector. */
   private upgrades(state: ManagementSnapshot): [string, string] {
@@ -1957,6 +2082,7 @@ export class ManagementView {
     const nextChest = Math.max(0, Math.ceil(state.offline.secondsUntilNextChest)), chestTime = nextChest >= 3600
       ? `${Math.floor(nextChest / 3600)}h ${Math.ceil(nextChest % 3600 / 60)}m` : `${Math.ceil(nextChest / 60)}m`;
     return [`<h2>Settings</h2><div class="px-settings px-v2-settings">
+      ${accountSectionHtml(this.online, { advanced: this.advanced, apiValue: this.online.apiUrl ?? '' })}
       <section class="px-offline-summary px-setting-group" aria-label="Offline progress"><div class="px-offline-rate"><h3>Offline progress</h3><span class="px-badge ${state.offline.earned ? 'px-green' : ''}">${state.offline.earned ? 'Earned' : 'Estimate'}</span></div><p>Farm ${esc(state.offline.stageId)} · ~${fmt(state.offline.goldPerHour)} gold/h · ~${fmt(state.offline.xpPerHour)} XP/h per hero</p><p>Cap ${state.offline.capHours} hours · next chest in ${chestTime}. Partial gold, XP, tickets, and chest progress carry across visits.</p></section>
       <section class="px-setting-group" aria-label="Simulation and audio"><h3>Simulation and audio</h3><div class="px-srow">${toggle('pause', 'pause', !state.paused, state.paused ? 'Resume simulation' : 'Pause simulation', 'Simulation running')}</div><div class="px-srow">${toggle('mute', 'mute', this.audioValue.muted, this.audioValue.muted ? 'Unmute audio' : 'Mute audio', 'Audio muted')}</div><div class="px-srow">${toggle('reduced-motion', 'reduced-motion', this.reducedMotionValue, this.reducedMotionValue ? 'Reduced motion on' : 'Reduced motion off', 'Reduce visual motion')}</div>${slider('master', 'Volume', this.audioValue.volume, width)}${slider('music', 'Music', this.sliderValue('music'), width)}${slider('sfx', 'SFX', this.sliderValue('sfx'), width)}${slider('ui', 'UI', this.sliderValue('ui'), width)}</section>
       <section class="px-setting-group" aria-label="Window"><h3>Window</h3><div class="px-srow px-zoomrow"><span class="px-slider-label">Zoom</span><span class="px-pair" role="group" aria-label="Zoom">${['1', '2'].map(value => button(`zoom-${value}`, `${value}×`, `data-zoom="${value}"`, { selected: zoom === value, className: 'px-zoom' })).join('')}</span></div><div class="px-srow">${this.dropdown('placement', 'Placement', [{ value: 'free', label: 'Free' }, { value: 'snapped', label: 'Snap to bottom' }], prefs?.placement ?? 'free', 160, 'data-setting="placement"')}${button('reset-size', 'Reset size', 'data-action="reset-size"')}</div><p>Integer zoom. Letterbox instead of fractional scaling.</p></section>

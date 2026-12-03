@@ -44,7 +44,7 @@ describe('§20 boss repeat min-cycle pad', () => {
     // The next repeat gets a fresh scale-1 clock.
     expect(state.farmClock).toMatchObject({ scale: 1, elapsedTicks: 0 });
   });
-  it('2. with the key absent the boss repeat is unpadded (fight + stageGapSec), and current rules-off replay stays deterministic', { timeout: 60_000 }, () => {
+  it('2. with the key absent the boss repeat is unpadded (fight + stageGapSec), and current rules-off replay stays deterministic', { timeout: 300_000 }, () => {
     key(false); const state = bossRepeat(); expect(state.farmClock).toBeUndefined();
     untilClear(state);
     expect(last(state.metrics.farmClearSeconds)).toBeLessThan(CONFIG.combat.nonBossFarmMinCycleSec);

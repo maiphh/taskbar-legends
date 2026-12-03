@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS players (id uuid PRIMARY KEY, auth_user_id text UNIQUE, created_at timestamptz NOT NULL DEFAULT now(), banned boolean NOT NULL DEFAULT false);
+CREATE TABLE IF NOT EXISTS saves (player_id uuid PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE, revision bigint NOT NULL DEFAULT 0 CHECK (revision >= 0), format text NOT NULL DEFAULT 'game-state-v3', blob jsonb NOT NULL, last_server_ts timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS wallets (player_id uuid NOT NULL REFERENCES players(id) ON DELETE CASCADE, currency text NOT NULL CHECK (currency IN ('gold','tickets','eliteTickets','shards')), balance bigint NOT NULL CHECK (balance >= 0), PRIMARY KEY (player_id, currency));
+CREATE TABLE IF NOT EXISTS wallet_ledger (id bigserial PRIMARY KEY, player_id uuid NOT NULL REFERENCES players(id) ON DELETE CASCADE, currency text NOT NULL, delta bigint NOT NULL, balance_after bigint NOT NULL CHECK (balance_after >= 0), reason text NOT NULL, ref_id text, idem_key text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), UNIQUE (player_id, idem_key, currency));
+CREATE INDEX IF NOT EXISTS wallet_ledger_player_time ON wallet_ledger(player_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS items (id text PRIMARY KEY, player_id uuid NOT NULL REFERENCES players(id) ON DELETE CASCADE, kind text NOT NULL CHECK (kind IN ('gear','rune')), data jsonb NOT NULL, created_by_txn text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS items_player_kind ON items(player_id, kind);
+CREATE TABLE IF NOT EXISTS rng_state (player_id uuid PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE, seed bigint NOT NULL, state jsonb NOT NULL);
+CREATE TABLE IF NOT EXISTS gacha_state (player_id uuid PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE, pity integer NOT NULL DEFAULT 0, elite jsonb NOT NULL, pulls bigint NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS stage_progress (player_id uuid PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE, best_stage integer NOT NULL DEFAULT 0, hall_best jsonb NOT NULL DEFAULT '{}', updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS idempotency (player_id uuid NOT NULL REFERENCES players(id) ON DELETE CASCADE, key text NOT NULL, request_hash text NOT NULL, response jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (player_id, key));
+CREATE INDEX IF NOT EXISTS idempotency_created ON idempotency(created_at);
+CREATE TABLE IF NOT EXISTS sync_log (id bigserial PRIMARY KEY, player_id uuid NOT NULL REFERENCES players(id) ON DELETE CASCADE, revision bigint NOT NULL, client_id text NOT NULL, commands jsonb NOT NULL, result jsonb NOT NULL, flagged boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS sync_log_player_time ON sync_log(player_id, created_at DESC);
