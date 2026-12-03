@@ -21,7 +21,7 @@ export function heroStats(state: Pick<GameState, 'inventory'> & Partial<Pick<Gam
   const definition = heroConfig(hero.id);
   const partyDefinition = getPartyHeroDefinition(hero.id);
   const profile = partyDefinition.familyStats;
-  const growth = CONFIG.rarity.statMult[definition.rarity] * (1 + CONFIG.growth.perLevel * (hero.level - 1)) * (1 + CONFIG.growth.perStar * (hero.stars - 1) + CONFIG.heroProgression.perAnoint * (hero.anointRank ?? 0));
+  const growth = CONFIG.rarity.statMult[definition.rarity] * (1 + CONFIG.growth.perLevel * (hero.level - 1)) * (1 + (CONFIG.heroProgression.evolveMult[hero.evolve] ?? 1) - 1);
   let hp = profile.hp * (definition.mod.hp ?? 1) * growth;
   let atk = profile.atk * (definition.mod.atk ?? 1) * growth;
   let def = profile.def * (definition.mod.def ?? 1) * growth;
@@ -172,21 +172,21 @@ export function pull(state: GameState, ticket: TicketType = 'normal'): void {
     if (draw.nextLuck?.newHero != null) state.pityNewHero = draw.nextLuck.newHero;
   }
   const existing = state.roster.find(hero => hero.id === draw.hero.id);
-  const bankCopy = existing && existing.stars + (existing.pendingStars ?? 0) < CONFIG.growth.starMax;
-  const shardCopy = existing?.anointRank === CONFIG.heroProgression.anointGold.length;
+  const capped = existing?.evolve === 6;
+  const excessRarity = draw.rarity === 'common' || draw.rarity === 'rare';
   if (existing) {
-    if (bankCopy) existing.pendingStars = (existing.pendingStars ?? 0) + 1;
-    else if (shardCopy) state.shards += CONFIG.shardAltar.releaseShards[draw.rarity];
-    else state.materials.tomes += CONFIG.skillTomes.overflowTomes;
+    if (!capped) existing.stones++;
+    else if (excessRarity) state.materials.essence += CONFIG.heroProgression.excessEssence;
+    else state.shards += CONFIG.shardAltar.releaseShards[draw.rarity];
   } else {
     const averageLevel = state.partyIds.reduce((sum, id) => sum + getOwned(state, id).level, 0) / state.partyIds.length;
-    state.roster.push({ id: draw.hero.id, level: Math.max(1, Math.floor(averageLevel) + CONFIG.growth.newHeroLevelOffset), xp: 0, stars: 1, equipment: blankEquipment(), runes: [null,null,null,null,null,null] });
+    state.roster.push({ id: draw.hero.id, level: Math.max(1, Math.floor(averageLevel) + CONFIG.growth.newHeroLevelOffset), xp: 0, evolve: 0, stones: 0, equipment: blankEquipment(), runes: [null,null,null,null,null,null] });
   }
   advanceGuide(state, 'summon'); dailyProgress(state, 'summons');
   state.stats.pulls += 1; state.economyRevision += 1;
   if (state.roster.length === CONFIG.heroes.length && state.metrics.fullRosterTick === null) state.metrics.fullRosterTick = state.tick;
   // 1.3.0 logs pity as a boolean; with recruitPity on it names the guarantee (designer answer 4).
-  emit(state, { type: 'pull', ticket, heroId: draw.hero.id, rarity: draw.rarity, duplicate: !!existing, ...(existing ? { reward: bankCopy ? 'copy' as const : shardCopy ? 'shards' as const : 'tome' as const } : {}), pity: luckOn ? draw.kind : draw.pity });
+  emit(state, { type: 'pull', ticket, heroId: draw.hero.id, rarity: draw.rarity, duplicate: !!existing, ...(existing ? { reward: !capped ? 'stone' as const : excessRarity ? 'essence' as const : 'shards' as const } : {}), pity: luckOn ? draw.kind : draw.pity });
 }
 export function gearScore(item: Gear): number {
   const stats = item.stats;
@@ -300,6 +300,7 @@ export function chest(state: GameState, dropStage: number, kind: 'chest' | 'expe
   // CR-14-04: an Expedition Chest is best-of-expeditionBestOf and weighs expeditionUnits on Fortune; both options of a choice use best-of.
   const units = kind === 'expedition' ? CONFIG.v14.fortune.expeditionUnits : CONFIG.v14.fortune.chestUnits, bestOf = kind === 'expedition' ? CONFIG.v14.offline.expeditionBestOf : 1;
   state.stats.chests += 1;
+  state.materials.rations.basic += CONFIG.heroProgression.chestBasic;
   if (rule.options < 2 || dropStage < rule.fromStage) { addGear(state, rollGear(state, dropStage, units, bestOf)); return; }
   const first = rollGear(state, dropStage, units, bestOf), second = rollGear(state, dropStage, 0, bestOf);
   (state.pendingChoice ??= []).push([first, second]); state.economyRevision += 1;

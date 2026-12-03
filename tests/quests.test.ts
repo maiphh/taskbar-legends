@@ -49,12 +49,12 @@ it('preserves an old account’s earned milestones after the qualifying bench he
   const old = JSON.parse(readFileSync(new URL('./fixtures/save-v2-pre-quests.json', import.meta.url), 'utf8'));
   const veteran = old.state.roster.find((hero: { id: string }) => !old.state.partyIds.includes(hero.id));
   veteran.stars = 6;
-  veteran.anointRank = 1;
+  veteran.anointRank = 3;
   const s = decodeSave(old).state;
   input(s, { type: 'releaseHero', heroId: veteran.id });
   expect(s.roster.some(hero => hero.id === veteran.id)).toBe(false);
-  expect(claimQuest(s, 'stars', 0)).toBe(true);
-  expect(claimQuest(s, 'anoint', 0)).toBe(true);
+  expect(claimQuest(s, 'evolve6', 0)).toBe(true);
+  expect(claimQuest(s, 'evolve2', 0)).toBe(true);
 });
 
 it('skips one step or the remainder, retaining completed rewards and rejecting stale skips', () => {

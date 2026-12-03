@@ -11,7 +11,7 @@ const rules = CONFIG.shardAltar;
 
 export function releasePayout(id: string) {
   const rarity = heroConfig(id).rarity;
-  return { shards: rules.releaseShards[rarity], tomes: releaseTomeYield(rarity) };
+  return { shards: rules.releaseShards[rarity], tomes: releaseTomeYield(rarity), essence: rarity === 'common' || rarity === 'rare' ? rules.releaseShards[rarity] : 0 };
 }
 
 /** The shelf has its own daily shuffle. Refresh advances a window so a different offer always enters. */
@@ -57,6 +57,7 @@ export function applyAltarAction(state: GameState, action: AltarAction): boolean
     state.roster = state.roster.filter(h => h.id !== action.heroId);
     state.shards += payout.shards;
     state.materials.tomes += payout.tomes;
+    state.materials.essence += payout.essence;
     state.economyRevision++;
     return true;
   }
@@ -71,8 +72,8 @@ export function applyAltarAction(state: GameState, action: AltarAction): boolean
   state.shards -= rules.prices[id].shards;
   goldChange(state, -rules.prices[id].gold, 'altarPurchase');
   switch (id) {
-    case 'acolyte3': state.materials.acolytes[3]++; break;
-    case 'acolyte4': state.materials.acolytes[4]++; break;
+    case 'rationBasic': state.materials.rations.basic += 10; break;
+    case 'rationFine': state.materials.rations.fine += 5; break;
     case 'tome': state.materials.tomes++; break;
     case 'ticket': state.tickets++; break;
   }

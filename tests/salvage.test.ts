@@ -23,7 +23,7 @@ function testItem(state: GameState, atk: number, extras: Partial<Gear> = {}): Ge
 }
 function grantRoster(state: GameState): void {
   for (const hero of CONFIG.heroes) {
-    if (!state.roster.some(owned => owned.id === hero.id)) state.roster.push({ id: hero.id, level: 1, xp: 0, stars: 1, equipment: blankEquipment() });
+    if (!state.roster.some(owned => owned.id === hero.id)) state.roster.push({ id: hero.id, level: 1, xp: 0, evolve: 0, stones: 0, equipment: blankEquipment() });
   }
 }
 function fillBag(state: GameState, count = CONFIG.gear.inventoryCap): Gear[] {

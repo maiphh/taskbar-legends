@@ -18,6 +18,7 @@ export type EnemyKind = z.infer<typeof enemyKindSchema>;
 export type GearSlot = z.infer<typeof slotSchema>;
 const heroDefinition = z.object({
   id: z.string(), name: z.string(), role: roleSchema, rarity: raritySchema, starter: z.boolean(),
+  evolveE4: z.object({ kind: z.enum(['shield','coefficient','healCoefficient','defReduction','atkBonus','secondaryCoefficient','maxSecondaryTargets','cooldownTurns']), value: z.number().finite(), text: z.string().min(1) }).strict(),
   mod: z.object({ hp: z.number().optional(), atk: z.number().optional(), def: z.number().optional(),
     attackIntervalTicks: z.number().optional(), splashRadiusPx: z.number().optional() }),
 });
@@ -221,11 +222,11 @@ const chance = z.number().min(0).max(1);
 const hallConfig = z.object({
   timeoutSec: z.number().positive(), gold: z.array(z.number().int().positive()).length(10),
   embers: hallDefinition, hexes: hallDefinition,
-  acolyteChances: z.array(z.array(chance).length(5).refine(row => row.reduce((sum, x) => sum + x, 0) <= 1)).length(10),
+  rationChances: z.array(z.array(chance).length(3).refine(row => row.reduce((sum, x) => sum + x, 0) <= 1)).length(10),
   tomeChances: z.array(chance).length(10),
 }).strict();
 
-export const altarOfferSchema = z.enum(['acolyte3', 'acolyte4', 'tome', 'ticket']);
+export const altarOfferSchema = z.enum(['rationBasic', 'rationFine', 'tome', 'ticket']);
 export type AltarOffer = z.infer<typeof altarOfferSchema>;
 const altarAmount = z.number().int().positive();
 const parsedEnemies = enemiesConfig.parse(design.enemies);
@@ -246,14 +247,13 @@ export const CONFIG = {
     releaseTomes: z.record(raritySchema, z.number().int().nonnegative()),
   }).parse(design.skillTomes),
   heroProgression: z.object({
-    promoteGold: z.array(z.number().int().positive()).length(design.growth.starMax - 1),
-    promoteFood: z.array(z.number().int().positive()).length(design.growth.starMax - 1),
-    copyCostFraction: z.number().positive().max(1),
-    mergeGold: z.array(z.number().int().positive()).length(design.growth.starMax - 1),
-    mergeFood: z.number().int().positive(), anointGold: z.array(z.number().int().positive()).nonempty(),
-    anointFood: z.array(z.number().int().positive()).length(design.heroProgression.anointGold.length),
-    perAnoint: z.number().positive(),
-  }).parse(design.heroProgression),
+    evolveGold: z.array(z.number().int().positive()).length(6),
+    evolveMult: z.array(z.number().positive()).length(7),
+    essenceCost: z.array(z.number().int().positive()).length(6),
+    excessEssence: z.number().int().positive(), e2Potency: z.number().gt(1),
+    rations: z.object({ basic: z.number().int().positive(), fine: z.number().int().positive(), rich: z.number().int().positive() }).strict(),
+    stageBasicChance: chance, chestBasic: z.number().int().nonnegative(),
+  }).strict().parse(design.heroProgression),
   halls: hallConfig.parse(design.halls),
   statusEffects: parsedStatusEffects,
   vfx: parsedVfx,

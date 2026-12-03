@@ -29,7 +29,7 @@ export const REVEAL_STAGE = { width: 896, height: 452 } as const;
 export interface SourceHitRegion extends Rect { kind: 'hud' | 'panel'; id: string }
 interface Control extends Rect { id: string; label: string; disabled: boolean; click(): void; tooltip: string; cardIndex?: number; layer?: number }
 /** One recruit result as the reveal shows it (gacha.md Â§9: badge kind from the post-pull star count, pity from the event). */
-export interface RevealPull { heroId: string; rarity: Rarity; pity: boolean; badge: 'new' | 'star' | 'tome' | 'gold' | 'shards'; gold: number }
+export interface RevealPull { heroId: string; rarity: Rarity; pity: boolean; badge: 'new' | 'stone' | 'essence' | 'shards'; gold: number }
 interface Reveal { plan: RevealSchedule; count: 1 | 10; pulls: RevealPull[]; startedAt: number; skipped: boolean; cued: boolean; flash: boolean | null }
 /** What the welcome-back panel shows: the offline result (already credited) plus the farm stage and best item. */
 export interface WelcomeData { seconds: number; rawSeconds: number; capped: boolean; clears: number; gold: number; xp: number; chests: number;
@@ -524,7 +524,7 @@ export class PixelUI {
       this.drawBadge(ctx, 'duplicateShards', right, y, CONFIG.shardAltar.releaseShards[pull.rarity], true);
       return;
     }
-    this.drawBadge(ctx, pull.badge === 'new' ? 'new' : pull.badge === 'star' ? 'duplicateStar' : pull.badge === 'tome' ? 'duplicateTome' : 'duplicateGold', right, y, pull.gold, true);
+    this.drawBadge(ctx, pull.badge === 'new' ? 'new' : pull.badge === 'stone' ? 'duplicateGold' : pull.badge === 'essence' ? 'duplicateGold' : 'duplicateGold', right, y, pull.gold, true);
   }
 
   private drawReveal(ctx: CanvasRenderingContext2D, tickets: number, reveal: Reveal): void {

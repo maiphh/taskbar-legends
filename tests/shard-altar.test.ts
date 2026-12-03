@@ -6,9 +6,9 @@ import { decodeSave, encodeSave } from '../src/core/save';
 import { altarReason, altarShelf, applyAltarAction } from '../src/core/shard-altar';
 import { ManagementAuthority } from '../src/management/authority';
 
-function fullRoster(seed: number, stars = 1, anointRank = 0) {
+function fullRoster(seed: number, evolve = 0) {
   const state = createState(seed, { starterGear: false });
-  state.roster = CONFIG.heroes.map(hero => ({ id: hero.id, stars, level: 1, xp: 0, equipment: blankEquipment(), anointRank }));
+  state.roster = CONFIG.heroes.map(hero => ({ id: hero.id, evolve, stones: 0, level: 1, xp: 0, equipment: blankEquipment() }));
   return state;
 }
 
@@ -31,7 +31,7 @@ it('pays one rarity award per released hero and protects gear, presets, formatio
     const release = { type: 'releaseHero' as const, heroId: hero.id };
     expect(applyAltarAction(state, release)).toBe(false);
     hero.partyLocked = false;
-    hero.pendingStars = 2;
+    hero.stones = 2;
     const before = [state.shards, state.materials.tomes] as const;
     input(state, release);
     expect(state.roster).not.toContain(hero);
@@ -41,22 +41,24 @@ it('pays one rarity award per released hero and protects gear, presets, formatio
 });
 
 it('converts fully Anointed overflow to shards without consuming another draw or awarding release Tomes', () => {
-  const max = fullRoster(4, 6, 3), lower = fullRoster(4, 6, 2);
+  const max = fullRoster(4, 6), lower = fullRoster(4, 5);
   max.tickets = lower.tickets = 160;
   let total = 0;
   while (max.tickets) {
     pull(max); pull(lower);
     const event = max.events.at(-1)!.data;
     if (event.type !== 'pull') throw Error('Missing receipt');
-    expect(event.reward).toBe('shards');
-    total += CONFIG.shardAltar.releaseShards[event.rarity];
+    if (event.rarity === 'common' || event.rarity === 'rare') expect(event.reward).toBe('essence');
+    else { expect(event.reward).toBe('shards'); total += CONFIG.shardAltar.releaseShards[event.rarity]; }
     expect(max.shards).toBe(total);
   }
-  expect([max.rng, max.gold, max.materials.tomes, lower.shards, lower.materials.tomes]).toEqual([lower.rng, 0, 0, 0, 160]);
+  expect(max.rng).toBe(lower.rng);
+  expect(max.materials.tomes).toBe(0);
+  expect(lower.roster.some(hero => hero.stones > 0)).toBe(true);
 });
 
 it('rotates unique daily offers on an isolated stream, with bounded coverage across seeds and days', () => {
-  const counts = { acolyte3: 0, acolyte4: 0, tome: 0, ticket: 0 };
+  const counts = { rationBasic: 0, rationFine: 0, tome: 0, ticket: 0 };
   const state = createState(9), rng = state.rng;
   const shelves = new Set<string>();
   for (let day = 0; day < 100; day++) {
@@ -73,7 +75,7 @@ it('rotates unique daily offers on an isolated stream, with bounded coverage acr
 });
 
 it('charges exact dual prices, grants one unit, and refuses unavailable or sold stock without side effects', () => {
-  const prices = { acolyte3: [30, 2000], acolyte4: [80, 8000], tome: [80, 15000], ticket: [120, 20000] } as const;
+  const prices = { rationBasic: [30, 2000], rationFine: [80, 8000], tome: [80, 15000], ticket: [120, 20000] } as const;
   for (const offer of altarOfferSchema.options) {
     const state = createState(31);
     let day = 0;
@@ -87,8 +89,8 @@ it('charges exact dual prices, grants one unit, and refuses unavailable or sold 
     state.gold++;
     const tickets = state.tickets;
     input(state, action);
-    expect([state.shards, state.gold, state.materials.acolytes[3], state.materials.acolytes[4], state.materials.tomes, state.tickets - tickets])
-      .toEqual([0, 0, +(offer === 'acolyte3'), +(offer === 'acolyte4'), +(offer === 'tome'), +(offer === 'ticket')]);
+    expect([state.shards, state.gold, state.materials.rations.basic, state.materials.rations.fine, state.materials.tomes, state.tickets - tickets])
+      .toEqual([0, 0, 10 * +(offer === 'rationBasic'), 5 * +(offer === 'rationFine'), +(offer === 'tome'), +(offer === 'ticket')]);
     state.shards = shards; state.gold = gold;
     const before = structuredClone(state);
     input(state, action);

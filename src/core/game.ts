@@ -1,7 +1,7 @@
 import { advanceGuide, claimQuest, dailyProgress, newQuestState, skipGuide } from './quests';
 import { applyAltarAction } from './shard-altar';
 import { applySkillRank } from './skill-tomes';
-import { applyHeroRite } from './hero-progression';
+import { applyFeed, applyEvolve } from './hero-progression';
 import { CONFIG, stageConfig, stageTimeoutSec, ticksForSeconds } from '../config';
 import { beginEncounter, combatTick, spawnWave } from './combat';
 import { cancelPartyEncounterEffects, expireFriendlyDeadTargetProjectiles, hasPendingActionPresentation, hasPendingHostileImpact } from './party-combat';
@@ -20,10 +20,10 @@ export function isBoss(stage: number): boolean { return stageConfig(stage).isBos
 export function createState(seed = 1, options: { starterGear?: boolean } = {}): GameState {
   const normalized = normalizeSeed(seed);
   const starters = CONFIG.heroes.filter(hero => hero.starter);
-  const roster = starters.map(hero => ({ id: hero.id, level: 1, xp: 0, stars: 1, equipment: blankEquipment(), runes: emptyRunes() }));
-  for (const id of ['mw1', 'priest']) if (!roster.some(hero => hero.id === id)) roster.push({ id, level: 1, xp: 0, stars: 1, equipment: blankEquipment(), runes: emptyRunes() });
+  const roster = starters.map(hero => ({ id: hero.id, level: 1, xp: 0, evolve: 0, stones: 0, equipment: blankEquipment(), runes: emptyRunes() }));
+  for (const id of ['mw1', 'priest']) if (!roster.some(hero => hero.id === id)) roster.push({ id, level: 1, xp: 0, evolve: 0, stones: 0, equipment: blankEquipment(), runes: emptyRunes() });
   const state: GameState = {
-    version: 3, balance: CONFIG.version, tick: 0, rng: normalized, seed: normalized, enhanceRng: (normalized ^ ENHANCE_SEED_XOR) >>> 0, runeRng: (normalized ^ RUNE_DROP_XOR) >>> 0, runeEnhanceRng: (normalized ^ RUNE_ENHANCE_XOR) >>> 0, shards: 0, gold: 0,
+    version: 4, balance: CONFIG.version, tick: 0, rng: normalized, seed: normalized, enhanceRng: (normalized ^ ENHANCE_SEED_XOR) >>> 0, runeRng: (normalized ^ RUNE_DROP_XOR) >>> 0, runeEnhanceRng: (normalized ^ RUNE_ENHANCE_XOR) >>> 0, shards: 0, gold: 0,
     quests: newQuestState(), eliteTickets: 0, elite: { pulls: 0, foundLegendary: false, pity: 0, newHero: 0 },
     tickets: CONFIG.rewards.startingTickets, pity: 0, highestCleared: 0, progress: { kind: 'PUSHING', stage: 1 },
     phase: { kind: 'battle' }, wave: 1, encounter: 0, stageStartedTick: 0, attemptPower: 0,
@@ -135,6 +135,9 @@ function awardClear(state: GameState, duration: number, nativeDuration = duratio
   const reward = stageClearReward(stage.index);
   goldChange(state, reward.gold, 'clear');
   grantXp(state, reward.xp);
+  // Separate deterministic clear roll; combat and gear RNG streams are untouched.
+  const rationRoll = (Math.imul(state.seed ^ stage.index, 0x9e3779b1) ^ Math.imul(state.tick, 0x85ebca6b)) >>> 0;
+  if (rationRoll / 0x100000000 < CONFIG.heroProgression.stageBasicChance) state.materials.rations.basic++;
   advanceGuide(state, 'battle');
   dailyProgress(state, 'clears');
   state.stats.clears += 1;
@@ -205,7 +208,8 @@ export function input(state: GameState, action: Action): void {
     case 'skipGuide': skipGuide(state, action.step, action.all); return;
     case 'releaseHero': case 'buyAltar': case 'refreshAltar': applyAltarAction(state, action); return;
     case 'rankSkill': applySkillRank(state, action); return;
-    case 'heroRite': if (applyHeroRite(state, action)) powerRetry(state); return;
+    case 'feedRations': if (applyFeed(state, action)) powerRetry(state); return;
+    case 'evolveHero': if (applyEvolve(state, action)) powerRetry(state); return;
     case 'pinHall':
       if (!Number.isInteger(action.floor) || action.floor < 1 || action.floor > unlockedFloors(state, action.hall)) return;
       if (state.progress.kind === 'HALL' && state.progress.hall === action.hall && state.progress.activeFloor === action.floor && state.progress.floor === action.floor) return;
@@ -332,6 +336,6 @@ export function summary(state: GameState) {
     stage: hall ? hallLabel(hall.hall, hall.activeFloor) : stageName(state.progress.stage), highestCleared: state.highestCleared ? stageName(state.highestCleared) : null,
     status: statusText(state), gold: state.gold, tickets: state.tickets, partyPower: partyPower(state),
     ownedHeroes: state.roster.length, inventory: state.inventory.length,
-    party: state.partyIds.map(id => { const hero = state.roster.find(hero => hero.id === id); return { id, level: hero?.level, stars: hero?.stars }; }),
+    party: state.partyIds.map(id => { const hero = state.roster.find(hero => hero.id === id); return { id, level: hero?.level, evolve: hero?.evolve }; }),
     progress: { ...state.progress }, stats: { ...state.stats }, metrics: structuredClone(state.metrics), totalEvents: state.eventSeq };
 }

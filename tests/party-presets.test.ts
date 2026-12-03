@@ -7,7 +7,7 @@ import type { GameState, Gear, ItemId } from '../src/core/model';
 import { ManagementAuthority } from '../src/management/authority';
 
 function allHeroes(state: GameState): void {
-  for (const hero of CONFIG.heroes) if (!state.roster.some(value => value.id === hero.id)) state.roster.push({ id: hero.id, level: 1, xp: 0, stars: 1, equipment: { weapon: null, armor: null, charm: null } });
+  for (const hero of CONFIG.heroes) if (!state.roster.some(value => value.id === hero.id)) state.roster.push({ id: hero.id, level: 1, xp: 0, evolve: 0, stones: 0, equipment: { weapon: null, armor: null, charm: null } });
 }
 function gear(state: GameState, slot: Gear['slot'], stats: Gear['stats']): Gear {
   const serial = state.nextGearId++;
@@ -28,7 +28,7 @@ describe('party-v2 presets, locks, and wearer-aware equipment', () => {
   it('chooses requested roles using derived stats and puts the unlocked tank in front', () => {
     const state = createState(800); allHeroes(state);
     const weakTank = state.roster.find(hero => hero.id === 'mw2')!; weakTank.level = 1;
-    const strongTank = state.roster.find(hero => hero.id === 'hk1')!; strongTank.level = CONFIG.growth.levelCap; strongTank.stars = CONFIG.growth.starMax;
+    const strongTank = state.roster.find(hero => hero.id === 'hk1')!; strongTank.level = CONFIG.growth.levelCap; strongTank.evolve = 6;
     const mage = state.roster.find(hero => hero.id === 'wiz')!; mage.level = 4;
     const ranged = state.roster.find(hero => hero.id === 'hu1')!; ranged.level = 2;
     autoParty(state, 'fastFarm');

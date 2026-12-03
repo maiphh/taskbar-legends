@@ -94,7 +94,7 @@ describe('enhancement and migration', () => {
     const old={...encoded,format:'taskbar-legends-save-v2',state:{...encoded.state,version:2}} as Record<string,unknown>;
     const body=old.state as Record<string,unknown>;delete body.runes;delete body.nextRuneId;delete body.runeRng;delete body.runeEnhanceRng;
     body.roster=(body.roster as Record<string,unknown>[]).map(hero=>{const {runes:_runes,...rest}=hero;void _runes;return rest;});
-    const restored=decodeSave(old).state;expect(restored.version).toBe(3);expect(restored.runes).toEqual([]);expect(restored.roster.every(hero=>hero.runes?.every(id=>id===null))).toBe(true);expect(restored.runeRng).toBeDefined();expect(restored.runeEnhanceRng).toBeDefined();
+    const restored=decodeSave(old).state;expect(restored.version).toBe(4);expect(restored.runes).toEqual([]);expect(restored.roster.every(hero=>hero.runes?.every(id=>id===null))).toBe(true);expect(restored.runeRng).toBeDefined();expect(restored.runeEnhanceRng).toBeDefined();
   });
 });
 

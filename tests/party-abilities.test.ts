@@ -25,7 +25,7 @@ function bullet(source: Unit, target: Unit, overrides: Partial<PartyProjectile> 
 describe('party-v2 common impact resolution', () => {
   it('naturally commits mk1 banner on its first eligible turn before same-tick damage, then resumes basics', () => {
     const state = createState(2520);
-    state.roster.push({ id: 'mk1', level: 1, xp: 0, stars: 1, equipment: { weapon: null, armor: null, charm: null } });
+    state.roster.push({ id: 'mk1', level: 1, xp: 0, evolve: 0, stones: 0, equipment: { weapon: null, armor: null, charm: null } });
     state.partyIds = ['mk1', 'mw1', 'priest']; spawnParty(state);
     const banner = state.party.find(unit => unit.sourceId === 'mk1')!, target = state.party.find(unit => unit.sourceId === 'mw1')!;
     const enemy = state.enemies[0]!;

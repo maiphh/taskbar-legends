@@ -12,8 +12,8 @@ function progressedParty(seed = 1, level = 5): GameState {
   const state = createState(seed);
   for (const definition of CONFIG.heroes) {
     let hero = state.roster.find(value => value.id === definition.id);
-    if (!hero) { hero = { id: definition.id, level, xp: 0, stars: 2, equipment: { weapon: null, armor: null, charm: null } }; state.roster.push(hero); }
-    hero.level = level; hero.xp = 0; hero.stars = 2;
+    if (!hero) { hero = { id: definition.id, level, xp: 0, evolve: 2, stones: 0, equipment: { weapon: null, armor: null, charm: null } }; state.roster.push(hero); }
+    hero.level = level; hero.xp = 0; hero.evolve = 2;
   }
   state.partyIds = ['hk1', 'wiz', 'priest'];
   state.progress = { kind: 'PUSHING', stage: 1 }; state.highestCleared = 0;

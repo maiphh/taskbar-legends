@@ -5,6 +5,7 @@ import { createState, input, step, summary } from './game';
 import type { GameState } from './model';
 import { applyOffline } from './save';
 import { distribution } from './statistics';
+import { applyEvolve, applyFeed, evolveCost } from './hero-progression';
 import { enhanceRune, runeEnhanceCost, runeSlots, useBestRunes } from './runes';
 
 /** T6 band is 20–40 s, plus a 1-tick epsilon (0.05 s at 20 Hz) so a 19.95 s clear passes and a 19.4 s clear still fails. */
@@ -21,6 +22,19 @@ export function referencePolicy(state: GameState, cursor: PolicyCursor): void {
     while (state.pendingChoice?.length) chooseChest(state, bestChoice(state.pendingChoice[0]));
     while (state.tickets >= CONFIG.gacha.costTickets) pull(state);
     autoParty(state); autoEquip(state);
+    for (const id of state.partyIds) {
+      const hero = state.roster.find(value => value.id === id)!;
+      while (hero.evolve < 6 && state.gold >= evolveCost(hero.evolve + 1)!.gold) {
+        const rarity = heroConfig(id).rarity;
+        const useEssence = hero.stones === 0 && (rarity === 'common' || rarity === 'rare');
+        if (!applyEvolve(state, { type: 'evolveHero', heroId: id, rank: hero.evolve + 1, useEssence })) break;
+      }
+    }
+    for (;;) {
+      const hero = state.partyIds.map(id => state.roster.find(value => value.id === id)!).filter(value => value.level < CONFIG.growth.levelCap)
+        .sort((a, b) => a.level - b.level || a.xp - b.xp)[0];
+      if (!hero || !applyFeed(state, { type: 'feedRations', heroId: hero.id, mode: 'next' })) break;
+    }
     if (state.highestCleared >= CONFIG.runes.unlockStage && (cursor.runeSerial !== state.nextRuneId || state.tick - (cursor.runeCycleTick ?? 0) >= 6000)) {
       for (const id of state.partyIds) useBestRunes(state, id);
       const allowance = Math.floor(state.gold * 0.12); let spent = 0;

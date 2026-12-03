@@ -50,9 +50,9 @@ it('loads a 1.7.0 save with earned Tomes and a gold pull receipt, then persists 
 });
 
 it('commits ten overflow rewards once and preserves the ten reveal identities and pity results', () => {
-  function recruit(stars: number) {
+  function recruit(evolve: number) {
     const s = createState(71);
-    s.roster = CONFIG.heroes.map(hero => ({ id: hero.id, stars, level: 1, xp: 0, equipment: blankEquipment() }));
+    s.roster = CONFIG.heroes.map(hero => ({ id: hero.id, evolve, stones: 0, level: 1, xp: 0, equipment: blankEquipment() }));
     s.tickets = 10;
     const authority = new ManagementAuthority(s);
     const request = { clientId: 'gacha', requestId: 'ten', expectedRevision: 0, count: 10 as const };
@@ -61,16 +61,16 @@ it('commits ten overflow rewards once and preserves the ten reveal identities an
     expect(authority.executeManyPulls(request)).toEqual(reply);
     return { state: authority.getState(), pulls: reply.snapshot.recentPulls };
   }
-  const full = recruit(6), base = recruit(1);
+  const full = recruit(6), base = recruit(0);
   expect(full.pulls).toHaveLength(10);
-  expect(full.pulls.every(p => p.reward === 'tome')).toBe(true);
+  expect(full.pulls.every(p => p.reward === 'essence' || p.reward === 'shards')).toBe(true);
   expect(full.pulls.map(p => [p.heroId, p.pity])).toEqual(base.pulls.map(p => [p.heroId, p.pity]));
-  expect([full.state.materials.tomes, full.state.gold, full.state.rng]).toEqual([10, 0, base.state.rng]);
+  expect([full.state.materials.tomes, full.state.gold, full.state.rng]).toEqual([0, 0, base.state.rng]);
 });
 
 function cast(heroId: string, rank: number) {
   const s = createState(8);
-  s.roster = CONFIG.heroes.map(hero => ({ id: hero.id, stars: 6, level: 35, xp: 0, equipment: blankEquipment(), skillRank: hero.id === heroId ? rank : 0 }));
+  s.roster = CONFIG.heroes.map(hero => ({ id: hero.id, evolve: 0, stones: 0, level: 35, xp: 0, equipment: blankEquipment(), skillRank: hero.id === heroId ? rank : 0 }));
   s.partyIds = [heroId, ...s.partyIds.filter(id => id !== heroId).slice(0, 2)];
   spawnParty(s);
   const source = s.party[0]!, enemy = s.enemies[0]!, active = getPartyHeroDefinition(heroId).active;
@@ -97,7 +97,7 @@ it.each(CONFIG.heroes.map(h => h.id))('%s strengthens its signature on impact at
 it('settles trained Hexes clears inside the 20–40 second farm band', () => {
   const state = createState(1);
   state.highestCleared = 20; state.progress = { kind: 'COMPLETE', stage: 20 };
-  for (const hero of state.roster) Object.assign(hero, { stars: 6, level: 35, skillRank: 4 });
+  for (const hero of state.roster) Object.assign(hero, { evolve: 6, stones: 0, level: 35, skillRank: 4 });
   for (let floor = 1; floor <= 10; floor++) {
     input(state, { type: 'pinHall', hall: 'hexes', floor });
     step(state, ticksForSeconds(40));
