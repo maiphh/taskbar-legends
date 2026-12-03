@@ -529,7 +529,7 @@ export class ManagementView {
     this.nav.innerHTML = html; this.nav.dataset.html = html; this.renderGuide();
     if (focused) this.nav.querySelector<HTMLButtonElement>(`[data-tab="${focused}"]`)?.focus({ preventScroll: true });
   }
-  private renderStatus(): void { this.status.textContent = this.message; this.status.dataset.quiet = String(this.message === 'Updated.' || (this.gearNote !== '' && this.message === this.gearNote)); }
+  private renderStatus(): void { this.status.textContent = this.message; this.status.dataset.quiet = String(this.message === 'Updated.' || this.message === 'Synced.' || (this.gearNote !== '' && this.message === this.gearNote)); }
   private async settingRequest(operation: Promise<unknown>): Promise<void> {
     const generation = this.generation;
     try { await operation; }
