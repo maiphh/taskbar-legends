@@ -36,5 +36,11 @@ export interface GameDebug {
   getAudio(): ReturnType<AudioAdapter['debug']>;
   /** Applies an offline absence to the running state (like a restore) and shows the welcome-back panel. */
   away(ms: number): Record<string, unknown>;
+  /** Dev hook: force the sync indicator. `null` clears the override. Works with no server configured. */
+  debugSync?(phase: 'unconfigured' | 'synced' | 'syncing' | 'pending' | 'offline' | 'conflict' | null): void;
+  /** Dev hook: open the progress-conflict prompt with sample device and cloud cards. */
+  debugConflict?(): void;
+  /** Dev hook: open Settings and fill the email form so a screenshot can show it. */
+  debugFillLogin?(draft: { email: string; password: string; mode?: 'sign-in' | 'sign-up' }): void;
 }
 declare global { interface Window { __game: GameDebug } }
