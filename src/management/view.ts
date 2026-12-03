@@ -295,7 +295,7 @@ export class ManagementView {
       this.root.style.setProperty(`--px-${name}-9slice`, `url("${asset(`ui/dungeon/${name}.png`)}")`);
     }
     this.root.innerHTML = `<header class="management-header"><h1>Taskbar Legends</h1><span class="px-run" data-run></span><button type="button" class="px-goal" data-goal ${control('next-goal')} hidden></button><button type="button" class="px-btn px-speed" data-action="speed" ${control('speed')}><span class="px-btn-label">1×</span></button><span class="online-sync" data-sync role="status"></span><span class="px-wallet" data-wallet></span>${button('menu-close', 'X', 'data-close', { aria: 'Close management', className: 'px-close' })}</header>`
-      + `<nav aria-label="Management tabs"></nav><div class="campaign-row"><span class="campaign-status" data-campaign></span><span data-campaign-action></span></div><div class="management-status" role="status" aria-live="polite"></div><div class="px-legendary-toast" role="status" aria-live="polite" hidden></div><div class="px-reward-toast" role="status" aria-live="polite" hidden></div><main></main><div class="px-divider"></div><footer class="px-footer"></footer>`>>>>>>> faeaf9b (Wire online sync into management, desktop, and debug hooks.)
+      + `<nav aria-label="Management tabs"></nav><div class="campaign-row"><span class="campaign-status" data-campaign></span><span data-campaign-action></span></div><div class="management-status" role="status" aria-live="polite"></div><div class="px-legendary-toast" role="status" aria-live="polite" hidden></div><div class="px-reward-toast" role="status" aria-live="polite" hidden></div><main></main><div class="px-divider"></div><footer class="px-footer"></footer>`
       + `<aside class="guide-hint gear-panel" aria-label="Newbie walkthrough" hidden></aside><section class="reveal-stage" aria-label="Recruit reveal" hidden><canvas width="${REVEAL_STAGE.width}" height="${REVEAL_STAGE.height}" role="img" aria-label="Recruit results" aria-describedby="recruit-result-description"></canvas><ul id="recruit-result-description" class="px-sr" aria-label="Recruit results"></ul><div class="reveal-controls"></div></section>`;
     this.header = this.root.querySelector('.management-header')!; this.nav = this.root.querySelector('nav')!;
     this.status = this.root.querySelector('.management-status')!; this.main = this.root.querySelector('main')!; this.footer = this.root.querySelector('footer')!;
@@ -604,7 +604,7 @@ export class ManagementView {
     this.nav.innerHTML = html; this.nav.dataset.html = html; this.renderGuide();
     if (focused) this.nav.querySelector<HTMLButtonElement>(`[data-tab="${focused}"]`)?.focus({ preventScroll: true });
   }
-  private renderStatus(): void { this.status.textContent = this.message; this.status.dataset.quiet = String(this.message === 'Updated.' || (this.gearNote !== '' && this.message === this.gearNote)); }
+  private renderStatus(): void { this.status.textContent = this.message; this.status.dataset.quiet = String(this.message === 'Updated.' || this.message === 'Synced.' || (this.gearNote !== '' && this.message === this.gearNote)); }
   private async settingRequest(operation: Promise<unknown>): Promise<void> {
     const generation = this.generation;
     try { await operation; }
