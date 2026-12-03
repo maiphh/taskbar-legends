@@ -844,6 +844,7 @@ export class ManagementView {
       if (control === 'review') { this.evolveReview = { action: { type: 'evolveHero', heroId: hero.id, rank: hero.evolve + 1, useEssence: button.dataset.value === 'essence' }, revision: state.revision }; this.contentKey = ''; this.renderContent(); return; }
       if (control === 'cancel') { this.evolveReview = null; this.contentKey = ''; this.renderContent(); return; }
       if (control === 'pay' && this.evolveReview) { const { action, revision } = this.evolveReview; this.evolveReview = null; void this.command(action, revision); return; }
+      return;
     }
     if (button.dataset.openHero) { this.enterHeroes(); this.detailsReturnFocusControl = button.dataset.control ?? ''; this.restoreFocusControl = 'open-' + this.heroDetailTab; this.detailsOpener = this.tab === 'formation' ? 'formation' : 'heroes'; this.selectedHero = button.dataset.openHero; this.tab = 'heroes'; this.contentKey = ''; this.renderNav(); this.renderContent(); return; }
     if (button.dataset.runeSlot) { this.runeSlot = Number(button.dataset.runeSlot) as RuneSlot; this.runeOpen = true; this.runeFilter = 'all'; this.runeItem = ''; this.contentKey = ''; this.renderContent(); return; }
@@ -1416,7 +1417,7 @@ export class ManagementView {
       ['S', activeSkillName(selected.id), `Signature · Rank ${selected.skillRank ?? 0}`, `${activeDescription(selected.id, selected.skillRank)}. Casts on the first eligible turn.`],
       ['P', passiveNames[passive.kind] ?? 'Passive', 'Passive', passiveDescription],
     ].map(([mark, name, kind, description]) => `<article class="px-v2-skill"><i>${mark}</i><div><b>${esc(name!)}</b><small>${esc(kind!)}</small><p>${esc(description!)}</p></div></article>`).join('');
-    return `<div class="ability-notes">${button('abilities', this.showAbilities ? 'Hide ability details' : 'Ability details', `data-action="abilities" aria-expanded="${this.showAbilities}"`)}${this.showAbilities ? skills + '<p>Tome sources · Hall of Hexes, Shard Altar and extra copies before max Anoint.</p>' : ''}</div>`;
+    return `<div class="ability-notes">${button('abilities', this.showAbilities ? 'Hide ability details' : 'Ability details', `data-action="abilities" aria-expanded="${this.showAbilities}"`)}${this.showAbilities ? skills + '<p>Tome sources · Hall of Hexes, the Shard Altar and releasing a hero.</p>' : ''}</div>`;
   }
 
   private enterHeroes(): void {
@@ -1458,7 +1459,7 @@ export class ManagementView {
       <span class="card-scene"><small>${title(rarity)}</small>${this.portrait(hero.id, this.portraitScale(hero.id, 76, narrow ? 52 : 64))}
       ${slot >= 0 ? `<i title="Formation slot ${slot+1}" aria-label="Formation slot ${slot+1}">F${slot+1}</i>` : ''}</span>
       <span class="card-name">${roleBadge(getPartyHeroDefinition(hero.id).role)}${esc(name)}</span>
-      <span class="card-meta"><span>Lv ${hero.level}</span><span>E${hero.evolve}</span></span>
+      <span class="card-meta">Lv ${hero.level} · E${hero.evolve}</span>
       <span class="card-power">Power <b>${fmt(power)}</b></span></button>`;
   }
 
@@ -1545,7 +1546,8 @@ export class ManagementView {
   private heroDossier(state: ManagementSnapshot, entry: HeroEntry): string {
     const narrow = this.root.dataset.preset === '960';
     const { hero, rarity, power } = entry;
-    const tabs = heroTabs.map(tab => `<button type="button" role="tab" id="hero-tab-${tab}" aria-controls="hero-tab-content" aria-selected="${this.heroDetailTab === tab}" tabindex="${this.heroDetailTab === tab ? 0 : -1}" ${control('open-'+tab)} data-hero-detail="${tab}">${title(tab)}</button>`).join('');
+    const tabLabel: Record<HeroTab, string> = { items: 'Items', runes: 'Runes', skills: 'Skills', levelUp: 'Level Up', evolve: 'Evolve', stats: 'Stats' };
+    const tabs = heroTabs.map(tab => `<button type="button" role="tab" id="hero-tab-${tab}" aria-controls="hero-tab-content" aria-selected="${this.heroDetailTab === tab}" tabindex="${this.heroDetailTab === tab ? 0 : -1}" ${control('open-'+tab)} data-hero-detail="${tab}">${tabLabel[tab]}</button>`).join('');
     const equipped = GEAR_SLOTS.filter(slot => hero.equipment[slot]).length;
     const pane = (this.heroDetailTab === 'levelUp' || this.heroDetailTab === 'evolve') ? this.progressionScreen(state, hero, this.heroDetailTab) : this.heroDetailTab === 'stats' ? this.heroStatsTab(state, hero) : this.heroDetailTab === 'runes' ? this.runeTab(state, hero) : this.heroDetailTab === 'skills'
       ? this.skillScreen(state, hero) : `<div class="hero-gear-layout"><section>${this.heroStatsTab(state, hero)}</section><section><div class="stat-heading"><h3>Equipment</h3><span>${equipped} / ${GEAR_SLOTS.length}</span></div>
