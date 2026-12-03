@@ -9,3 +9,8 @@ web-preview/
 .DS_STORE
 artifacts/ui-v2/
 artifacts/legendary/
+worker/.dev.vars
+.dev.vars*
+!worker/.dev.vars.example
+worker/.wrangler/
+worker/node_modules/

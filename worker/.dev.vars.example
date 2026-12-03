@@ -1,0 +1,5 @@
+DATABASE_URL=postgresql://user:password@dev-branch.example.invalid/database?sslmode=require
+GUEST_TOKEN_SECRET=replace-with-a-long-random-secret
+NEON_AUTH_JWKS_URL=https://auth.example.invalid/.well-known/jwks.json
+NEON_AUTH_BASE_URL=https://auth.example.invalid
+ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173

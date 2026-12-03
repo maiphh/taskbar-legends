@@ -1,0 +1,9 @@
+name = "taskbar-legends-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-03"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,https://maiphh.github.io,tauri://localhost,http://tauri.localhost"
+NEON_AUTH_JWKS_URL = "https://example.invalid/.well-known/jwks.json"
+NEON_AUTH_BASE_URL = "https://example.invalid"
