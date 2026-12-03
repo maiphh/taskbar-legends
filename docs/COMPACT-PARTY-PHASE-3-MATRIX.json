@@ -1,7 +1,7 @@
 {
   "generatedBy": "tests/party-encounter-matrix.test.ts",
   "enemyPressure": "2x stage-scaled HP and ATK; base DEF retained",
-  "budget": "same level, stars and three common gear slots per deployed hero; native hero rarity/modifiers remain inherent, so this is equal investment budget, not equal power",
+  "budget": "same level, evolve rank and three common gear slots per deployed hero; native hero rarity/modifiers remain inherent, so this is equal investment budget, not equal power",
   "bands": [
     {
       "name": "intro",
@@ -7442,11 +7442,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 830,
-        "heroHp": 2423,
+        "ticks": 784,
+        "heroHp": 2441,
         "enemyHp": 0,
-        "hits": 48,
-        "damage": 3087,
+        "hits": 45,
+        "damage": 2973,
         "marks": 3
       },
       "outcome": "win"
@@ -7514,11 +7514,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 556,
-        "heroHp": 2511,
+        "ticks": 517,
+        "heroHp": 2578,
         "enemyHp": 0,
-        "hits": 36,
-        "damage": 2470,
+        "hits": 34,
+        "damage": 2403,
         "marks": 2
       },
       "outcome": "win"

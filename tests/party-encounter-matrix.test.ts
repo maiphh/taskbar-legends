@@ -167,7 +167,7 @@ describe('party-v2 deterministic encounter matrix', () => {
       .toBeGreaterThan(debuffCases.find(value => value.team === 'healingBruiser')!.damagePerBossHit);
     await writeFile(new URL('../docs/COMPACT-PARTY-PHASE-3-MATRIX.json', import.meta.url), JSON.stringify({
       generatedBy: 'tests/party-encounter-matrix.test.ts', enemyPressure: '2x stage-scaled HP and ATK; base DEF retained',
-      budget: 'same level, stars and three common gear slots per deployed hero; native hero rarity/modifiers remain inherent, so this is equal investment budget, not equal power',
+      budget: 'same level, evolve rank and three common gear slots per deployed hero; native hero rarity/modifiers remain inherent, so this is equal investment budget, not equal power',
       bands, trialCount: results.length, aggregate: { clearCount, heroLosses: results.filter(entry => entry.result.heroHp === 0).length,
         censored120sStress: results.filter(entry => entry.outcome === 'censored-120s-stress').length }, cases: results,
       censoredStressCase: { teamIds: sustainState.partyIds, inputLimitTicks: STRESS_TICKS, result: sustain, interpretation: 'A helper-capped stress run only; not an engine timeout.' },
