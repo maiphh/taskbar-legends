@@ -171,10 +171,10 @@ export function enhanceRune(state: GameState, id: RuneId) {
   emit(state, { type: 'runeEnhance', runeId: id, from, to: rune.level, cost, success }); state.economyRevision++;
   return { from, to: rune.level, cost, success };
 }
-export function autoEnhanceRune(state: GameState, id: RuneId, target: number) {
+export function autoEnhanceRune(state: GameState, id: RuneId, target: number, maxAttempts?: number) {
   const rune = state.runes.find(value => value.id === id); if (!rune || !ENHANCE_TARGETS.includes(target as typeof ENHANCE_TARGETS[number]) || target <= rune.level) return null;
   const from = rune.level;
-  const { attempts, successes, failures, goldSpent, stop } = runAutoEnhance({ target, maxLevel: CONFIG.runes.upgrade.maxLevel, level: () => rune.level, nextCost: () => runeEnhanceCost(rune), gold: () => state.gold, attempt: () => enhanceRune(state,id) });
+  const { attempts, successes, failures, goldSpent, stop } = runAutoEnhance({ target, maxLevel: CONFIG.runes.upgrade.maxLevel, level: () => rune.level, nextCost: () => runeEnhanceCost(rune), gold: () => state.gold, attempt: () => enhanceRune(state,id), maxAttempts });
   emit(state, { type: 'runeAutoEnhance', runeId: id, target, from, to: rune.level, attempts, successes, failures, goldSpent, stop });
   return { from, to: rune.level, attempts, successes, failures, goldSpent, stop };
 }
