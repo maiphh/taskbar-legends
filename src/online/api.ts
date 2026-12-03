@@ -36,7 +36,8 @@ export class ApiClient {
   private readonly attempts: number;
   private readonly sleep: (ms: number) => Promise<void>;
   constructor(private readonly options: ApiClientOptions) {
-    this.fetchImpl = options.fetchImpl ?? fetch;
+    // A bare `fetch` reference throws "Illegal invocation" in the browser.
+    this.fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init));
     this.timeoutMs = options.timeoutMs ?? 12_000;
     this.attempts = Math.max(1, options.attempts ?? 3);
     this.sleep = options.sleep ?? (ms => new Promise(resolve => { setTimeout(resolve, ms); }));
