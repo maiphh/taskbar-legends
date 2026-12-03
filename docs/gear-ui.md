@@ -8,25 +8,25 @@ Gear lives in **Heroes → Items**. Choose one of the three slots—weapon, armo
 
 Gear reaches +15. Each successful level adds 10% of the rolled stats. Each attempt spends gold. A failed attempt keeps the item and its level; there is no pity, destruction, downgrade, or stat reroll. Targets +1 through +5 always succeed. Later chances are in the table. One attempt advances the guide and daily upgrade progress **only on success**. Auto enhance repeats attempts to +3, +6, +9, +12, or +15 until it reaches the target, cannot afford the next attempt, reaches max level, or hits a 10,000 attempt safety cap. It emits a result with attempts, successes, failures, gold spent, levels, and stop reason. The picker estimates gold using `sum(next attempt cost / success chance)`; actual spend varies.
 
-The attempt cost is `round(95 × 1.06^(dropStage−1) × rarityMultiplier × targetLevel^1.4)`. This table uses **Rare** gear at stage 1 and stage 20 (the reference sim’s chapter 2 frontier). “Expected” is the average gold spent to gain that one level, including failed attempts. Values are rounded for display.
+The attempt cost is `round(65 × 1.06^(dropStage−1) × rarityMultiplier × targetLevel^1.4)`. Balance 1.17.0 lowered the base from 95 to 65 so Evolve fees fit the reference hoard. This table uses **Rare** gear at stage 1 and stage 20 (the reference sim’s chapter 2 frontier). “Expected” is the average gold spent to gain that one level, including failed attempts. Values are rounded for display.
 
 | Target | Success | Stage 1 cost | Stage 1 expected | Stage 20 cost | Stage 20 expected |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| +1 | 100% | 105 | 105 | 316 | 316 |
-| +2 | 100% | 276 | 276 | 834 | 834 |
-| +3 | 100% | 487 | 487 | 1,472 | 1,472 |
-| +4 | 100% | 728 | 728 | 2,202 | 2,202 |
-| +5 | 100% | 995 | 995 | 3,009 | 3,009 |
-| +6 | 90% | 1,284 | 1,427 | 3,885 | 4,317 |
-| +7 | 85% | 1,593 | 1,874 | 4,820 | 5,671 |
-| +8 | 80% | 1,921 | 2,401 | 5,811 | 7,264 |
-| +9 | 75% | 2,265 | 3,020 | 6,853 | 9,137 |
-| +10 | 70% | 2,625 | 3,750 | 7,942 | 11,346 |
-| +11 | 65% | 3,000 | 4,615 | 9,076 | 13,963 |
-| +12 | 60% | 3,388 | 5,647 | 10,251 | 17,085 |
-| +13 | 56% | 3,790 | 6,768 | 11,467 | 20,477 |
-| +14 | 53% | 4,204 | 7,932 | 12,721 | 24,002 |
-| +15 | 50% | 4,631 | 9,262 | 14,011 | 28,022 |
+| +1 | 100% | 72 | 72 | 216 | 216 |
+| +2 | 100% | 189 | 189 | 571 | 571 |
+| +3 | 100% | 333 | 333 | 1,007 | 1,007 |
+| +4 | 100% | 498 | 498 | 1,507 | 1,507 |
+| +5 | 100% | 681 | 681 | 2,059 | 2,059 |
+| +6 | 90% | 878 | 976 | 2,658 | 2,953 |
+| +7 | 85% | 1,090 | 1,282 | 3,298 | 3,880 |
+| +8 | 80% | 1,314 | 1,642 | 3,976 | 4,970 |
+| +9 | 75% | 1,550 | 2,067 | 4,689 | 6,252 |
+| +10 | 70% | 1,796 | 2,566 | 5,434 | 7,763 |
+| +11 | 65% | 2,052 | 3,157 | 6,210 | 9,554 |
+| +12 | 60% | 2,318 | 3,863 | 7,014 | 11,690 |
+| +13 | 56% | 2,593 | 4,630 | 7,846 | 14,011 |
+| +14 | 53% | 2,877 | 5,428 | 8,704 | 16,423 |
+| +15 | 50% | 3,168 | 6,336 | 9,586 | 19,172 |
 
 Enhancement has a saved RNG stream seeded from the account seed with XOR `0x91e10da5`. It does not advance the combat, drop, recruit, or offline streams. The same seed and action sequence produce the same results in game and headless simulation.
 

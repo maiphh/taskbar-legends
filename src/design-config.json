@@ -313,7 +313,7 @@
       12000,
       25000,
       50000,
-      100000
+      104000
     ],
     "evolveMult": [
       1,
@@ -1629,7 +1629,7 @@
     "upgrade": {
       "maxLevel": 15,
       "mainPerLevel": 0.1,
-      "costBase": 95,
+      "costBase": 65,
       "costExp": 1.4,
       "successRate": [
         1,
