@@ -3,6 +3,8 @@ import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { CONFIG } from '../../src/config';
 import { pull, enhance } from '../../src/core/economy';
 import { applyOffline } from '../../src/core/save';
+import { captureEncounterFarmContext } from '../../src/core/farm-proof';
+import { clampFarmProofs, minimumClearSeconds } from '../../src/online/state';
 import { addRune, enhanceRune } from '../../src/core/runes';
 import type { SyncRequest } from '../../src/online/protocol';
 import { authUser, type Env } from '../src/index';
@@ -16,6 +18,12 @@ describe('server economy', () => {
     const before = structuredClone(account.state);
     expect(account.sync(request([{ type: 'pull', ticket: 'normal' }]), 1000)).toEqual({ error: 'insufficient_funds' });
     expect(account.state).toEqual(before); expect(account.ledger).toHaveLength(0); expect(account.revision).toBe(0);
+  });
+  it('rejects gear enhancement when gold is positive but below its cost', () => {
+    const account = new MemoryAccount(4); account.state.gold = 1;
+    const before = structuredClone(account.state);
+    expect(account.sync(request([{ type: 'gear_enhance', gear_id: firstGear(account) }]), 1000)).toEqual({ error: 'insufficient_funds' });
+    expect(account.state).toEqual(before); expect(account.ledger).toHaveLength(0);
   });
   it('returns an identical retry once and rejects key reuse with a changed body', () => {
     const account = new MemoryAccount(7); const input = request([{ type: 'pull', ticket: 'normal' }]);
@@ -55,12 +63,20 @@ describe('server economy', () => {
   it('does not accept wallet, item, or RNG edits from a snapshot', () => {
     const account = new MemoryAccount(31);
     const snapshot = structuredClone(account.state);
-    snapshot.gold = 999999; snapshot.tickets = 999; snapshot.rng = 1;
+    snapshot.gold = 999999; snapshot.tickets = 999; snapshot.rng = 1; snapshot.materials.tomes = 999;
     snapshot.inventory[0]!.level = 15;
     const result = account.sync({ ...request([]), snapshot }, 1000);
     expect(result).not.toHaveProperty('error');
     expect(account.state.gold).toBe(0); expect(account.state.tickets).toBe(CONFIG.rewards.startingTickets);
-    expect(account.state.inventory[0]!.level).toBe(0); expect(account.state.rng).toBe(31);
+    expect(account.state.inventory[0]!.level).toBe(0); expect(account.state.rng).toBe(31); expect(account.state.materials.tomes).toBe(0);
+  });
+  it('clamps fabricated subsecond farm proofs to the shared stage floor', () => {
+    const account = new MemoryAccount(37);
+    const context = captureEncounterFarmContext(account.state);
+    account.state.farmProofs = [{ stage: 1, rulesSignature: context.rulesSignature, heroes: context.heroes, nativeSeconds: [0.001], wallSeconds: [0.001] }];
+    clampFarmProofs(account.state);
+    expect(account.state.farmProofs[0]!.nativeSeconds[0]).toBe(minimumClearSeconds(1));
+    expect(account.state.farmProofs[0]!.wallSeconds[0]).toBe(minimumClearSeconds(1));
   });
   it('caps offline rewards at eight hours using server time', () => {
     const account = new MemoryAccount(19, 1000); const expected = structuredClone(account.state);

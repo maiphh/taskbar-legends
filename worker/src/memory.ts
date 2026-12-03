@@ -1,7 +1,7 @@
 import { createState } from '../../src/core/game';
 import { parseState, type GameState } from '../../src/core/model';
-import { mergeClientSnapshot, itemsOf, walletOf } from '../../src/online/state';
-import type { ErrorCode, SyncRequest, SyncResponse } from '../../src/online/protocol';
+import { mergeClientSnapshot, itemsOf, walletOf, walletKeys, materialKeys, currencyBalance } from '../../src/online/state';
+import { commandResultSchema, type ErrorCode, type SyncRequest, type SyncResponse } from '../../src/online/protocol';
 import { CommandError, runCommand } from './commands';
 /** Transactional in-memory repository used for deterministic command tests. */
 export class MemoryAccount {
@@ -18,10 +18,10 @@ export class MemoryAccount {
     try {
       if (request.snapshot) next = mergeClientSnapshot(next, request.snapshot);
       const context = { now, lastServerMs: this.lastServerMs, lastStageMs: this.lastStageMs, recentPulls: 0, recentEnhances: 0 };
-      const results = request.commands.map(command => ({ type: command.type, result: runCommand(next, command, context) }));
+      const results = request.commands.map(command => commandResultSchema.parse({ type: command.type, result: runCommand(next, command, context) }));
       next = parseState(next);
-      const deltas = (['gold','tickets','eliteTickets','shards'] as const).map(currency => ({ currency, delta: next[currency] - this.state[currency] })).filter(entry => entry.delta);
-      if (deltas.some(entry => this.state[entry.currency as keyof Pick<GameState,'gold'|'tickets'|'eliteTickets'|'shards'>] + entry.delta < 0)) throw new CommandError('insufficient_funds', 'Negative wallet');
+      const deltas = [...walletKeys, ...materialKeys].map(currency => ({ currency, delta: currencyBalance(next, currency) - currencyBalance(this.state, currency) })).filter(entry => entry.delta);
+      if (deltas.some(entry => currencyBalance(this.state, entry.currency) + entry.delta < 0)) throw new CommandError('insufficient_funds', 'Negative wallet');
       this.ledger.push(...deltas); this.state = next; this.revision++; this.lastServerMs = now;
       if (request.commands.some(command => command.type === 'stage_claim')) this.lastStageMs = now;
       const response = { revision: this.revision, state: structuredClone(next), wallet: walletOf(next), items: itemsOf(next), server_time_ms: now, results };

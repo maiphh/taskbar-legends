@@ -3,8 +3,8 @@ import { createLocalJWKSet, createRemoteJWKSet, jwtVerify, type JWK } from 'jose
 import { z } from 'zod';
 import { createState } from '../../src/core/game';
 import { parseState, type GameState } from '../../src/core/model';
-import { mergeClientSnapshot, itemsOf, walletKeys, walletOf } from '../../src/online/state';
-import { commandSchema, linkRequestSchema, syncRequestSchema, type Command, type ErrorCode, type SaveResponse, type SyncRequest, type SyncResponse } from '../../src/online/protocol';
+import { mergeClientSnapshot, itemsOf, walletKeys, materialKeys, currencyBalance, setCurrencyBalance, walletOf } from '../../src/online/state';
+import { commandSchema, commandResultSchema, linkRequestSchema, syncRequestSchema, type Command, type ErrorCode, type SaveResponse, type SyncRequest, type SyncResponse } from '../../src/online/protocol';
 import { CommandError, runCommand } from './commands';
 
 export interface Env { DATABASE_URL: string; GUEST_TOKEN_SECRET: string; NEON_AUTH_JWKS_URL: string; NEON_AUTH_JWKS_JSON?: string; NEON_AUTH_BASE_URL: string; ALLOWED_ORIGINS: string; }
@@ -49,7 +49,7 @@ function publicState(state: GameState): GameState { const view = structuredClone
 function publicSave(save: SaveResponse): SaveResponse { const state = publicState(save.state); return { revision: save.revision, state, wallet: walletOf(state), items: itemsOf(state), server_time_ms: save.server_time_ms }; }
 function loadRows(row: { blob: GameState; revision: string | number; last_server_ts: Date; }, wallets: { currency: string; balance: string }[], items: { kind: string; data: unknown }[], rng: { state: Record<string, unknown> }, progress: { best_stage: number }): GameState {
   const state = { ...row.blob, ...rng.state, highestCleared: progress.best_stage, inventory: items.filter(item => item.kind === 'gear').map(item => item.data), runes: items.filter(item => item.kind === 'rune').map(item => item.data) } as GameState;
-  for (const item of wallets) (state as unknown as Record<string, unknown>)[item.currency] = Number(item.balance);
+  for (const item of wallets) setCurrencyBalance(state, item.currency, Number(item.balance));
   return parseState(state);
 }
 async function current(client: PoolClient, playerId: string, now: number): Promise<SaveResponse & { lastServerMs: number; lastStageMs: number }> {
@@ -73,7 +73,11 @@ async function createPlayer(client: PoolClient, now: number) {
   state.elite.rng = crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
   await client.query('INSERT INTO players(id) VALUES ($1)', [playerId]);
   await client.query('INSERT INTO saves(player_id,blob,last_server_ts) VALUES ($1,$2,to_timestamp($3/1000.0))', [playerId, JSON.stringify(state), now]);
-  for (const currency of walletKeys) await client.query('INSERT INTO wallets(player_id,currency,balance) VALUES ($1,$2,$3)', [playerId, currency, state[currency]]);
+  for (const currency of [...walletKeys, ...materialKeys]) {
+    const balance = currencyBalance(state, currency);
+    await client.query('INSERT INTO wallets(player_id,currency,balance) VALUES ($1,$2,$3)', [playerId, currency, balance]);
+    if (balance) await client.query('INSERT INTO wallet_ledger(player_id,currency,delta,balance_after,reason,idem_key) VALUES ($1,$2,$3,$4,$5,$6)', [playerId, currency, balance, balance, 'starter', 'starter']);
+  }
   for (const item of state.inventory) await client.query('INSERT INTO items(id,player_id,kind,data,created_by_txn) VALUES ($1,$2,$3,$4,$5)', [item.id, playerId, 'gear', JSON.stringify(item), 'starter']);
   await client.query('INSERT INTO rng_state(player_id,seed,state) VALUES ($1,$2,$3)', [playerId, seed, JSON.stringify(rngOf(state))]);
   await client.query('INSERT INTO gacha_state(player_id,pity,elite,pulls) VALUES ($1,$2,$3,$4)', [playerId, state.pity, JSON.stringify(state.elite), 0]);
@@ -81,8 +85,8 @@ async function createPlayer(client: PoolClient, now: number) {
   return { playerId, state };
 }
 async function persist(client: PoolClient, playerId: string, key: string, before: GameState, after: GameState, now: number, stageClaimed: boolean) {
-  for (const currency of walletKeys) {
-    const delta = after[currency] - before[currency];
+  for (const currency of [...walletKeys, ...materialKeys]) {
+    const delta = currencyBalance(after, currency) - currencyBalance(before, currency);
     if (!delta) continue;
     const updated = await client.query('UPDATE wallets SET balance=balance+$3 WHERE player_id=$1 AND currency=$2 AND balance+$3>=0 RETURNING balance', [playerId, currency, delta]);
     if (!updated.rowCount) throw new CommandError('insufficient_funds', `Not enough ${currency}`);
@@ -129,7 +133,7 @@ async function sync(client: PoolClient, playerId: string, input: SyncRequest, no
     }
     const context = { now, lastServerMs: before.lastServerMs, lastStageMs: before.lastStageMs, recentPulls, recentEnhances };
     const results: SyncResponse['results'] = [];
-    for (const command of input.commands) results.push({ type: command.type, result: runCommand(state, command, context) });
+    for (const command of input.commands) results.push(commandResultSchema.parse({ type: command.type, result: runCommand(state, command, context) }));
     state = parseState(state);
     await persist(client, playerId, input.idempotency_key, before.state, state, now, input.commands.some(command => command.type === 'stage_claim'));
     const response: SyncResponse = { revision: Number(revised.rows[0].revision), state: publicState(state), wallet: walletOf(state), items: itemsOf(state), server_time_ms: now, results };

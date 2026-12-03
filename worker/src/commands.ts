@@ -1,9 +1,10 @@
 import { CONFIG, stageConfig } from '../../src/config';
-import { autoEnhance, chest, enhance, farmChestRoll, grantXp, pull } from '../../src/core/economy';
-import { clearRuneDrop, autoEnhanceRune, enhanceRune } from '../../src/core/runes';
+import { autoEnhance, chest, enhance, farmChestRoll, grantXp, pull, upgradeCost } from '../../src/core/economy';
+import { clearRuneDrop, autoEnhanceRune, enhanceRune, runeEnhanceCost } from '../../src/core/runes';
 import { applyOffline, expectedFarmRewards } from '../../src/core/save';
 import type { GameState } from '../../src/core/model';
 import type { Command } from '../../src/online/protocol';
+import { clampFarmProofs } from '../../src/online/state';
 import { ONLINE } from './config';
 
 export class CommandError extends Error { constructor(public code: 'insufficient_funds'|'invalid_command'|'invalid_claim'|'rate_limited'|'offline_required', message: string) { super(message); } }
@@ -19,7 +20,8 @@ export function runCommand(state: GameState, command: Command, context: CommandC
     case 'gear_enhance': {
       if (context.recentEnhances >= ONLINE.maxEnhancesPerWindow) throw new CommandError('rate_limited', 'Enhancement rate limit reached');
       const gear = state.inventory.find(item => item.id === command.gear_id);
-      if (!gear) throw new CommandError('invalid_command', 'Gear item not found');
+      if (!gear || gear.level >= CONFIG.gear.upgrade.maxLevel || (command.target !== undefined && command.target <= gear.level)) throw new CommandError('invalid_command', 'Gear enhancement unavailable');
+      if (state.gold < upgradeCost(gear)) throw new CommandError('insufficient_funds', 'Not enough gold');
       const result = command.target ? autoEnhance(state, command.gear_id, command.target, ONLINE.maxEnhancesPerWindow - context.recentEnhances) : enhance(state, command.gear_id);
       if (!result) throw new CommandError(state.gold === 0 ? 'insufficient_funds' : 'invalid_command', 'Enhancement unavailable');
       context.recentEnhances += 'attempts' in result ? result.attempts : 1;
@@ -28,7 +30,8 @@ export function runCommand(state: GameState, command: Command, context: CommandC
     case 'rune_enhance': {
       if (context.recentEnhances >= ONLINE.maxEnhancesPerWindow) throw new CommandError('rate_limited', 'Enhancement rate limit reached');
       const rune = state.runes.find(item => item.id === command.rune_id);
-      if (!rune) throw new CommandError('invalid_command', 'Rune item not found');
+      if (!rune || rune.level >= CONFIG.runes.upgrade.maxLevel || (command.target !== undefined && command.target <= rune.level)) throw new CommandError('invalid_command', 'Rune enhancement unavailable');
+      if (state.gold < runeEnhanceCost(rune)) throw new CommandError('insufficient_funds', 'Not enough gold');
       const result = command.target ? autoEnhanceRune(state, command.rune_id, command.target, ONLINE.maxEnhancesPerWindow - context.recentEnhances) : enhanceRune(state, command.rune_id);
       if (!result) throw new CommandError(state.gold === 0 ? 'insufficient_funds' : 'invalid_command', 'Enhancement unavailable');
       context.recentEnhances += 'attempts' in result ? result.attempts : 1;
@@ -37,6 +40,7 @@ export function runCommand(state: GameState, command: Command, context: CommandC
     case 'offline_claim': {
       const elapsed = Math.max(0, context.now - context.lastServerMs);
       if (elapsed < 1000) throw new CommandError('offline_required', 'No offline time accrued');
+      clampFarmProofs(state);
       return applyOffline(state, elapsed);
     }
     case 'stage_claim': {
