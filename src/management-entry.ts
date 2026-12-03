@@ -8,6 +8,11 @@ import type { HeroGearComparison } from './management/authority';
 import type { CompactPrefs } from './platform/desktop/compact-geometry';
 import { NativeRpc } from './management/native-rpc';
 import { presentationReducedMotionPreference, setPresentationReducedMotionPreference } from './pixel-ui';
+import type { OnlineAccountAction } from './online/actions';
+import type { OnlineAccountResult } from './online/runtime';
+import type { OnlineStatus } from './online/status';
+import { unconfiguredStatus } from './online/status';
+import type { SyncScreen } from './online/sync-engine';
 
 type AudioValue = Awaited<ReturnType<ManagementClient['getAudio']>>;
 interface ReplyEnvelope { requestId: string; accepted: boolean; snapshot?: unknown; result?: unknown; reason?: string }
@@ -23,10 +28,10 @@ class NativeManagementClient implements ManagementClient {
       (value): value is ReplyEnvelope => typeof value === 'object' && value !== null && 'requestId' in value && typeof value.requestId === 'string' && 'accepted' in value && typeof value.accepted === 'boolean',
     );
   }
-  private async request(kind: string, data: Record<string, unknown> = {}): Promise<ReplyEnvelope> {
+  private async request(kind: string, data: Record<string, unknown> = {}, timeoutMs?: number): Promise<ReplyEnvelope> {
     const requestId = `${this.clientId}:${++this.sequence}`;
     const { commandRequestId, ...payload } = data;
-    const reply = await this.rpc.request(requestId, { kind, clientId: this.clientId, requestId, ...(commandRequestId ? { commandRequestId } : {}), ...payload });
+    const reply = await this.rpc.request(requestId, { kind, clientId: this.clientId, requestId, ...(commandRequestId ? { commandRequestId } : {}), ...payload }, timeoutMs);
     return reply;
   }
   async snapshot() {
@@ -34,7 +39,7 @@ class NativeManagementClient implements ManagementClient {
     return result.snapshot as Awaited<ReturnType<ManagementClient['snapshot']>>;
   }
   async execute(action: ManagementCommand, revision: number, requestId: string): Promise<ManagementReply> {
-    const result = await this.request('command', { commandRequestId: requestId, expectedRevision: revision, action });
+    const result = await this.request('command', { commandRequestId: requestId, expectedRevision: revision, action }, 20_000);
     if (!result.snapshot) throw new Error(result.reason ?? 'Command returned no state.');
     return { accepted: result.accepted, requestId, revision: (result.snapshot as { revision: number }).revision, snapshot: result.snapshot as ManagementReply['snapshot'], ...(result.reason ? { reason: result.reason } : {}) };
   }
@@ -46,6 +51,18 @@ class NativeManagementClient implements ManagementClient {
   async setAudio(value: AudioValue): Promise<void> { await this.request('audio-set', { settings: value }); }
   /** UI sounds play in the game window (the one audio context); a lost cue is harmless. */
   cue(key: string): void { void this.request('cue', { cue: key }).catch(() => undefined); }
+  async onlineStatus(): Promise<OnlineStatus> {
+    try {
+      const result = await this.request('online-status');
+      return (result.result as OnlineStatus | undefined) ?? unconfiguredStatus();
+    } catch { return unconfiguredStatus(); }
+  }
+  async onlineAccount(action: OnlineAccountAction): Promise<OnlineAccountResult> {
+    const result = await this.request('online-action', { online: action }, 20_000);
+    if (!result.result) return { ok: false, status: unconfiguredStatus(), message: result.reason ?? 'Account action failed.' };
+    return result.result as OnlineAccountResult;
+  }
+  onlineScreen(screen: SyncScreen): void { void this.request('online-screen', { screen }).catch(() => undefined); }
   async getCompactPrefs(): Promise<CompactPrefs> { const result = await this.request('compact-get'); return result.result as CompactPrefs; }
   async setCompactPrefs(value: CompactPrefs): Promise<void> { await this.request('compact-set', { prefs: value }); }
   async getReducedMotion(): Promise<boolean> { return presentationReducedMotionPreference(); }

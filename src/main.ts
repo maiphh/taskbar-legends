@@ -13,6 +13,12 @@ import { SaveTimestamp } from './core/save-timestamp';
 import type { WelcomeData } from './pixel-ui';
 import { raritySchema } from './config';
 import { localSaveStore } from './platform/storage';
+import { ONLINE_CACHE_SUFFIX } from './online/config';
+import { OnlineSaveStore, RoutedSaveStore } from './online/save-store';
+import { serverCommandsFor } from './online/actions';
+import { runAccountAction, runManagementCommand } from './online/runtime';
+import { SyncEngine } from './online/sync-engine';
+import type { TextStorage } from './core/save-store';
 import { Renderer } from './renderer';
 import { presentationReducedMotionPreference, setPresentationReducedMotionPreference } from './pixel-ui';
 import type { GameDebug } from './debug';
@@ -85,7 +91,26 @@ let legendaryNoticeSeq = 0;
 let legendaryNotificationSeq = 0;
 const showNotice = (message: string): void => { notice.textContent = message; noticeUntil = performance.now() + 7000; };
 export const canonicalSaveKey = `${CONFIG.runtime.saveKey}:party-v2`;
-const store = localSaveStore(canonicalSaveKey);
+const onlineCacheKey = `${canonicalSaveKey}${ONLINE_CACHE_SUFFIX}`;
+let onlineReady = false;
+const browserStorage: TextStorage = {
+  getItem: key => { try { return localStorage.getItem(key); } catch { return null; } },
+  setItem: (key, value) => localStorage.setItem(key, value),
+  removeItem: key => localStorage.removeItem(key),
+};
+const engine = new SyncEngine({
+  envUrl: import.meta.env.VITE_API_URL,
+  neonAuthUrl: import.meta.env.VITE_NEON_AUTH_URL,
+  storage: browserStorage,
+  cacheKey: onlineCacheKey,
+  getState: () => onlineReady ? { state, savedAtMs: payableSavedAt(), remainderMs: accumulatorMs } : null,
+  onState: data => { replaceSelectedState(data.state); accumulatorMs = data.remainderMs; render(); },
+  onOfflineClaim: (result, beforeSeq) => {
+    renderer.ui.showWelcome(welcomeData(result, beforeSeq));
+    if (!renderer.ui.welcome) showNotice(`Away ${Math.floor(result.seconds / 60)}m · +${result.gold} gold · ${result.clears} clears${result.capped ? ' (8h cap)' : ''}`);
+  },
+});
+const store = new RoutedSaveStore(engine, localSaveStore(canonicalSaveKey), new OnlineSaveStore(engine, browserStorage, onlineCacheKey));
 const hasCanonicalSave = (() => { try { return localStorage.getItem(canonicalSaveKey) !== null; } catch { return true; } })();
 const restoreCoordinator = new RestoreCoordinator(store);
 const saveTimestamp = new SaveTimestamp();
@@ -105,9 +130,10 @@ canvas.setAttribute('aria-label', 'A movable battlefield for your heroes. Use Me
 function managementClient(): ManagementClient {
   return {
     snapshot: async () => managementAuthority.snapshot(),
-    execute: async (action, revision, requestId) => managementAuthority.execute({
-      clientId: `browser:${requestId.split(':')[0] ?? 'view'}`, requestId, expectedRevision: revision, action,
-    }),
+    execute: async (action, revision, requestId) => runManagementCommand(engine, managementAuthority, `browser:${requestId.split(':')[0] ?? 'view'}`, requestId, revision, action),
+    onlineStatus: async () => engine.status(),
+    onlineAccount: action => runAccountAction(engine, action, location.href),
+    onlineScreen: screen => { engine.noteScreen(screen); },
     compare: async (heroId, gearId) => managementAuthority.compareGear(heroId, gearId),
     pause: async value => { if (hidden || restoring || checkpointBlocked || failedSave) return; paused = value; managementAuthority.setPaused(value); lastFrame = performance.now(); render(); }, close: () => undefined,
     getAudio: async () => audio.settings(), setAudio: async value => { audio.set(value); renderer.ui.audio = audio.settings(); render(); },
@@ -167,10 +193,22 @@ element('edit-done').addEventListener('click', () => setEditing(false));
 let restoreTask: Promise<void> | null = null;
 function restore(): Promise<void> {
   if (hidden || checkpointBlocked) return Promise.resolve();
-  if (restoreTask) { void restoreCoordinator.restore(() => !hidden && !checkpointBlocked); return restoreTask; }
+  if (restoreTask) { if (!engine.enabled) void restoreCoordinator.restore(() => !hidden && !checkpointBlocked); return restoreTask; }
   restoring = true; managementAuthority.setAvailable(false); render();
   const task = (async () => {
     try {
+      if (engine.enabled) {
+        await engine.start();
+        if (hidden || checkpointBlocked) return;
+        const data = engine.loadSave();
+        saveTimestamp.observe(Date.now(), data?.savedAtMs ?? 0);
+        if (data) {
+          if (data.state.combatRules !== 'party-v2') throw new Error(`The current save at ${onlineCacheKey} is incompatible and has been preserved for export. It was not overwritten.`);
+          replaceSelectedState(data.state); accumulatorMs = data.remainderMs; unsimulatedDebtMs = 0;
+        }
+        onlineReady = true;
+        await engine.claimOffline();
+      } else {
       const outcome = await restoreCoordinator.restore(() => !hidden && !checkpointBlocked);
       if (outcome.kind !== 'restored' || hidden || checkpointBlocked) return;
       const { data, saved } = outcome;
@@ -183,6 +221,8 @@ function restore(): Promise<void> {
         unsimulatedDebtMs = 0;
         if (saved.seconds >= 1) { renderer.ui.showWelcome(welcomeData(saved, data.state.eventSeq));
           if (!renderer.ui.welcome) showNotice(`Away ${Math.floor(saved.seconds / 60)}m · +${saved.gold} gold · ${saved.clears} clears · ${Math.round(saved.partialClears * 100)}% toward next clear${saved.capped ? ' (8h cap)' : ''}`); }
+      }
+      onlineReady = true;
       }
       if (failedSave) {
         failedSave = false; recovery.hidden = true;
@@ -292,6 +332,18 @@ function render(): void {
 }
 function action(value: unknown): void {
   if (hidden || restoring || checkpointBlocked || failedSave) return;
+  const commands = serverCommandsFor(value);
+  if (engine.enabled && commands) {
+    const reason = engine.blockReason();
+    if (reason) { showNotice(reason); return; }
+    const before = state.eventSeq;
+    void engine.perform(commands).then(() => {
+      state = managementAuthority.getState();
+      for (const event of state.events) if (event.seq > before && event.data.type === 'salvage') showNotice(salvageToast(event.data));
+      render();
+    }).catch(error => showNotice(error instanceof Error ? error.message : 'Needs connection'));
+    return;
+  }
   const before = state.eventSeq;
   const reply = managementAuthority.execute({ clientId: 'battlefield-keyboard', requestId: `key:${++internalRequest}`, expectedRevision: managementAuthority.snapshot().revision, action: value as Action });
   if (!reply.accepted) showNotice(reply.reason ?? 'Action unavailable.');
@@ -329,17 +381,22 @@ void startManagementBridge(managementAuthority, {
   setAudio: value => { audio.set(value); renderer.ui.audio = audio.settings(); render(); },
   setPaused: value => { if (hidden || restoring || checkpointBlocked || failedSave) return; paused = value; managementAuthority.setPaused(value); lastFrame = performance.now(); render(); },
   compactPrefs: () => compactPrefs ?? readCompactPrefs(), setCompactPrefs: value => setCompactSettings(parseCompactPrefs(value)),
+  online: engine,
+  account: action => runAccountAction(engine, action, location.href),
 }).then(stop => window.addEventListener('pagehide', stop, { once: true })).catch(error => showNotice(`Management bridge unavailable: ${String(error)}`));
 window.addEventListener('resize', resize); resize();
-window.addEventListener('pagehide', () => { if (!hidden) save(); audio.dispose(); managementView?.dispose(); });
+window.addEventListener('pagehide', () => { if (!hidden) save(); if (engine.enabled) engine.onPageHide(); audio.dispose(); managementView?.dispose(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && !hidden) {
     // Freeze authority before saving: a management poll/action must not commit
     // against a state snapshot that is about to be replaced on foreground.
     hidden = true; managementAuthority.setAvailable(false);
-    checkpointVisibleTime(); restoreCoordinator.invalidate();
+    checkpointVisibleTime();
+    if (engine.enabled) engine.onHidden(); else restoreCoordinator.invalidate();
   } else if (!document.hidden && hidden) {
-    hidden = false; lastFrame = performance.now(); if (!checkpointBlocked && !failedSave) void restore();
+    hidden = false; lastFrame = performance.now();
+    if (engine.enabled) { managementAuthority.setAvailable(!failedSave && !checkpointBlocked); if (!failedSave && !checkpointBlocked) void engine.claimOffline(); }
+    else if (!checkpointBlocked && !failedSave) void restore();
   }
   render();
 });
@@ -383,6 +440,9 @@ const debug: GameDebug = {
   debugShowcaseSeek: ms => { renderer.seekLegendaryShowcase(ms); render(); },
   getAudio: () => audio.debug(),
   away: ms => { if (hidden || restoring || checkpointBlocked || failedSave) throw new Error('Hidden state or save restoration blocks state changes'); const beforeSeq = state.eventSeq, result = applyOffline(state, ms); renderer.ui.showWelcome(welcomeData(result, beforeSeq)); render(); return { ...result }; },
+  debugSync: phase => { engine.debugForce(phase); const status = engine.status(); void openManagement(phase === 'unconfigured' || phase === null ? 'settings' : 'home').then(() => managementView?.showOnline(status)); },
+  debugConflict: () => { engine.debugConflict(); const status = engine.status(); void openManagement('home').then(() => managementView?.showOnline(status)); },
+  debugFillLogin: draft => { void openManagement('settings').then(() => managementView?.fillLogin(draft)); },
 };
 window.__game = debug;
 if (import.meta.env.DEV) window.__management = {
