@@ -210,7 +210,7 @@ describe('Power term and save compatibility', () => {
       expect(item.stats?.critDamage).toBeUndefined();
     }
     const state = decodeSave(raw).state;
-    expect(state.balance).toBe('1.14.1');
+    expect(state.balance).toBe('1.16.0');
     const hero = state.roster[0];
     if (!hero) throw new Error('fixture roster');
     const stats = heroStats(state, { ...hero, equipment: blankEquipment() });

@@ -16,6 +16,7 @@ import {
 import { autoChooseSkill } from './turn/skills';
 import { advanceTurnMeter, effectiveSpd, spendTurn, type GaugeUnit } from './turn/action-bar';
 import { canAct, onTurnStart, statusDef, type RunningStatus } from './turn/statuses';
+import { runeBonuses } from './runes';
 import { actionBoundaries, createActionTimeline, hasUnfinishedPresentation } from './turn/animation-timing';
 import type { GameEvent, GameState, PartyProjectile, Unit } from './model';
 
@@ -418,9 +419,14 @@ export function applyPartyShield(state: GameState, source: Unit, target: Unit, a
 }
 function heal(state: GameState, source: Unit, target: Unit, amount: number, now: number): number {
   if (source.hp <= 0 || target.hp <= 0) return 0;
+  if (target.side === 'hero') { const owner = state.roster.find(hero => hero.id === target.sourceId); if (owner) amount *= 1 + (runeBonuses(state, owner).healingReceived ?? 0); }
   const actual = Math.min(target.maxHp - target.hp, Math.max(0, Math.round(amount)));
   if (!actual) return 0;
   target.hp += actual; emit(state, { type: 'heal', sourceId: source.id, targetId: target.id, amount: actual }, now); return actual;
+}
+function runeSkillPotency(state: GameState, source: Unit): number {
+  const owner = source.side === 'hero' ? state.roster.find(hero => hero.id === source.sourceId) : undefined;
+  return owner ? (runeBonuses(state, owner).skillPotency ?? 0) : 0;
 }
 function commitAbility(state: GameState, impact: Impact, now: number): boolean {
   const source = impact.source, def = partyDef(source), id = impact.abilityId;
@@ -428,7 +434,7 @@ function commitAbility(state: GameState, impact: Impact, now: number): boolean {
   const ability = rankedActive(source.sourceId, source.skillRank); if (ability.id !== id) return false;
   const target = impact.target;
   switch (ability.kind) {
-    case 'shield': applyPartyShield(state, source, source, source.maxHp * (ability.shieldFraction ?? 0), ability.durationTurns ?? 0, now); break;
+    case 'shield': applyPartyShield(state, source, source, source.maxHp * (ability.shieldFraction ?? 0) * (1 + runeSkillPotency(state, source)), ability.durationTurns ?? 0, now); break;
     case 'buff':
       if (statusSystemOn()) applyHeroSupportStatuses(state, source, target, ability.id, now, { potency: rankPotency(source.skillRank) });
       else applyEffect(state, source, target, { group: 'party-atk-buff', kind: 'atkBonus', magnitude: ability.atkBonus ?? 0, durationTurns: ability.durationTurns ?? 0 }, now);
@@ -471,7 +477,9 @@ function unitCritStats(source: Unit): { critChance: number; critDamage: number }
 }
 function damageAmount(state: GameState, source: Unit, target: Unit, coefficient: number, snapAtk?: number): number {
   const atk = snapAtk ?? effectiveAttack(state, source), def = effectiveDefense(state, target), dr = effectiveDamageReduction(state, target);
-  return Math.max(1, Math.round(atk * coefficient * 100 / (100 + def) * (1 - dr)));
+  const owner = target.side === 'hero' ? state.roster.find(hero => hero.id === target.sourceId) : undefined;
+  const runeReduction = owner ? (runeBonuses(state, owner).damageReduction ?? 0) : 0;
+  return Math.max(1, Math.round(atk * coefficient * 100 / (100 + def) * (1 - dr) * (1 - runeReduction)));
 }
 interface DamageResult { intent: DamageIntent; total: number; hpDamage: number; absorbed: number; crit: boolean }
 function applyDamageBatch(state: GameState, intents: DamageIntent[], now: number): DamageResult[] {
@@ -481,7 +489,8 @@ function applyDamageBatch(state: GameState, intents: DamageIntent[], now: number
     const target = intent.target;
     if (target.hp <= 0 && !hpLeft.has(target.id)) continue;
     if (!shieldLeft.has(target.id)) { shieldLeft.set(target.id, (target.shieldTurns ?? 0) > 0 || target.shieldUntilTick > now ? target.shield : 0); hpLeft.set(target.id, target.hp); initialHp.set(target.id, target.hp); }
-    const base = damageAmount(state, intent.source, target, intent.coefficient, intent.snapAtk);
+    const potency = intent.basic ? 0 : runeSkillPotency(state, intent.source);
+    const base = damageAmount(state, intent.source, target, intent.coefficient * (1 + potency), intent.snapAtk);
     const { critChance, critDamage } = unitCritStats(intent.source);
     const { amount, crit } = rollCrit(state, base, intent.critable, critChance, critDamage);
     const absorbed = Math.min(shieldLeft.get(target.id) ?? 0, amount); shieldLeft.set(target.id, (shieldLeft.get(target.id) ?? 0) - absorbed);
@@ -496,6 +505,11 @@ function applyDamageBatch(state: GameState, intents: DamageIntent[], now: number
     if (!target || !hpLeft.has(targetId)) continue;
     target.hp = hpLeft.get(targetId)!; target.shield = shieldLeft.get(targetId)!;
     if (!target.shield) delete target.shieldProviderId;
+  }
+  for (const result of results) if (result.hpDamage > 0 && result.intent.source.side === 'hero') {
+    const source = result.intent.source, owner = state.roster.find(hero => hero.id === source.sourceId);
+    const fraction = owner ? (runeBonuses(state, owner).lifesteal ?? 0) : 0;
+    if (fraction) heal(state, source, source, Math.round(result.hpDamage * fraction), now);
   }
   for (const targetId of [...targets].sort()) {
     const target = [...state.party, ...state.enemies].find(unit => unit.id === targetId);
@@ -594,6 +608,10 @@ function beginActorTurn(state: GameState, unit: Unit, now: number): void {
       return;
     }
   }
+  if (unit.side === 'hero' && unit.hp > 0) {
+    const owner = state.roster.find(hero => hero.id === unit.sourceId), fraction = owner ? (runeBonuses(state, owner).turnHeal ?? 0) : 0;
+    if (fraction) heal(state, unit, unit, unit.maxHp * fraction, now);
+  }
   markStatusTurn(unit);
   if (startEnemySpecial(state, unit, now)) {
     unit.moving = false;
@@ -685,7 +703,7 @@ function resolveDueImpacts(state: GameState, startUnits: Unit[], now: number, sp
   const missedHeals = new Set<Impact>();
   for (const entry of heals) {
     if (entry.requiresHit && !successfulHits.has(`${entry.requiresHit.sourceId}/${entry.requiresHit.targetId}`)) continue;
-    const actual = heal(state, entry.source, entry.target, entry.amount, now);
+    const actual = heal(state, entry.source, entry.target, entry.amount * (entry.basic ? 1 : 1 + runeSkillPotency(state, entry.source)), now);
     if (actual > 0) {
       if (statusSystemOn() && entry.ability?.id === 'priest-burst-heal') {
         cleanseUnit(state, entry.source, entry.target, entry.ability.id, now);

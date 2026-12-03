@@ -8,6 +8,7 @@ import { getPartyEnemyDefinition, partyWaveKinds } from './party-enemies';
 import { captureEncounterFarmContext } from './farm-proof';
 import { clearUnitStatuses } from './status-effects';
 import type { GameState, Unit } from './model';
+import { runeBonuses } from './runes';
 
 export function damage(atk: number, def: number): number { return Math.max(1, Math.round(atk * 100 / (100 + def))); }
 export function spawnParty(state: GameState): void {
@@ -17,6 +18,8 @@ export function spawnParty(state: GameState): void {
       x: CONFIG.sim.heroSlotX[slot] ?? 0, slot, boss: false, cooldown: CONFIG.combat.firstAttackDelayTicks,
       attacks: 0, shield: 0, shieldUntilTick: 0, bornTick: state.tick };
     Object.assign(unit, partyUnitFields(unit));
+    const shieldFraction = runeBonuses(state, hero).startShield ?? 0;
+    if (shieldFraction > 0) { unit.shield = Math.round(unit.maxHp * shieldFraction); unit.shieldTurns = 999; unit.shieldProviderId = unit.id; }
     if (hero.skillRank) unit.skillRank = hero.skillRank;
     if (state.farmClock) unit.nativeBornTick = combatTime(state);
     emit(state, { type: 'spawn', unitId: unit.id, side: 'hero', stage: state.progress.stage, wave: 1 });

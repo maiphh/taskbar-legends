@@ -1,7 +1,7 @@
 import { heroStats } from './economy';
 import { questStateSchema } from './quests';
 import { z } from 'zod';
-import { CONFIG, V14_DESIGN, altarOfferSchema, heroConfig, raritySchema, slotSchema, stageConfig } from '../config';
+import { CONFIG, V14_DESIGN, altarOfferSchema, heroConfig, raritySchema, runeSetSchema, runeSlotSchema, runeStatSchema, slotSchema, stageConfig } from '../config';
 import { getPartyEnemyDefinition, isPartyEnemyId } from './party-enemies';
 
 const natural = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
@@ -43,8 +43,18 @@ export const itemIdSchema = z.string().regex(/^itm_[0-9a-f]{8}_[0-9a-f]{8}$/).br
 export type ItemId = z.infer<typeof itemIdSchema>;
 export const itemSourceSchema = z.enum(['drop', 'gacha', 'starter', 'migration']);
 const equipmentSchema = z.object({ weapon: itemIdSchema.nullable(), armor: itemIdSchema.nullable(), charm: itemIdSchema.nullable() }).strict();
+export const emptyRunes = (): [null, null, null, null, null, null] => [null, null, null, null, null, null];
+export const runeIdSchema = z.string().regex(/^run_[0-9a-f]{8}_[0-9a-f]{8}$/).brand<'RuneId'>();
+export type RuneId = z.infer<typeof runeIdSchema>;
+const runeSlotsSchema = z.tuple([runeIdSchema.nullable(), runeIdSchema.nullable(), runeIdSchema.nullable(), runeIdSchema.nullable(), runeIdSchema.nullable(), runeIdSchema.nullable()]);
+export const runeSchema = z.object({ id: runeIdSchema, set: runeSetSchema, slot: runeSlotSchema, rarity: raritySchema, level: natural.max(15), main: z.object({ stat: runeStatSchema, value: finite.nonnegative() }).strict(), subs: z.array(z.object({ stat: runeStatSchema, value: finite.nonnegative(), rolls: positive.max(5) }).strict()).max(4), locked: z.boolean(), dropStage: stageNumber, spent: natural }).strict().superRefine((rune, context) => {
+  if (!CONFIG.runes.mainBySlot[String(rune.slot)]?.[rune.main.stat]) context.addIssue({ code:'custom',message:'Invalid rune main stat for slot' });
+  const stats = rune.subs.map(sub => sub.stat);
+  if (stats.includes(rune.main.stat) || new Set(stats).size !== stats.length || stats.some(stat => !CONFIG.runes.subRoll[stat])) context.addIssue({ code:'custom',message:'Duplicate or invalid rune substat' });
+});
+export type Rune = z.infer<typeof runeSchema>;
 export const ownedHeroSchema = z.object({ id: z.string(), level: positive.max(CONFIG.growth.levelCap), xp: natural, stars: positive.max(CONFIG.growth.starMax), equipment: equipmentSchema,
-  skillRank, pendingStars: natural.optional(), anointRank: natural.max(CONFIG.heroProgression.anointGold.length).optional(), partyLocked: z.boolean().optional() }).strict();
+  runes: runeSlotsSchema.optional(), skillRank, pendingStars: natural.optional(), anointRank: natural.max(CONFIG.heroProgression.anointGold.length).optional(), partyLocked: z.boolean().optional() }).strict();
 export type OwnedHero = z.infer<typeof ownedHeroSchema>;
 const gearFields = { slot: slotSchema, rarity: raritySchema, dropStage: stageNumber,
   level: natural.max(CONFIG.gear.upgrade.maxLevel), spent: natural, stats: statsSchema };
@@ -133,8 +143,19 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('retry') }).strict(),
   z.object({ type: z.literal('pull'), ticket: ticketTypeSchema.optional() }).strict(),
   z.object({ type: z.literal('autoEquip') }).strict(),
+  z.object({ type: z.literal('equipRune'), heroId: z.string(), runeId: runeIdSchema }).strict(),
+  z.object({ type: z.literal('unequipRune'), heroId: z.string(), slot: runeSlotSchema }).strict(),
+  z.object({ type: z.literal('useBestRunes'), heroId: z.string() }).strict(),
+  z.object({ type: z.literal('unequipAllRunes'), heroId: z.string() }).strict(),
+  z.object({ type: z.literal('enhanceRune'), runeId: runeIdSchema }).strict(),
+  z.object({ type: z.literal('autoEnhanceRune'), runeId: runeIdSchema, target: z.union([z.literal(3), z.literal(6), z.literal(9), z.literal(12), z.literal(15)]) }).strict(),
+  z.object({ type: z.literal('lockRune'), runeId: runeIdSchema, locked: z.boolean() }).strict(),
+  z.object({ type: z.literal('salvageRune'), runeId: runeIdSchema }).strict(),
   z.object({ type: z.literal('autoParty'), preset: z.enum(['balanced', 'fastFarm', 'bossSustain']).optional() }).strict(),
   z.object({ type: z.literal('upgrade'), gearId: itemIdSchema }).strict(),
+  z.object({ type: z.literal('autoEnhance'), gearId: itemIdSchema, target: z.union([z.literal(3), z.literal(6), z.literal(9), z.literal(12), z.literal(15)]) }).strict(),
+  z.object({ type: z.literal('quickEquip'), heroId: z.string() }).strict(),
+  z.object({ type: z.literal('unequipAll'), heroId: z.string() }).strict(),
   z.object({ type: z.literal('equip'), heroId: z.string(), gearId: itemIdSchema }).strict(),
   // CR-14-08: keep option 0 or 1 of the oldest pending chest choice; the other is salvaged.
   z.object({ type: z.literal('chooseChest'), keep: z.number().int().min(0).max(1) }).strict(),
@@ -176,11 +197,20 @@ const eventDataSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('retry'), stage: stageNumber, manual: z.boolean() }),
   z.object({ type: z.literal('pull'), ticket: ticketTypeSchema.optional(), heroId: z.string(), rarity: raritySchema, duplicate: z.boolean(), reward: z.enum(['copy', 'gold', 'tome', 'shards']).optional(), pity: z.union([z.boolean(), z.enum(['legend', 'epic', 'newHero']), z.null()]) }),
   z.object({ type: z.literal('gear'), gearId: itemIdSchema, slot: slotSchema, rarity: raritySchema }),
+  z.object({ type: z.literal('rune'), runeId: runeIdSchema, slot: runeSlotSchema, rarity: raritySchema }),
+  z.object({ type: z.literal('runeSalvage'), runeId: runeIdSchema, gold: natural, reason: z.enum(['manual', 'overflow']) }),
+  z.object({ type: z.literal('runeEnhance'), runeId: runeIdSchema, from: natural, to: natural, cost: natural, success: z.boolean() }),
+  z.object({ type: z.literal('runeAutoEnhance'), runeId: runeIdSchema, target: natural, from: natural, to: natural, attempts: natural, successes: natural, failures: natural, goldSpent: natural, stop: z.enum(['target', 'max', 'gold', 'safety']) }),
+  z.object({ type: z.literal('useBestRunes'), heroId: z.string(), changed: natural, powerDelta: finite.int() }),
   // §19: only emitted when protectEquipped or protectLocked is on, so a flags-off golden stays unchanged.
   z.object({ type: z.literal('salvage'), gearId: itemIdSchema, rarity: raritySchema, slot: slotSchema, gold: natural, reason: z.enum(['overflow', 'incoming']) }),
   // CR-14-08: emitted when a pick-1-of-2 chest resolves (by the player, or auto-picked by score when the queue overflows).
   z.object({ type: z.literal('chestChoice'), options: z.tuple([itemIdSchema, itemIdSchema]), kept: itemIdSchema, rarities: z.tuple([raritySchema, raritySchema]).optional() }),
   z.object({ type: z.literal('upgrade'), gearId: itemIdSchema, level: positive, cost: positive }),
+  z.object({ type: z.literal('enhanceAttempt'), gearId: itemIdSchema, from: natural, to: natural, cost: positive, success: z.boolean() }),
+  z.object({ type: z.literal('autoEnhance'), gearId: itemIdSchema, target: positive, from: natural, to: natural, attempts: natural, successes: natural, failures: natural, goldSpent: natural, stop: z.enum(['target', 'gold', 'max', 'safety']) }),
+  z.object({ type: z.literal('quickEquip'), heroId: z.string(), changed: natural, powerDelta: finite.int() }),
+  z.object({ type: z.literal('unequipAll'), heroId: z.string(), changed: natural, blocked: natural }),
   z.object({ type: z.literal('tickets'), amount: positive, total: natural }),
   // seconds = applied (capped) time; rawSeconds = uncapped time away; heroes = every hero that received offline XP.
   z.object({ type: z.literal('offline'), seconds: finite.nonnegative(), rawSeconds: finite.nonnegative(), clears: natural, gold: natural, xp: natural, chests: natural, heroes: z.array(levelChangeSchema),
@@ -192,10 +222,10 @@ const eventSchema = z.object({ seq: positive, tick: natural, combatTick: natural
 export type GameEvent = z.infer<typeof eventSchema>;
 export const stateSchema = z.object({
   // Saves from earlier balance passes load under the current config (same rule as balance-v1.2).
-  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0'), z.literal('1.8.0'), z.literal('1.9.0'), z.literal('1.10.0'), z.literal('1.11.0'), z.literal('1.12.0'), z.literal('1.13.0'), z.literal('1.14.0')]).transform(() => CONFIG.version), tick: natural,
+  version: z.literal(3), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0'), z.literal('1.8.0'), z.literal('1.9.0'), z.literal('1.10.0'), z.literal('1.11.0'), z.literal('1.12.0'), z.literal('1.13.0'), z.literal('1.14.0'), z.literal('1.14.1')]).transform(() => CONFIG.version), tick: natural,
   combatRules: z.literal('party-v2'),
   partyPreset: z.enum(['balanced', 'fastFarm', 'bossSustain']).optional(),
-  rng: natural.max(0xffffffff), seed: natural.max(0xffffffff),
+  rng: natural.max(0xffffffff), seed: natural.max(0xffffffff), enhanceRng: natural.max(0xffffffff).optional(), runeRng: natural.max(0xffffffff).optional(), runeEnhanceRng: natural.max(0xffffffff).optional(),
   shards: natural.default(0),
   altar: z.object({ day: natural, refresh: natural, sold: z.partialRecord(altarOfferSchema, natural.max(CONFIG.shardAltar.stock)) }).strict().optional(),
   quests: questStateSchema, eliteTickets: natural.default(0),
@@ -214,7 +244,7 @@ export const stateSchema = z.object({
   farmClock: z.object({ scale: positive.max(4), minCycleTicks: natural, elapsedTicks: natural, remainder: natural.max(3) }).strict().refine(clock => clock.remainder < clock.scale, 'Invalid unused substep budget').optional(),
   wave: positive.max(CONFIG.runtime.maxCampaignWaves), encounter: positive, stageStartedTick: natural, attemptPower: natural,
   roster: z.array(ownedHeroSchema).max(CONFIG.heroes.length), partyIds: z.array(z.string()).length(CONFIG.sim.partySize),
-  inventory: z.array(gearSchema).max(CONFIG.gear.inventoryCap), nextGearId: positive,
+  inventory: z.array(gearSchema).max(CONFIG.gear.inventoryCap), nextGearId: positive, runes: z.array(runeSchema).max(CONFIG.runes.inventoryCap).default([]), nextRuneId: positive.default(1),
   party: z.array(unitSchema).length(CONFIG.sim.partySize), enemies: z.array(unitSchema).max(CONFIG.runtime.maxEnemiesPerWave),
   partyEffects: z.array(effectSchema).max(512).optional(), projectiles: z.array(projectileSchema).max(256).optional(), nextProjectileId: natural.optional(),
   retryFailures: natural, economyRevision: natural,
@@ -274,6 +304,14 @@ export const stateSchema = z.object({
       if (equipped.has(id) || !state.inventory.some(item => item.id === id && item.slot === slot)) invalid('Invalid equipment assignment');
       equipped.add(id);
     }
+  }
+  const runeIds = new Set(state.runes.map(rune => rune.id));
+  if (runeIds.size !== state.runes.length) invalid('Duplicate rune IDs');
+  if (state.runes.filter(rune => rune.locked).length > CONFIG.runes.lockMax || state.runes.some(rune => !rune.id.startsWith(`run_${state.seed.toString(16).padStart(8,'0')}_`) || parseInt(rune.id.slice(-8),16) >= state.nextRuneId)) invalid('Invalid rune IDs or lock cap');
+  const wornRunes = new Set<string>();
+  for (const hero of state.roster) for (const [index, id] of (hero.runes ?? emptyRunes()).entries()) if (id) {
+    if (wornRunes.has(id) || !state.runes.some(rune => rune.id === id && rune.slot === index + 1)) invalid('Invalid rune assignment');
+    wornRunes.add(id);
   }
   const pin = state.progress.kind === 'HALL' ? state.progress : null;
   if (pin && (state.highestCleared < CONFIG.halls[pin.hall].unlockStage || pin.floor > state.halls.best[pin.hall].length + 1

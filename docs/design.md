@@ -112,7 +112,7 @@ Tickets pay exclusively for Recruit pulls.
 The full-batch runs use six open hours a day and six capped eight-hour offline returns. The fresh account spent 7,050,000 on Anoint, 3,687,800 on merges and 594,000 on skill ranks. The altar accounted for 4,000 in purchases and one 5,000-gold refresh. The controlled start spent 58,000 on purchases and 5,000 on a refresh. For policy details and reproduction commands, see the [item 4 economy report](../.grok-run/endgame/item-4/econ.md).
 
 ## 2. Simulation basics
-- Fixed step of 20 ticks per second. Campaign drops, gear rolls and gacha share a seeded mulberry32 stream. Hall materials and hall tickets use a second saved mulberry32 stream derived from the account seed. Combat is deterministic.
+- Fixed step of 20 ticks per second. Campaign drops, gear rolls and gacha share a seeded mulberry32 stream. Hall materials and hall tickets use a second saved stream. Gear enhancement uses its own saved stream derived from the account seed. Combat is deterministic.
 - The lane is 1200 logical px wide. Hero slots sit at x = 140 (front), 95, 50. Enemies spawn at x = 400 and 50 px apart, then walk left.
 - A stage is 3 waves. The next wave spawns 1.5 s after the last enemy dies. The next stage starts 5 s after a clear. Reported farm duration includes both wave gaps and this stage gap.
 - HP carries between waves. The party fully heals between stages.
@@ -160,10 +160,10 @@ Campaign states include PUSHING, FARMING, BOSS_READY, BOSS_FIGHT and COMPLETE. A
 
 ## 7. Rewards and gear
 - A kill pays `enemy.gold|xp x 1.10^(stageIndex - 1)`. A clear pays `15 x 1.12^(stageIndex - 1)` gold and XP.
-- The first clear of a stage gives a chest plus 3 tickets (5 at x-5, 10 at x-10), 78 tickets in total. Farm clears have a 15% chest chance and a 0.75% ticket chance. Each drop check is independent and uses the seeded RNG.
-- A chest contains 1 gear item: 60% Common, 30% Rare, 9% Epic, 1% Legendary. Gear rarity multipliers are 1.0 / 1.3 / 1.7 / 2.2.
-- Slots: Weapon (ATK 6), Armor (HP 60 + DEF 8), and Charm (one of ATK%, HP% or SPD%, rolled 4-8%). Weapon and armor main stats are `round(base x 1.04^(dropStage - 1) x rarityMult x roll(0.9 to 1.1))`, and charm rolls are multiplied by rarity.
-- Upgrades add +15% to the rolled stats per level (including charm percentages), up to level 10. Each costs `round(25 x 1.04^(dropStage - 1) x rarityMult x level^1.4)` (next level, so the first upgrade uses level 1) gold. SPD charms multiply the wearer’s base turn speed.
+- The first clear of a stage gives a chest and stage-specific tickets. Repeat farm clears have a 7.5% chest chance below stage 9; from stage 9, the chance is 3% with a chest on the seventh dry clear. Farm ticket chance is 0.5%. Drop checks use the seeded RNG.
+- A chest contains 1 gear item: 60% Common, 30% Rare, 9% Epic, 1% Legendary. Gear rarity multipliers are 1.0 / 1.1 / 1.2 / 1.3.
+- Slots: Weapon (ATK 16), Armor (HP 80 + DEF 10), and Charm (one of ATK%, HP%, SPD%, crit chance or crit damage). Weapon and armor main stats are `round(base x 1.06^(dropStage - 1) x rarityMult)`, and charm rolls are multiplied by rarity.
+- Enhancement adds +10% of rolled stats per successful level, up to +15. Attempts from +6 onward can fail, spending gold without changing the level. Attempt cost is `round(95 x 1.06^(dropStage - 1) x rarityMult x targetLevel^1.4)`. See [Gear UI and enhancement](gear-ui.md) for rates and save migration.
 - Inventory holds 50 items; overflow auto-salvages to gold.
 
 ## 8. Recruiting and quests

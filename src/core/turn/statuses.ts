@@ -153,7 +153,7 @@ export function applyStatusDetailed(statuses: RunningStatus[], next: StatusApply
   const existing = targetStatuses.find(status => status.id === next.id);
   const stamp = {
     selfApplied: next.selfApplied,
-    display: next.display ?? existing?.display,
+    ...((next.display ?? existing?.display) === undefined ? {} : { display: next.display ?? existing?.display }),
     appliedAtTick: next.appliedAtTick ?? existing?.appliedAtTick,
   };
 
@@ -209,7 +209,7 @@ export function applyStatusDetailed(statuses: RunningStatus[], next: StatusApply
       sourceId: keepExisting ? existing.sourceId : next.sourceId,
       stacks: 1,
       selfApplied: next.selfApplied ?? existing.selfApplied,
-      display: next.display ?? existing.display,
+      ...((next.display ?? existing.display) === undefined ? {} : { display: next.display ?? existing.display }),
       appliedAtTick: next.appliedAtTick ?? existing.appliedAtTick,
     }],
     kind: 'refresh',

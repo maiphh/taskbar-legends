@@ -7,6 +7,9 @@ import type { GameState, Gear, ItemId, LevelChange, OwnedHero, TicketType } from
 import { random } from './rng';
 import type { RandomState } from './rng';
 import { baseHeroSpd, getPartyHeroDefinition, partyBasicDamageCoefficient } from './party-definitions';
+import { displayPower, runeUtility } from './power';
+import { ENHANCE_TARGETS, runAutoEnhance } from './enhancement';
+import { runeBonuses, runeMainValue, runeSlots } from './runes';
 
 export function getOwned(state: GameState, id: string): OwnedHero {
   const hero = state.roster.find(hero => hero.id === id);
@@ -14,7 +17,7 @@ export function getOwned(state: GameState, id: string): OwnedHero {
   return hero;
 }
 export function blankEquipment(): OwnedHero['equipment'] { return { weapon: null, armor: null, charm: null }; }
-export function heroStats(state: Pick<GameState, 'inventory'>, hero: OwnedHero) {
+export function heroStats(state: Pick<GameState, 'inventory'> & Partial<Pick<GameState, 'runes'>>, hero: OwnedHero) {
   const definition = heroConfig(hero.id);
   const partyDefinition = getPartyHeroDefinition(hero.id);
   const profile = partyDefinition.familyStats;
@@ -22,7 +25,7 @@ export function heroStats(state: Pick<GameState, 'inventory'>, hero: OwnedHero) 
   let hp = profile.hp * (definition.mod.hp ?? 1) * growth;
   let atk = profile.atk * (definition.mod.atk ?? 1) * growth;
   let def = profile.def * (definition.mod.def ?? 1) * growth;
-  let hpPct = 0, atkPct = 0, speedPct = 0, critChanceBonus = 0, critDamageBonus = 0;
+  let hpPct = 0, atkPct = 0, speedPct = 0, critChanceBonus = 0, critDamageBonus = 0, spdFlat = 0, defPct = 0;
   for (const id of Object.values(hero.equipment)) {
     const gear = state.inventory.find(item => item.id === id);
     if (!gear) continue;
@@ -32,12 +35,26 @@ export function heroStats(state: Pick<GameState, 'inventory'>, hero: OwnedHero) 
     critChanceBonus += (gear.stats.critChance ?? 0) * mult;
     critDamageBonus += (gear.stats.critDamage ?? 0) * mult;
   }
+  const runes = state.runes ?? [];
+  for (const id of runeSlots(hero)) {
+    const rune = runes.find(value => value.id === id); if (!rune) continue;
+    for (const { stat, value } of [{ stat: rune.main.stat, value: runeMainValue(rune) }, ...rune.subs]) {
+      switch (stat) {
+        case 'hp': hp += value; break; case 'atk': atk += value; break; case 'def': def += value; break;
+        case 'hpPct': hpPct += value; break; case 'atkPct': atkPct += value; break; case 'defPct': defPct += value; break;
+        case 'spd': spdFlat += value; break; case 'critChance': critChanceBonus += value; break; case 'critDamage': critDamageBonus += value; break;
+      }
+    }
+  }
+  const sets = runeBonuses({ runes }, hero);
+  hpPct += sets.hpPct ?? 0; atkPct += sets.atkPct ?? 0; defPct += sets.defPct ?? 0; speedPct += sets.spdPct ?? 0;
+  critChanceBonus += sets.critChance ?? 0; critDamageBonus += sets.critDamage ?? 0;
   const critConfig = CONFIG.combat.crit;
   const baseCritChance = critConfig.baseChance + (critConfig.roleChance[definition.role] ?? 0);
   const critChance = Math.min(critConfig.chanceCap, Math.round((baseCritChance + critChanceBonus) * CONFIG.runtime.percentPrecision) / CONFIG.runtime.percentPrecision);
   const critDamage = Math.min(critConfig.damageCap, Math.round((critConfig.baseDamage + critDamageBonus) * CONFIG.runtime.percentPrecision) / CONFIG.runtime.percentPrecision);
-  return { maxHp: Math.round(hp * (1 + hpPct)), atk: Math.round(atk * (1 + atkPct)), def: Math.round(def),
-    spd: Math.round(baseHeroSpd(hero.id) * (1 + speedPct)), range: partyDefinition.basic.range,
+  return { maxHp: Math.round(hp * (1 + hpPct)), atk: Math.round(atk * (1 + atkPct)), def: Math.round(def * (1 + defPct)),
+    spd: Math.round(Math.min(baseHeroSpd(hero.id) * 1.7, (baseHeroSpd(hero.id) + spdFlat) * (1 + speedPct))), range: partyDefinition.basic.range,
     critChance, critDamage };
 }
 export function basicFillSteps(stats: Pick<ReturnType<typeof heroStats>, 'spd'>): number {
@@ -53,7 +70,7 @@ export function partyBasicDpsForStats(heroId: string, stats: Pick<ReturnType<typ
 }
 export function heroPower(state: GameState, hero: OwnedHero): number {
   const stats = heroStats(state, hero);
-  return Math.round(stats.maxHp * CONFIG.runtime.hpPower + stats.atk * CONFIG.runtime.atkPower + stats.def * CONFIG.runtime.defPower);
+  return Math.round((stats.maxHp * CONFIG.runtime.hpPower + stats.atk * CONFIG.runtime.atkPower + stats.def * CONFIG.runtime.defPower) * (1 + runeUtility(state, hero)));
 }
 export function partyPower(state: GameState): number { return state.partyIds.reduce((sum, id) => sum + heroPower(state, getOwned(state, id)), 0); }
 /** Returns levelBefore/levelAfter for every hero that received XP (capped heroes included, unchanged). */
@@ -163,7 +180,7 @@ export function pull(state: GameState, ticket: TicketType = 'normal'): void {
     else state.materials.tomes += CONFIG.skillTomes.overflowTomes;
   } else {
     const averageLevel = state.partyIds.reduce((sum, id) => sum + getOwned(state, id).level, 0) / state.partyIds.length;
-    state.roster.push({ id: draw.hero.id, level: Math.max(1, Math.floor(averageLevel) + CONFIG.growth.newHeroLevelOffset), xp: 0, stars: 1, equipment: blankEquipment() });
+    state.roster.push({ id: draw.hero.id, level: Math.max(1, Math.floor(averageLevel) + CONFIG.growth.newHeroLevelOffset), xp: 0, stars: 1, equipment: blankEquipment(), runes: [null,null,null,null,null,null] });
   }
   advanceGuide(state, 'summon'); dailyProgress(state, 'summons');
   state.stats.pulls += 1; state.economyRevision += 1;
@@ -314,14 +331,70 @@ export function farmChestRoll(state: GameState, stage: number): void {
 export function upgradeCost(item: Gear): number {
   return Math.round(CONFIG.gear.upgrade.costBase * CONFIG.enemies.scalingPerStage ** (item.dropStage - 1) * CONFIG.gear.rarityMult[item.rarity] * (item.level + 1) ** CONFIG.gear.upgrade.costExp);
 }
-export function upgrade(state: GameState, id: ItemId): void {
+export const ENHANCE_SEED_XOR = 0x91e10da5;
+export { ENHANCE_TARGETS } from './enhancement';
+export function enhanceRate(target: number): number { return CONFIG.gear.upgrade.successRate[target] ?? 0; }
+export function expectedEnhanceCost(item: Gear, target: number): number {
+  let total = 0;
+  for (let level = item.level; level < target && level < CONFIG.gear.upgrade.maxLevel; level += 1)
+    total += upgradeCost({ ...item, level }) / enhanceRate(level + 1);
+  return Math.round(total);
+}
+export type EnhanceAttempt = { success: boolean; cost: number; from: number; to: number };
+export function enhance(state: GameState, id: ItemId): EnhanceAttempt | null {
   const item = state.inventory.find(item => item.id === id);
-  if (!item || item.level >= CONFIG.gear.upgrade.maxLevel) return;
+  if (!item || item.level >= CONFIG.gear.upgrade.maxLevel) return null;
   const cost = upgradeCost(item);
-  if (state.gold < cost) return;
-  goldChange(state, -cost, 'upgrade'); item.level += 1; item.spent += cost;
-  advanceGuide(state, 'upgrade'); dailyProgress(state, 'upgrades');
-  emit(state, { type: 'upgrade', gearId: id, level: item.level, cost });
+  if (state.gold < cost) return null;
+  // The stream is saved separately so enhancement never shifts combat or drop rolls.
+  const stream = { rng: state.enhanceRng ?? ((state.seed ^ ENHANCE_SEED_XOR) >>> 0) };
+  const success = random(stream) < enhanceRate(item.level + 1);
+  state.enhanceRng = stream.rng;
+  const from = item.level;
+  goldChange(state, -cost, 'upgrade'); item.spent += cost;
+  if (success) item.level += 1;
+  emit(state, { type: 'enhanceAttempt', gearId: id, from, to: item.level, cost, success });
+  if (success) {
+    advanceGuide(state, 'upgrade'); dailyProgress(state, 'upgrades');
+    emit(state, { type: 'upgrade', gearId: id, level: item.level, cost });
+  }
+  return { success, cost, from, to: item.level };
+}
+/** Legacy action name and reference policy both use the same success-roll path. */
+export const upgrade = enhance;
+export function autoEnhance(state: GameState, id: ItemId, target: number) {
+  const item = state.inventory.find(value => value.id === id);
+  if (!item || !ENHANCE_TARGETS.includes(target as typeof ENHANCE_TARGETS[number]) || target <= item.level) return null;
+  const from = item.level;
+  const { attempts, successes, failures, goldSpent, stop } = runAutoEnhance({ target, maxLevel: CONFIG.gear.upgrade.maxLevel, level: () => item.level, nextCost: () => upgradeCost(item), gold: () => state.gold, attempt: () => enhance(state,id) });
+  const summary = { gearId: id, target, from, to: item.level, attempts, successes, failures, goldSpent, stop } as const;
+  emit(state, { type: 'autoEnhance', ...summary });
+  return summary;
+}
+/** Best displayed Power in each slot among this hero's items and free bag items. */
+export function quickEquip(state: GameState, heroId: string) {
+  const hero = state.roster.find(value => value.id === heroId); if (!hero) return null;
+  const before = displayPower(state, hero);
+  let changed = 0;
+  for (const slot of slotSchema.options) {
+    const candidates = state.inventory.filter(item => item.slot === slot && !state.roster.some(other => other.id !== heroId && other.equipment[slot] === item.id));
+    const scored = candidates.map(item => {
+      const draft = { ...hero, equipment: { ...hero.equipment, [slot]: item.id } };
+      return { item, power: displayPower(state, draft) };
+    }).sort((a, b) => b.power - a.power || compareItemIds(a.item.id, b.item.id));
+    const best = scored[0]?.item;
+    if (best && best.id !== hero.equipment[slot]) { equip(state, heroId, best.id); changed += 1; }
+  }
+  const powerDelta = displayPower(state, hero) - before;
+  emit(state, { type: 'quickEquip', heroId, changed, powerDelta });
+  return { changed, powerDelta };
+}
+export function unequipAll(state: GameState, heroId: string) {
+  const hero = state.roster.find(value => value.id === heroId); if (!hero) return null;
+  // Equipped items already count toward the shared inventory cap.
+  const changed = Object.values(hero.equipment).filter(Boolean).length;
+  if (changed) { hero.equipment = blankEquipment(); state.economyRevision += 1; emit(state, { type: 'unequipAll', heroId, changed, blocked: 0 }); }
+  return { changed, blocked: 0 };
 }
 export function equip(state: GameState, heroId: string, gearId: ItemId): void {
   const hero = state.roster.find(hero => hero.id === heroId);
