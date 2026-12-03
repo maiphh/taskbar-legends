@@ -95,6 +95,18 @@ Save format is **v4**. A save migrates when any hero still has `stars` or the ma
 - Stars, `anointRank`, the Acolyte bag, and Acolyte hall fractions are dropped. A carried Tome fraction is kept. Essence starts at 0. Ration fractions start at 0.
 - Quest progress: `bestEvolve` is the max of the migrated roster and the old milestone courtesy (Anoint III → 6, else 6★ → 5, else 0). A claimed `anoint` id becomes `evolve2` and a claimed `stars` id becomes `evolve6`, so the replacement reward is not granted twice.
 
+## Hero screen
+
+Heroes → a hero → **Level Up** or **Evolve**, beside Items, Runes, and Skills.
+
+Level Up shows the level, an XP bar (current / next), and three ration pills. Each pill has the food icon, the size, how many are owned, the XP it grants, and Feed. **To next level** and **To cap** sit under the pills. A disabled control says why (no rations of that size, not enough to reach the next level, or the level cap). At level 50 the bar is full and the screen says rations are not spent. A note says battle XP still applies.
+
+Evolve is a horizontal E0–E6 track. The current rank is highlighted. E2 and E4 are larger: E2 reads `+20% <signature skill> potency` and E4 reads that hero's `evolveE4.text`. The other ranks show the cumulative stat percent (`+8%` through `+84%`). The wallet shows Evolve Stones, Essence for Common and Rare heroes, and the gold for the next rank. **Evolve with Stone** is always offered; **Evolve with Essence** only for Common and Rare. Confirm lists the cost, HP / ATK / DEF before and after, and the anchor text when the next rank is E2 or E4. Escape, Cancel, and Confirm are real buttons; focus stays in the sheet and returns to the button that opened it. After E6 the screen says extra copies become 10 Essence (Common/Rare) or that rarity's shard payout (Epic/Legendary).
+
+Roster cards, formation slots, the home party, and the hero portrait read `Lv 32 · E2`. A duplicate pull reads `+1 Evolve Stone`, or `+10 Essence` / `+N shards` once that hero is E6.
+
+Ration, stone, and Essence icons are CC0 crops from Merchant-Shade (tavern bread, ham, and roast; cave red gem and green gem). See `docs/asset-licenses.md`.
+
 ## Reference policy
 
 On each economy change the reference player pulls, equips, enhances equipped runes, then spends gold on equipped gear upgrades. Evolve buys the next rank only with gold those upgrades cannot use (own stone, or Essence when a Common or Rare hero has no stone). It then feeds **To next level** to the lowest-level party hero until a feed fails. It does not buy Altar ration packs. The headless sim command is `npx tsx scripts/sim.ts --policy reference --days 7` with seed 1.

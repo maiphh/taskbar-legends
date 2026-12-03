@@ -6,7 +6,7 @@ import { PixelUI, REVEAL_STAGE, shortHeroName, type RevealPull } from '../pixel-
 import { guideSteps, type QuestGroup, type Reward } from '../core/quests';
 import { ticketBalance, ticketRates, upgradeCost, salvageGold, enhanceRate, expectedEnhanceCost, ENHANCE_TARGETS, heroStats } from '../core/economy';
 import { hallDrops, hallIds, hallLabel, rationSizes, unlockedFloors } from '../core/halls';
-import { evolveAnchor, evolveCost, evolveReason, feedReason, rationPlan, xpToNext } from '../core/hero-progression';
+import { adjacentTab, heroTabs, isHeroTab, selectedEntry, sortedHeroes, type HeroTab } from './hero-model';
 import { altarReason, releasePayout, type AltarAction } from '../core/shard-altar';
 import { rankedActive, skillRankReason } from '../core/skill-tomes';
 import { skillEffects } from './skill-model';
@@ -22,7 +22,7 @@ import { formationDrop } from './formation';
 import { ManagementTooltip } from './tooltip';
 import { drawerItems, type EquipSlot } from './equip-model';
 import { shouldRunManagementAnimation } from './animation';
-import { adjacentTab, heroTabs, selectedEntry, sortedHeroes, type HeroTab } from './hero-model';
+import { heroRankLabel, pullRewardText, renderEvolveConfirm, renderEvolve, renderLevelUp } from './progression-view';
 import { rosterScroll, syncRosterRail } from './roster-scroll';
 import { heroFrameStyle } from './rarity-frame';
 import { heroGearStats, powerParts } from '../core/power';
@@ -184,7 +184,7 @@ export class ManagementView {
   private partyWorkspace: 'heroes' | 'formation' = 'heroes';
   private heroDetailTab: HeroTab = heroTabs[0];
   private skillReview: { action: RankSkill; revision: number } | null = null;
-  private evolveReview: { action: EvolveHero; revision: number } | null = null;
+  private evolveReview: { action: EvolveHero; revision: number; returnFocus: string } | null = null;
   private detailsOpener: 'heroes' | 'formation' = 'heroes';
   private loadoutItemOpen = false;
   private equipOpen = false;
@@ -415,6 +415,20 @@ export class ManagementView {
     this.runeResult = step === 'result' && rune ? state.lastRuneAutoEnhance ?? { type:'runeAutoEnhance',runeId:rune.id,target:Math.max(3,rune.level),from:Math.max(0,rune.level-1),to:rune.level,attempts:1,successes:1,failures:0,goldSpent:rune.spent,stop:'target' } : undefined;
     this.contentKey = ''; this.renderNav(); this.renderContent();
   }
+  /** Dev hook for Level Up, Evolve, and roster screenshots. */
+  debugOpenProgression(tab: 'levelUp' | 'evolve' | 'roster', heroId?: string, confirm = false): void {
+    const state = this.snapshotValue; if (!state) return;
+    this.tab = 'heroes'; this.gearPage = 'loadouts'; this.partyWorkspace = 'heroes';
+    this.selectedHero = state.roster.find(hero => hero.id === heroId)?.id ?? state.roster[0]?.id ?? '';
+    this.heroDetailTab = tab === 'roster' ? 'items' : tab;
+    this.skillReview = null; this.evolveReview = null; this.equipOpen = false; this.runeOpen = false;
+    const hero = state.roster.find(value => value.id === this.selectedHero);
+    if (confirm && tab === 'evolve' && hero && hero.evolve < 6) {
+      this.evolveReview = { action: { type: 'evolveHero', heroId: hero.id, rank: hero.evolve + 1, useEssence: false }, revision: state.revision, returnFocus: 'evolve-stone' };
+      this.restoreFocusControl = 'evolve-cancel';
+    }
+    this.contentKey = ''; this.renderNav(); this.renderContent();
+  }
   private isLive(generation: number): boolean { return !this.closed && this.generation === generation; }
   private isNewer(next: ManagementSnapshot, current: ManagementSnapshot | null): boolean {
     return current === null || next.revision > current.revision || next.revision === current.revision && next.tick >= current.tick;
@@ -561,7 +575,8 @@ export class ManagementView {
     const list = this.revealHost.querySelector<HTMLUListElement>('#recruit-result-description'); if (!list) return;
     list.innerHTML = pulls.map(pull => {
       const hero = CONFIG.heroes.find(value => value.id === pull.heroId), role = hero ? getPartyHeroDefinition(hero.id).role : 'unknown';
-      const outcome = pull.badge === 'new' ? 'New hero' : pull.badge === 'stone' ? 'Duplicate, +1 Evolve Stone' : pull.badge === 'essence' ? `Duplicate, +${CONFIG.heroProgression.excessEssence} Essence` : pull.badge === 'shards' ? `Duplicate, +${CONFIG.shardAltar.releaseShards[pull.rarity]} shards` : pull.badge === 'tome' ? `Duplicate, +${CONFIG.skillTomes.overflowTomes} Skill Tome` : `Duplicate, +${pull.gold} gold`;
+      const reward = pull.badge === 'essence' ? 'essence' : pull.badge === 'shards' ? 'shards' : 'stone';
+      const outcome = pull.badge === 'new' ? 'New hero' : `Duplicate, ${pullRewardText(reward, pull.rarity)}`;
       return `<li>${esc(shortName(pull.heroId))}, ${esc(pull.rarity)}, ${esc(role)}, ${outcome}${pull.pity ? ', pity' : ''}</li>`;
     }).join('');
   }
@@ -624,7 +639,7 @@ export class ManagementView {
         this.handleSkillClick('cancel');
         return;
       }
-      if (this.evolveReview) { this.evolveReview = null; this.contentKey = ''; this.renderContent(); return; }
+      if (this.evolveReview) { this.restoreFocusControl = this.evolveReview.returnFocus; this.evolveReview = null; this.contentKey = ''; this.renderContent(); return; }
       if (this.runeOpen) {
         if (this.runeResult) this.runeResult = undefined;
         else if (this.runePicker) this.runePicker = false;
@@ -662,6 +677,8 @@ export class ManagementView {
     }
     if (target?.dataset.heroDetail !== undefined && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
       event.preventDefault(); this.heroDetailTab = adjacentTab(this.heroDetailTab, event.key);
+      if (this.heroDetailTab !== 'evolve') this.evolveReview = null;
+      if (this.heroDetailTab !== 'skills') this.skillReview = null;
       this.contentKey = ''; this.renderContent(); this.root.querySelector<HTMLElement>(`[data-hero-detail="${this.heroDetailTab}"]`)?.focus(); return;
     }
     const sliderNode = target?.closest<HTMLElement>('[data-slider]');
@@ -841,9 +858,15 @@ export class ManagementView {
       if (!hero) return;
       if (control === 'feed') { void this.command({ type: 'feedRations', heroId: hero.id, mode: 'one', size: button.dataset.value as 'basic' | 'fine' | 'rich' }); return; }
       if (control === 'next' || control === 'cap') { void this.command({ type: 'feedRations', heroId: hero.id, mode: control }); return; }
-      if (control === 'review') { this.evolveReview = { action: { type: 'evolveHero', heroId: hero.id, rank: hero.evolve + 1, useEssence: button.dataset.value === 'essence' }, revision: state.revision }; this.contentKey = ''; this.renderContent(); return; }
-      if (control === 'cancel') { this.evolveReview = null; this.contentKey = ''; this.renderContent(); return; }
-      if (control === 'pay' && this.evolveReview) { const { action, revision } = this.evolveReview; this.evolveReview = null; void this.command(action, revision); return; }
+      if (control === 'review') {
+        const returnFocus = button.dataset.value === 'essence' ? 'evolve-essence' : 'evolve-stone';
+        this.skillReview = null;
+        this.evolveReview = { action: { type: 'evolveHero', heroId: hero.id, rank: hero.evolve + 1, useEssence: button.dataset.value === 'essence' }, revision: state.revision, returnFocus };
+        this.restoreFocusControl = 'evolve-cancel';
+        this.contentKey = ''; this.renderContent(); return;
+      }
+      if (control === 'cancel' && this.evolveReview) { this.restoreFocusControl = this.evolveReview.returnFocus; this.evolveReview = null; this.contentKey = ''; this.renderContent(); return; }
+      if (control === 'pay' && this.evolveReview) { const { action, revision } = this.evolveReview; this.evolveReview = null; this.restoreFocusControl = 'open-evolve'; this.contentKey = ''; this.renderContent(); void this.command(action, revision); return; }
       return;
     }
     if (button.dataset.openHero) { this.enterHeroes(); this.detailsReturnFocusControl = button.dataset.control ?? ''; this.restoreFocusControl = 'open-' + this.heroDetailTab; this.detailsOpener = this.tab === 'formation' ? 'formation' : 'heroes'; this.selectedHero = button.dataset.openHero; this.tab = 'heroes'; this.contentKey = ''; this.renderNav(); this.renderContent(); return; }
@@ -946,9 +969,9 @@ export class ManagementView {
       else { this.selectedHero = heroId; this.contentKey = ''; this.renderContent(); }
       return;
     }
-    if (button.dataset.hero) { this.selectedHero = button.dataset.hero; this.loadoutItemOpen = false; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.hero) { if (button.dataset.hero !== this.selectedHero) { this.evolveReview = null; this.skillReview = null; } this.selectedHero = button.dataset.hero; this.loadoutItemOpen = false; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.partyWorkspace === 'heroes' || button.dataset.partyWorkspace === 'formation') { this.cancelFormationGesture(); this.partyWorkspace = button.dataset.partyWorkspace; this.tab = button.dataset.partyWorkspace; if (this.tab === 'heroes') this.enterHeroes(); this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
-    if (button.dataset.heroDetail === 'skills' || button.dataset.heroDetail === 'stats' || button.dataset.heroDetail === 'items' || button.dataset.heroDetail === 'runes') { this.heroDetailTab = button.dataset.heroDetail; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.heroDetail && isHeroTab(button.dataset.heroDetail)) { this.heroDetailTab = button.dataset.heroDetail; if (this.heroDetailTab !== 'evolve') this.evolveReview = null; if (this.heroDetailTab !== 'skills') this.skillReview = null; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.partySlot !== undefined) { const index = Number(button.dataset.partySlot); this.selectedPartySlot = index === 1 || index === 2 ? index : 0; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.assign) { if (this.formationPending) return; const ids = formationDrop(state.partyIds, state.roster.map(hero => hero.id), button.dataset.assign, this.selectedPartySlot); if (ids) void this.submitFormation(ids, state.revision); else { this.message = 'Choose a different owned hero for that slot.'; this.renderStatus(); } return; }
     if (button.dataset.lockHero) { void this.command({ type: 'lockHero', heroId: button.dataset.lockHero, locked: button.dataset.locked !== 'true' }); return; }
@@ -1017,7 +1040,9 @@ export class ManagementView {
   }
   private renderContent(): void {
     const state = this.snapshotValue; if (!state || this.closed) return;
-    const signature = `${this.root.dataset.preset}:${this.tab}:${this.gearPage}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.enhancePanel}:${this.enhancePicker}:${this.enhanceTarget}:${this.enhanceResult?.attempts}:${this.enhanceFeedback}:${this.runeOpen}:${this.runeSlot}:${this.runeItem}:${this.runeFilter}:${this.runeEnhance}:${this.runePicker}:${this.runeTarget}:${this.runeResult?.attempts}:${this.runeNote}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}`;
+    if (this.evolveReview && !state.roster.some(hero => hero.id === this.evolveReview?.action.heroId)) this.evolveReview = null;
+    const evolveToken = this.evolveReview ? `${this.evolveReview.action.heroId}:${this.evolveReview.action.rank}:${this.evolveReview.action.useEssence}` : '';
+    const signature = `${this.root.dataset.preset}:${this.tab}:${this.gearPage}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${evolveToken}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.enhancePanel}:${this.enhancePicker}:${this.enhanceTarget}:${this.enhanceResult?.attempts}:${this.enhanceFeedback}:${this.runeOpen}:${this.runeSlot}:${this.runeItem}:${this.runeFilter}:${this.runeEnhance}:${this.runePicker}:${this.runeTarget}:${this.runeResult?.attempts}:${this.runeNote}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}`;
     if (signature === this.contentKey || this.rosterPanning()) return;
     if (this.formationGesture) { this.deferredFormationRender = true; return; }
     this.tooltip.hide();
@@ -1052,6 +1077,10 @@ export class ManagementView {
     this.renderStatus();
     const focusTarget = focusId ? this.root.querySelector<HTMLElement>(`[data-control="${CSS.escape(focusId)}"]`) : null;
     if (focusTarget) focusTarget.focus({ preventScroll: true }); else if (hadContentFocus && !active.isConnected) this.main.querySelector<HTMLElement>('button:not(:disabled),[tabindex="0"]')?.focus({ preventScroll: true });
+    if (this.evolveReview || this.skillReview) {
+      const dialog = this.main.querySelector<HTMLElement>('[role="dialog"]');
+      if (dialog && !dialog.contains(document.activeElement)) dialog.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
+    }
     if (this.equipOpen || this.runeOpen) {
       const dialog = this.main.querySelector<HTMLElement>('[role="dialog"]');
       if (dialog && !dialog.contains(document.activeElement)) dialog.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
@@ -1067,7 +1096,7 @@ export class ManagementView {
       const scale = this.root.dataset.preset === '960' ? 1 : this.portraitScale(id, 96, 125);
       return `<button class="px-home-hero" data-open-hero="${esc(id)}" ${control(`home-hero-${id}`)} aria-label="Open ${esc(shortName(id))}">
         <span>${['FRONT','MIDDLE','REAR'][i]}</span><span class="camp-portrait">${this.portrait(id, scale)}</span>
-        <b>${esc(shortName(id))}</b><small>Lv ${hero?.level ?? 1} · E${hero?.evolve ?? 0} · HP ${fmt(hp)}</small>${roleBadge(getPartyHeroDefinition(id).role)}</button>`;
+        <b>${esc(shortName(id))}</b><small>${esc(heroRankLabel(hero?.level ?? 1, hero?.evolve ?? 0))} · HP ${fmt(hp)}</small>${roleBadge(getPartyHeroDefinition(id).role)}</button>`;
     }).join('');
     const reserves = state.roster.filter(hero => !state.partyIds.includes(hero.id));
     const bench = reserves.slice(0, 5).map(hero => this.portrait(hero.id)).join('');
@@ -1318,8 +1347,8 @@ export class ManagementView {
       : preset === 'bossSustain' ? [!definitions.some(value => value.role === 'tank') && 'tank', !definitions.some(value => value.role === 'dps' && !value.tags.includes('aoe')) && 'single target damage', !definitions.some(value => value.tags.includes('healer')) && 'healer']
       : [!definitions.some(value => value.role === 'tank') && 'tank', !definitions.some(value => value.role === 'dps') && 'damage', !definitions.some(value => value.role === 'support') && 'support'];
     const coverage = missing.filter((value): value is string => !!value);
-    const owned = state.roster.map(hero => { const role = getPartyHeroDefinition(hero.id).role; return `<button type="button" class="px-card px-dnd-source${hero.id === selected?.id ? ' px-sel' : ''}" ${control(`hero-${hero.id}`)} data-hero="${esc(hero.id)}" data-drag-hero="${esc(hero.id)}" aria-label="${esc(`${heroName(hero.id)}, ${role}, level ${hero.level}${state.partyIds.includes(hero.id) ? `, deployed ${['Front', 'Middle', 'Rear'][state.partyIds.indexOf(hero.id)]}` : ', on bench'}. Select or drag to a slot.`)}" aria-pressed="${hero.id === selected?.id}" data-help="${esc(`${heroName(hero.id)} · ${role} · level ${hero.level} · ${state.partyIds.includes(hero.id) ? `deployed ${['Front', 'Middle', 'Rear'][state.partyIds.indexOf(hero.id)]}` : 'bench'} · drag to a slot or select and Assign.`)}">${this.portrait(hero.id)}<span class="px-name">${esc(shortName(hero.id))}</span>${roleBadge(role)}<span class="px-card-lv">Lv${hero.level}</span><span class="px-drag-grip" data-drag-grip="${esc(hero.id)}" aria-hidden="true"></span></button>`; }).join('');
-    const formationSlots = state.partyIds.map((id, index) => { const hero = state.roster.find(value => value.id === id), role = getPartyHeroDefinition(id).role; return `<article class="px-formation px-wide-formation px-dnd-target${this.selectedPartySlot === index ? ' px-sel' : ''}" data-drag-hero="${esc(id)}"><button type="button" class="px-slot-select" ${heroFrameStyle(heroConfig(id).rarity)} ${control(`party-slot-${index}`)} data-party-slot="${index}" aria-label="Select ${['Front', 'Middle', 'Rear'][index]} slot" aria-pressed="${this.selectedPartySlot === index}" data-help="${esc(`${['Front', 'Middle', 'Rear'][index]} · changes apply at the next encounter.`)}"><span class="px-index">${['FRONT', 'MIDDLE', 'REAR'][index]}</span>${this.portrait(id, this.portraitScale(id, this.root.dataset.preset === '960' ? 96 : 112, this.root.dataset.preset === '960' ? 96 : 112))}<span class="px-slot-name">${esc(shortName(id))} · ${title(heroConfig(id).rarity)}</span><span class="px-stars">E${hero?.evolve ?? 0}</span>${roleBadge(role)}</button><div class="px-slot-actions"><button type="button" class="px-v2-slot-equip" ${control(`formation-equip-${id}`)} data-equip-slot="weapon" aria-label="Equip gear for ${esc(shortName(id))}">Equip</button><button type="button" class="px-btn px-v2-slot-detail" data-open-hero="${esc(id)}" ${control(`formation-detail-${id}`)} aria-label="Open ${esc(shortName(id))} details">Details</button></div><span class="px-drag-grip" data-drag-grip="${esc(id)}" aria-hidden="true"></span>${hero?.partyLocked ? '<i class="px-lock" aria-label="Preset locked"></i>' : ''}</article>`; }).join('');
+    const owned = state.roster.map(hero => { const role = getPartyHeroDefinition(hero.id).role; return `<button type="button" class="px-card px-dnd-source${hero.id === selected?.id ? ' px-sel' : ''}" ${control(`hero-${hero.id}`)} data-hero="${esc(hero.id)}" data-drag-hero="${esc(hero.id)}" aria-label="${esc(`${heroName(hero.id)}, ${role}, level ${hero.level}${state.partyIds.includes(hero.id) ? `, deployed ${['Front', 'Middle', 'Rear'][state.partyIds.indexOf(hero.id)]}` : ', on bench'}. Select or drag to a slot.`)}" aria-pressed="${hero.id === selected?.id}" data-help="${esc(`${heroName(hero.id)} · ${role} · level ${hero.level} · ${state.partyIds.includes(hero.id) ? `deployed ${['Front', 'Middle', 'Rear'][state.partyIds.indexOf(hero.id)]}` : 'bench'} · drag to a slot or select and Assign.`)}">${this.portrait(hero.id)}<span class="px-name">${esc(shortName(hero.id))}</span>${roleBadge(role)}<span class="px-card-lv">${esc(heroRankLabel(hero.level, hero.evolve))}</span><span class="px-drag-grip" data-drag-grip="${esc(hero.id)}" aria-hidden="true"></span></button>`; }).join('');
+    const formationSlots = state.partyIds.map((id, index) => { const hero = state.roster.find(value => value.id === id), role = getPartyHeroDefinition(id).role; return `<article class="px-formation px-wide-formation px-dnd-target${this.selectedPartySlot === index ? ' px-sel' : ''}" data-drag-hero="${esc(id)}"><button type="button" class="px-slot-select" ${heroFrameStyle(heroConfig(id).rarity)} ${control(`party-slot-${index}`)} data-party-slot="${index}" aria-label="Select ${['Front', 'Middle', 'Rear'][index]} slot" aria-pressed="${this.selectedPartySlot === index}" data-help="${esc(`${['Front', 'Middle', 'Rear'][index]} · changes apply at the next encounter.`)}"><span class="px-index">${['FRONT', 'MIDDLE', 'REAR'][index]}</span>${this.portrait(id, this.portraitScale(id, this.root.dataset.preset === '960' ? 96 : 112, this.root.dataset.preset === '960' ? 96 : 112))}<span class="px-slot-name">${esc(shortName(id))} · ${title(heroConfig(id).rarity)}</span><span class="px-stars">${esc(heroRankLabel(hero?.level ?? 1, hero?.evolve ?? 0))}</span>${roleBadge(role)}</button><div class="px-slot-actions"><button type="button" class="px-v2-slot-equip" ${control(`formation-equip-${id}`)} data-equip-slot="weapon" aria-label="Equip gear for ${esc(shortName(id))}">Equip</button><button type="button" class="px-btn px-v2-slot-detail" data-open-hero="${esc(id)}" ${control(`formation-detail-${id}`)} aria-label="Open ${esc(shortName(id))} details">Details</button></div><span class="px-drag-grip" data-drag-grip="${esc(id)}" aria-hidden="true"></span>${hero?.partyLocked ? '<i class="px-lock" aria-label="Preset locked"></i>' : ''}</article>`; }).join('');
     const changed = state.partyIds.some((id, i) => state.deployedPartyIds?.[i] !== id);
     return [`<h2 >Formation</h2><section class="px-formation-view" aria-label="Party formation"><div class="px-formation-toolbar"><div class="px-formation-tools">${this.dropdown('party-preset', 'Preset', PRESETS, preset, 142, 'data-setting="party-preset"')}${button('auto-party', 'Apply preset', 'data-action="auto-party"', { primary: true })}${button('auto-equip', 'Auto-equip', 'data-action="auto-equip"')}</div><div class="px-formation-tools">${button('workspace-heroes', 'Heroes', 'data-party-workspace="heroes"', { selected: false })}${button('workspace-formation', 'Formation', 'data-party-workspace="formation"', { selected: true })}${button('formation-help', '?', 'data-help-toggle data-help="Front is nearest the enemy. Drag heroes between slots to swap or from the roster to replace. Manual assignments override preset locks and apply at the next encounter."', { aria: 'Formation help' })}</div></div><div class="px-formation-help-row"><span class="px-coverage ${coverage.length ? 'px-warn' : ''}" ${coverage.length ? `data-help="${esc(`Coverage missing: ${coverage.join(', ')}. Choose a different preset or assign heroes manually.`)}"` : 'data-help="Role coverage is complete for this preset."'}>${coverage.length ? `Missing: ${coverage.join(', ')}` : 'Coverage complete'}</span><span>${changed ? 'Formation applies at the next encounter.' : 'Drag a hero to a slot, or select and Assign.'}</span></div><div class="px-formations px-formations-large">${formationSlots}</div><div class="px-formation-roster" data-scroll="formation-roster" aria-label="Owned heroes">${owned}</div><div class="px-formation-assign">${button(`assign-${selected?.id ?? ''}`, `Assign to ${['Front', 'Middle', 'Rear'][this.selectedPartySlot]}`, `data-assign="${esc(selected?.id ?? '')}"`, { primary: true, disabled: !selected || this.formationPending, aria: `Assign ${selected ? heroName(selected.id) : 'selected hero'} to ${['Front', 'Middle', 'Rear'][this.selectedPartySlot]}` })}${selected ? button(`formation-lock-${selected.id}`, selected.partyLocked ? 'Unlock preset slot' : 'Lock preset slot', `data-lock-hero="${esc(selected.id)}" data-locked="${selected.partyLocked === true}"`, { selected: selected.partyLocked === true, disabled: this.formationPending }) : ''}<span class="px-muted">${selected ? esc(shortName(selected.id)) : 'Select a hero'}</span></div></section>`, '<span></span>'];
   }
@@ -1379,23 +1408,15 @@ export class ManagementView {
       ${reason ? `<p class="star-reason">${esc(reason)}</p>` : ''}</section></div>`;
   }
 
+  private progressionIcons() {
+    return {
+      basic: asset('ui/icon-ration-basic.png'), fine: asset('ui/icon-ration-fine.png'), rich: asset('ui/icon-ration-rich.png'),
+      stone: asset('ui/icon-stone.png'), essence: asset('ui/icon-essence.png'), gold: asset('ui/icon-gold.png'),
+    };
+  }
   private progressionScreen(state: ManagementSnapshot, hero: LoadoutHero, tab: 'levelUp' | 'evolve'): string {
-    if (tab === 'levelUp') {
-      const need = xpToNext(hero.level);
-      const rows = rationSizes.map(size => `<div class="gear-panel"><b>${title(size)} Ration</b> · ${fmt(CONFIG.heroProgression.rations[size])} XP · ${fmt(state.materials.rations[size])} owned
-        ${button('feed-'+size, 'Feed one', `data-progression-control="feed" data-value="${size}"`, { disabled: !!feedReason(state, { type: 'feedRations', heroId: hero.id, mode: 'one', size }) })}</div>`).join('');
-      return `<div class="gear-panel"><h3>Level ${hero.level} / ${CONFIG.growth.levelCap}</h3><progress max="${need}" value="${Math.min(hero.xp,need)}"></progress><p>${fmt(hero.xp)} / ${fmt(need)} XP</p>
-        <div class="ration-row">${rows}</div><div class="hero-actions">${button('feed-next', 'To next level', 'data-progression-control="next"', { disabled: !!feedReason(state, { type: 'feedRations', heroId: hero.id, mode: 'next' }) })}
-        ${button('feed-cap', 'To cap', 'data-progression-control="cap"', { disabled: !!feedReason(state, { type: 'feedRations', heroId: hero.id, mode: 'cap' }) })}</div><small>Battle XP still applies. Next plan: ${Object.entries(rationPlan(hero,state.materials.rations,'next')).filter(([,count])=>count).map(([size,count])=>`${count} ${size}`).join(', ') || 'need more Rations'}</small></div>`;
-    }
-    const rank = hero.evolve + 1, cost = evolveCost(rank), rare = ['common','rare'].includes(heroConfig(hero.id).rarity);
-    const track = Array.from({ length: 7 }, (_, i) => `<span class="gear-panel" aria-current="${i===hero.evolve?'step':'false'}">E${i}${i===2||i===4?` · ${esc(evolveAnchor(hero.id,i))}`:` · +${Math.round(((CONFIG.heroProgression.evolveMult[i] ?? 1)-1)*100)}% stats`}</span>`).join('');
-    const action: EvolveHero = { type: 'evolveHero', heroId: hero.id, rank, useEssence: false };
-    const stoneReason = evolveReason(state, action), essenceReason = rare ? evolveReason(state, { ...action, useEssence: true }) : undefined;
-    const before = state.heroStats[hero.id], after = heroStats({ inventory: state.inventory, runes: state.runes }, { ...hero, evolve: rank });
-    const review = this.evolveReview?.action.heroId === hero.id ? `<div class="star-overlay"><section class="gear-panel star-confirm" role="dialog" aria-modal="true" aria-label="Confirm evolve"><h3>E${hero.evolve} → E${rank}</h3><p>${cost?.gold} gold + ${this.evolveReview.action.useEssence ? cost?.essence+' Essence' : '1 Evolve Stone'}</p><p>HP ${before?.maxHp} → ${after.maxHp} · ATK ${before?.atk} → ${after.atk} · DEF ${before?.def} → ${after.def}</p><p>${esc(evolveAnchor(hero.id,rank))}</p>${button('evolve-cancel','Cancel','data-progression-control="cancel"')}${button('evolve-pay','Confirm','data-progression-control="pay"',{primary:true})}</section></div>` : '';
-    return `<div class="gear-panel"><h3>Evolution E${hero.evolve}</h3><div class="evolve-track">${track}</div><p>${hero.stones} Evolve Stones${rare ? ` · ${state.materials.essence} Essence` : ''}</p>
-      ${cost ? `<p>Next: E${rank} · ${fmt(cost.gold)} gold · ${esc(evolveAnchor(hero.id,rank))}</p>${button('evolve-stone','Use Stone','data-progression-control="review"',{disabled:!!stoneReason})}${rare?button('evolve-essence','Use Essence', 'data-progression-control="review" data-value="essence"',{disabled:!!essenceReason}):''}` : `<p>At E6, extra copies become ${rare ? CONFIG.heroProgression.excessEssence+' Essence' : 'rarity shards'}.</p>`}</div>${review}`;
+    const icons = this.progressionIcons();
+    return tab === 'levelUp' ? renderLevelUp(state, hero, icons) : renderEvolve(state, hero, icons);
   }
 
   private abilityNotes(selected: LoadoutHero): string {
@@ -1424,6 +1445,8 @@ export class ManagementView {
     this.selectedHero = '';
     this.detailsOpener = 'heroes';
     this.heroDetailTab = heroTabs[0];
+    this.evolveReview = null;
+    this.skillReview = null;
     this.showAbilities = false;
     this.heroRoleFilter = this.heroRarityFilter = 'all';
   }
@@ -1459,7 +1482,7 @@ export class ManagementView {
       <span class="card-scene"><small>${title(rarity)}</small>${this.portrait(hero.id, this.portraitScale(hero.id, 76, narrow ? 52 : 64))}
       ${slot >= 0 ? `<i title="Formation slot ${slot+1}" aria-label="Formation slot ${slot+1}">F${slot+1}</i>` : ''}</span>
       <span class="card-name">${roleBadge(getPartyHeroDefinition(hero.id).role)}${esc(name)}</span>
-      <span class="card-meta">Lv ${hero.level} · E${hero.evolve}</span>
+      <span class="card-meta">${esc(heroRankLabel(hero.level, hero.evolve))}</span>
       <span class="card-power">Power <b>${fmt(power)}</b></span></button>`;
   }
 
@@ -1560,8 +1583,8 @@ export class ManagementView {
     return `<section class="hero-detail"><article class="hero-profile" ${heroFrameStyle(rarity)}>
       <div class="hero-stage"><span class="hero-tier">${title(rarity)}</span>
         ${this.portrait(hero.id, this.portraitScale(hero.id, narrow ? 122 : 176, narrow ? 94 : 138))}
-        <span class="profile-stars">E${hero.evolve}</span></div>
-      <div class="profile-data"><h2>${esc(entry.name)}</h2><div>${roleBadge(getPartyHeroDefinition(hero.id).role)} ${title(heroConfig(hero.id).role)} · Lv ${hero.level} · E${hero.evolve}</div>
+        <span class="profile-stars">${esc(heroRankLabel(hero.level, hero.evolve))}</span></div>
+      <div class="profile-data"><h2>${esc(entry.name)}</h2><div>${roleBadge(getPartyHeroDefinition(hero.id).role)} ${title(heroConfig(hero.id).role)} · ${esc(heroRankLabel(hero.level, hero.evolve))}</div>
       <small>${hero.level < CONFIG.growth.levelCap ? fmt(hero.xp)+' / '+fmt(xpNeeded)+' XP' : 'Max level'}</small>
       <div class="profile-power">Power <b>${fmt(power)}</b>${this.powerChange(hero.id)}</div></div></article>
       <div class="hero-dossier gear-panel"><header class="dossier-toolbar"><div class="hero-tabs" role="tablist" aria-label="Hero details">${tabs}</div>
@@ -1590,6 +1613,7 @@ export class ManagementView {
       ${detail}<div class="roster-toolbar"><h3>Roster</h3><small>${state.roster.length} / ${CONFIG.heroes.length} owned</small>${filters}<span class="roster-order" title="Formation heroes first, then highest Power">Order: Formation → Power</span></div>
       <div class="hero-shelf"><section class="hero-strip" data-scroll="hero-strip" aria-label="Hero roster" data-control="roster-strip" tabindex="0">${cards}${locked}</section><input class="roster-rail" aria-label="Scroll hero roster" data-control="roster-rail" type="range" min="0" max="100" value="0"></div></section>`;
     if (this.skillReview && entry) return [`<div inert class="hero-backdrop">${book}</div>${this.skillScreen(state, entry.hero, true)}`, ''];
+    if (this.evolveReview && entry && this.evolveReview.action.heroId === entry.id) return [`<div inert class="hero-backdrop">${book}</div>${renderEvolveConfirm(state, entry.hero, this.evolveReview.action.useEssence === true, this.progressionIcons())}`, ''];
     return [book, ''];
   }
 
@@ -1720,14 +1744,14 @@ export class ManagementView {
       const rarity = heroConfig(hero.id).rarity;
       return `<button type="button" class="altar-row" data-altar-control="select" data-value="${hero.id}" ${control('altar-hero-' + hero.id)} aria-pressed="${selected?.id === hero.id}">
         <span class="altar-face" ${heroFrameStyle(rarity)}>${this.heroAvatar(hero.id, 40)}</span>
-        <span><b>${esc(shortName(hero.id))}</b><small>${rarityText(rarity, title(rarity))} · E${hero.evolve}</small></span>
+        <span><b>${esc(shortName(hero.id))}</b><small>${rarityText(rarity, title(rarity))} · ${esc(heroRankLabel(hero.level, hero.evolve))}</small></span>
         <span class="altar-yield">${altarYield(hero.id)}</span></button>`;
     }).join('');
     let preview = '<p>Select a bench hero to preview their release.</p>';
     if (selected) {
       const reason = altarReason(state, state.deployedPartyIds, state.altar, { type: 'releaseHero', heroId: selected.id });
       preview = `<div class="altar-scene" ${heroFrameStyle(heroConfig(selected.id).rarity)}>${this.portrait(selected.id, this.portraitScale(selected.id, 190, this.layoutPreset === '960' ? 88 : 132))}</div>
-        <h3>${esc(shortName(selected.id))}</h3><p>${rarityText(heroConfig(selected.id).rarity, title(heroConfig(selected.id).rarity))} · Lv ${selected.level} · E${selected.evolve}</p>
+        <h3>${esc(shortName(selected.id))}</h3><p>${rarityText(heroConfig(selected.id).rarity, title(heroConfig(selected.id).rarity))} · ${esc(heroRankLabel(selected.level, selected.evolve))}</p>
         <div class="star-price">${altarYield(selected.id)}</div>
         ${reason ? `<p class="star-reason">${esc(reason)}</p>` : ''}
         ${button('altar-review', 'Review release', 'data-altar-control="review-release"', { primary: true, disabled: !!reason })}`;
@@ -1843,7 +1867,7 @@ export class ManagementView {
     const options = (['normal', 'elite'] as const).map(ticket => `<button class="ticket-choice" type="button" ${control('pool-' + ticket)} data-ticket="${ticket}" aria-pressed="${selected === ticket}">
       <b><i class="ticket-icon ${ticket === 'elite' ? 'elite-ticket' : ''}"></i>${title(ticket)}</b>
       ${raritySchema.options.map(rarity => `<span>${pct(ticketRates[ticket][rarity])}</span>`).join('')}</button>`).join('');
-    const history = [...state.recentPulls].reverse().map(result => `<li data-rarity="${esc(result.rarity)}">${shape(result.rarity)}${esc(shortName(result.heroId))}${result.duplicate ? ` <span class="px-badge">${result.reward === 'shards' ? `+${CONFIG.shardAltar.releaseShards[result.rarity]} SHARDS` : result.reward === 'essence' ? `+${CONFIG.heroProgression.excessEssence} ESSENCE` : result.reward === 'stone' ? '+1 EVOLVE STONE' : 'DUPE'}</span>` : ' <span class="px-badge px-green">NEW</span>'}${result.pity ? ' <span class="px-badge px-gold">PITY</span>' : ''}</li>`).join('') || '<li class="px-muted">No pulls yet.</li>';
+    const history = [...state.recentPulls].reverse().map(result => `<li data-rarity="${esc(result.rarity)}">${shape(result.rarity)}${esc(shortName(result.heroId))}${result.duplicate ? ` <span class="px-badge">${esc(pullRewardText(result.reward, result.rarity))}</span>` : ' <span class="px-badge px-green">NEW</span>'}${result.pity ? ' <span class="px-badge px-gold">PITY</span>' : ''}</li>`).join('') || '<li class="px-muted">No pulls yet.</li>';
     const details = `Epic+ guaranteed within ${epicWindow} pulls in each pool. Normal stops at Epic. Copies grant one Evolve Stone. At E6, extra Common/Rare copies become Essence and Epic/Legendary copies become shards.`;
     const actions = this.bulkRevision !== null ? `<strong>Spend ${cost * 10} ${title(selected)} tickets?</strong>${button('bulk-cancel', 'Cancel', 'data-action="bulk-cancel"')}${button('bulk-confirm', 'Confirm x10', 'data-action="bulk-confirm"', { primary: true, disabled: balance < cost * 10 })}`
       : `${button('pull-one', `Recruit x1 · ${cost} ${title(selected)}`, 'data-action="pull-one"', { disabled: balance < cost, primary: true })}${button('pull-ten', `Recruit x10 · ${cost * 10} ${title(selected)}`, 'data-action="pull-ten"', { disabled: balance < cost * 10, primary: true })}`;

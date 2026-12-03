@@ -368,6 +368,11 @@ UI icons derived from this pack (16×16 crops, no recolour, built by `scripts/me
 | `public/ui/icon-role-tank.png` | armours.png (13, 4) | Tank role (plate armour) |
 | `public/ui/icon-role-dps.png` | weapons.png (4, 4) | DPS role (copper sword) |
 | `public/ui/icon-role-support.png` | potions.png (4, 8) | Support role (green potion) |
+| `public/ui/icon-ration-basic.png` | pixelquest16-aug-2025-tavern.png (0, 1) | Basic ration (bread) |
+| `public/ui/icon-ration-fine.png` | pixelquest16-aug-2025-tavern.png (0, 2) | Fine ration (ham) |
+| `public/ui/icon-ration-rich.png` | pixelquest16-aug-2025-tavern.png (0, 3) | Rich ration (roast) |
+| `public/ui/icon-stone.png` | pixelquest16-july-2025-cave.png (1, 3) | Evolve Stone (red gem) |
+| `public/ui/icon-essence.png` | pixelquest16-july-2025-cave.png (1, 2) | Essence (green gem) |
 
 Formation, Stages and Settings insignia slots and `public/ui/status-icons.png` are unchanged.
 
