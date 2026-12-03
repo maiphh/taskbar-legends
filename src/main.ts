@@ -27,6 +27,8 @@ import { parseCompactPrefs } from './platform/desktop/compact-geometry';
 import type { CompactPrefs } from './platform/desktop/compact-geometry';
 import { startManagementBridge } from './platform/desktop/management-bridge';
 import { emit } from '@tauri-apps/api/event';
+import { addRune, equipRune } from './core/runes';
+import { beginEncounter } from './core/combat';
 import { consumeNewEvents } from './legendary-events';
 import { settleVisibleFrame, simulatedWallMs } from './frame-budget';
 
@@ -347,6 +349,19 @@ const debug: GameDebug = {
   pause: () => { if (hidden || restoring || checkpointBlocked || failedSave) return; paused = true; managementAuthority.setPaused(true); render(); }, resume: () => { if (hidden || restoring || checkpointBlocked || failedSave) return; paused = false; managementAuthority.setPaused(false); lastFrame = performance.now(); render(); }, isPaused: () => paused,
   input: value => { action(value); return cloneState(state); },
   setSeed: seed => { if (hidden || restoring || checkpointBlocked || failedSave) throw new Error('Hidden state or save restoration blocks state changes'); replaceSelectedState(newSelectedState(seed)); renderer.ui.resetHistory(); accumulatorMs = 0; paused = true; managementAuthority.setPaused(true); render(); return cloneState(state); },
+  debugRunes: (seed = 1) => {
+    if (hidden || restoring || checkpointBlocked || failedSave) throw new Error('Hidden state or save restoration blocks state changes');
+    const sample = newSelectedState(seed); sample.highestCleared = 10; sample.progress = { kind:'PUSHING',stage:11 }; sample.gold = 500_000;
+    for (let index = 0; index < 54; index++) addRune(sample,10);
+    const main = sample.roster.find(hero => hero.id === sample.partyIds[0])!, other = sample.roster.find(hero => hero.id === sample.partyIds[1])!;
+    for (let index = 0; index < 8; index++) {
+      const rune = sample.runes[index]!; rune.slot = (index % 6 + 1) as typeof rune.slot; rune.set = index < 4 ? 'swift' : index < 6 ? 'might' : 'ward'; rune.level = index % 5 * 3;
+      rune.main = { stat: rune.slot === 1 ? 'atk' : rune.slot === 3 ? 'hp' : rune.slot === 5 ? 'def' : 'atkPct', value: rune.slot === 1 ? 6 : rune.slot === 3 ? 30 : rune.slot === 5 ? 4 : .02 };
+      rune.subs = [];
+      equipRune(sample,index<6 ? main.id : other.id,rune.id);
+    }
+    beginEncounter(sample); replaceSelectedState(sample); paused = true; managementAuthority.setPaused(true); render(); return cloneState(state);
+  },
   snapshot: () => snapshot(state),
   load: value => {
     if (hidden || restoring || checkpointBlocked || failedSave) throw new Error('Hidden state or save restoration blocks state changes');
@@ -377,6 +392,9 @@ if (import.meta.env.DEV) window.__management = {
   openGear: async (step: 'items' | 'drawer' | 'detail' | 'enhance' | 'picker' | 'result', heroId?: string, slot?: 'weapon' | 'armor' | 'charm', gearId?: string) => {
     await openManagement('heroes'); managementView?.debugOpenGear(step, heroId, slot, gearId);
   },
+  openRunes: async (step: 'tab' | 'drawer' | 'detail' | 'enhance' | 'picker' | 'result', heroId?: string, slot?: 1|2|3|4|5|6, runeId?: string) => {
+    await openManagement('heroes'); managementView?.debugOpenRunes(step, heroId, slot, runeId);
+  },
   freezeAnimation: (frozen: boolean) => { renderer.ui.animationFrozen = frozen; managementView?.freezeAnimation(frozen); render(); },
 };
 void startDesktop({ flushSave: () => { if (!hidden) save(); }, setQuit: handler => renderer.ui.setQuitHandler(handler),
@@ -394,4 +412,4 @@ function frame(now: number): void {
 }
 requestAnimationFrame(frame);
 
-declare global { interface Window { __management?: { snapshot(): ReturnType<typeof managementAuthority.snapshot>; execute(value: unknown): ReturnType<typeof managementAuthority.execute>; compare(heroId: string, gearId: string): ReturnType<typeof managementAuthority.compareGear>; openGear(step: 'items' | 'drawer' | 'detail' | 'enhance' | 'picker' | 'result', heroId?: string, slot?: 'weapon' | 'armor' | 'charm', gearId?: string): Promise<void>; freezeAnimation(frozen: boolean): void } } }
+declare global { interface Window { __management?: { snapshot(): ReturnType<typeof managementAuthority.snapshot>; execute(value: unknown): ReturnType<typeof managementAuthority.execute>; compare(heroId: string, gearId: string): ReturnType<typeof managementAuthority.compareGear>; openGear(step: 'items' | 'drawer' | 'detail' | 'enhance' | 'picker' | 'result', heroId?: string, slot?: 'weapon' | 'armor' | 'charm', gearId?: string): Promise<void>; openRunes(step: 'tab' | 'drawer' | 'detail' | 'enhance' | 'picker' | 'result', heroId?: string, slot?: 1|2|3|4|5|6, runeId?: string): Promise<void>; freezeAnimation(frozen: boolean): void } } }

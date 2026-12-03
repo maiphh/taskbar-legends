@@ -12,6 +12,7 @@ import { offlineProjection } from '../core/save';
 import type { OfflineProjection } from '../core/save';
 import { actionSchema, ticketTypeSchema, cloneState, itemIdSchema, parseState } from '../core/model';
 import type { GameState } from '../core/model';
+import { runeEnhanceCost, runeSlots, wornBy } from '../core/runes';
 
 const requestSchema = z.object({ clientId: z.string().min(1).max(80), requestId: z.string().min(1).max(120), expectedRevision: z.number().int().nonnegative(), action: z.unknown() }).strict();
 // Explicit player commands share the management revision/replay boundary.
@@ -29,6 +30,7 @@ export interface ManagementSnapshot {
   offline: OfflineProjection;
   halls: GameState['halls']; materials: GameState['materials'];
   highestCleared: number; roster: GameState['roster']; partyIds: string[]; deployedPartyIds: string[]; partyPreset?: GameState['partyPreset']; inventory: GameState['inventory']; pendingChoice?: GameState['pendingChoice'];
+  runes: GameState['runes'];
   heroStats: Record<string, ReturnType<typeof heroStats>>; stats: GameState['stats']; balance: string; pityLegendary?: number; pityNewHero?: number; gearFortune?: number;
   eliteTickets: number;
   quests: { step: number; day: number; rows: ReturnType<typeof questRows> };
@@ -37,6 +39,8 @@ export interface ManagementSnapshot {
   lastEnhance?: Extract<GameState['events'][number]['data'], { type: 'enhanceAttempt' }>;
   lastAutoEnhance?: Extract<GameState['events'][number]['data'], { type: 'autoEnhance' }>;
   lastQuickEquip?: Extract<GameState['events'][number]['data'], { type: 'quickEquip' }>;
+  lastUseBestRunes?: Extract<GameState['events'][number]['data'], { type: 'useBestRunes' }>;
+  lastRuneAutoEnhance?: Extract<GameState['events'][number]['data'], { type: 'runeAutoEnhance' }>;
 }
 export interface HeroGearComparison { before: ReturnType<typeof heroStats>; after: ReturnType<typeof heroStats>; delta: { maxHp: number; atk: number; def: number; spd: number; basicDps: number }; partyUtilityGain: number }
 export interface ManagementReply { accepted: boolean; requestId: string; revision: number; snapshot: ManagementSnapshot; reason?: string }
@@ -65,11 +69,13 @@ export class ManagementAuthority {
     const quests = { day: this.state.quests.day, step: this.state.quests.step, rows: questRows(this.state) };
     const recentPulls = this.state.events.filter(event => event.data.type === 'pull').slice(-10).map(event => event.data.type === 'pull' ? ({ seq: event.seq, heroId: event.data.heroId,
       rarity: event.data.rarity, duplicate: event.data.duplicate, reward: event.data.reward, pity: event.data.pity }) : null).filter((value): value is NonNullable<typeof value> => value !== null);
-    return structuredClone({ quests, eliteTickets: this.state.eliteTickets, shards: this.state.shards, altar: this.shelf(), revision: this.revision, paused: this.paused, tick, gold, tickets, pity, lockMax: activeSalvageRules().lockMax, combatRules, halls: this.state.halls, materials: this.state.materials, offline: offlineProjection(this.state), ...(partyPreset ? { partyPreset } : {}), progress, phase, highestCleared, roster, partyIds, deployedPartyIds: this.state.party.map(hero => hero.sourceId), inventory,
+    return structuredClone({ quests, eliteTickets: this.state.eliteTickets, shards: this.state.shards, altar: this.shelf(), revision: this.revision, paused: this.paused, tick, gold, tickets, pity, lockMax: activeSalvageRules().lockMax, combatRules, halls: this.state.halls, materials: this.state.materials, offline: offlineProjection(this.state), ...(partyPreset ? { partyPreset } : {}), progress, phase, highestCleared, roster, partyIds, deployedPartyIds: this.state.party.map(hero => hero.sourceId), inventory, runes: this.state.runes,
       heroStats: derivedStats, recruit, recentPulls,
       lastEnhance: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'enhanceAttempt' }> => data.type === 'enhanceAttempt'),
       lastAutoEnhance: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'autoEnhance' }> => data.type === 'autoEnhance'),
       lastQuickEquip: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'quickEquip' }> => data.type === 'quickEquip'),
+      lastUseBestRunes: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'useBestRunes' }> => data.type === 'useBestRunes'),
+      lastRuneAutoEnhance: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'runeAutoEnhance' }> => data.type === 'runeAutoEnhance'),
       ...(pendingChoice ? { pendingChoice } : {}), stats, balance, ...(pityLegendary === undefined ? {} : { pityLegendary }), ...(pityNewHero === undefined ? {} : { pityNewHero }), ...(gearSinceLegendary === undefined ? {} : { gearFortune: gearSinceLegendary }) });
   }
   compareGear(heroId: string, gearId: string): HeroGearComparison | null {
@@ -130,6 +136,22 @@ export class ManagementAuthority {
   private validate(action: ManagementAction): string | undefined {
     const state = this.state;
     switch (action.type) {
+      case 'equipRune': case 'unequipRune': case 'useBestRunes': case 'unequipAllRunes': {
+        if (state.highestCleared < CONFIG.runes.unlockStage) return 'Runes unlock after 1-10.';
+        const hero = state.roster.find(value => value.id === action.heroId); if (!hero) return 'Hero unavailable.';
+        if (action.type === 'equipRune' && !state.runes.some(rune => rune.id === action.runeId)) return 'Rune unavailable.';
+        if (action.type === 'unequipRune' && !runeSlots(hero)[action.slot - 1]) return 'Slot is empty.';
+        if (action.type === 'unequipAllRunes' && !runeSlots(hero).some(Boolean)) return 'No runes equipped.';
+        return;
+      }
+      case 'enhanceRune': case 'autoEnhanceRune': case 'lockRune': case 'salvageRune': {
+        const rune = state.runes.find(value => value.id === action.runeId); if (!rune) return 'Rune unavailable.';
+        if (action.type === 'lockRune') return action.locked && !rune.locked && state.runes.filter(value => value.locked).length >= CONFIG.runes.lockMax ? 'Rune lock cap reached.' : undefined;
+        if (action.type === 'salvageRune') return rune.locked || wornBy(state, rune.id) ? 'Locked or equipped runes cannot be salvaged.' : undefined;
+        if (rune.level >= 15) return 'Rune is at maximum level.';
+        if (action.type === 'autoEnhanceRune') return action.target <= rune.level ? 'Choose a higher target.' : undefined;
+        return state.gold < runeEnhanceCost(rune) ? 'Not enough gold.' : undefined;
+      }
       case 'releaseHero': case 'buyAltar': case 'refreshAltar': return altarReason(state, state.party.map(unit => unit.sourceId), this.shelf(), action);
       case 'rankSkill': return skillRankReason(state, action);
       case 'heroRite': return riteReason(state, state.party.map(unit => unit.sourceId), action);

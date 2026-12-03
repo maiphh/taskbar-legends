@@ -1,17 +1,19 @@
-import { CONFIG, heroConfig, raritySchema } from '../config';
+import { CONFIG, heroConfig, raritySchema, runeSetSchema, type RuneSlot } from '../config';
 import audioManifest from '../audio-manifest.json';
 import { AtlasLibrary } from '../atlas';
 import { loadFonts } from '../font';
 import { PixelUI, REVEAL_STAGE, shortHeroName, type RevealPull } from '../pixel-ui';
 import { guideSteps, type QuestGroup, type Reward } from '../core/quests';
-import { ticketBalance, ticketRates, upgradeCost, salvageGold, enhanceRate, expectedEnhanceCost, ENHANCE_TARGETS } from '../core/economy';
+import { ticketBalance, ticketRates, upgradeCost, salvageGold, enhanceRate, expectedEnhanceCost, ENHANCE_TARGETS, heroStats } from '../core/economy';
 import { hallDrops, hallIds, hallLabel, stars, unlockedFloors } from '../core/halls';
 import { recipe, riteReason, spareReason } from '../core/hero-progression';
 import { altarReason, releasePayout, type AltarAction } from '../core/shard-altar';
 import { rankedActive, skillRankReason } from '../core/skill-tomes';
 import { skillEffects } from './skill-model';
 import { rankName, starRequest } from './star-model';
-import type { Gear, HallId, HeroRite, RankSkill, TicketType } from '../core/model';
+import type { Gear, HallId, HeroRite, RankSkill, TicketType, Rune, RuneId } from '../core/model';
+import { activeRuneSets, expectedRuneEnhanceCost, runeBonuses, runeDrawerItems, runeEnhanceCost, runeEnhanceRate, runeIcon, runeMainValue, runeShape, runeSlots } from '../core/runes';
+import { displayPower, runeUtility } from '../core/power';
 import { campaignPresentation } from '../core/selectors';
 import { getPartyHeroDefinition } from '../core/party-definitions';
 import type { GameState } from '../core/model';
@@ -194,6 +196,15 @@ export class ManagementView {
   private equipReturnFocusControl = '';
   private equipSlot: EquipSlot = 'weapon';
   private equipItem = '';
+  private runeOpen = false;
+  private runeSlot: RuneSlot = 1;
+  private runeItem = '';
+  private runeFilter = 'all';
+  private runeEnhance = false;
+  private runePicker = false;
+  private runeTarget = 3;
+  private runeResult: ManagementSnapshot['lastRuneAutoEnhance'];
+  private runeNote = '';
   private readonly drawerMarkup = new WeakMap<HTMLElement, string>();
   private slotFilter = 'all';
   private rarityFilter = 'all';
@@ -396,6 +407,18 @@ export class ManagementView {
     }
     this.contentKey = ''; this.renderNav(); this.renderContent();
   }
+  /** Dev hook for screenshots and deterministic rune UI inspection. */
+  debugOpenRunes(step: 'tab' | 'drawer' | 'detail' | 'enhance' | 'picker' | 'result', heroId?: string, slot: RuneSlot = 1, runeId?: string): void {
+    const state = this.snapshotValue; if (!state) return;
+    this.tab = 'heroes'; this.gearPage = 'loadouts'; this.heroDetailTab = 'runes';
+    this.selectedHero = heroId ?? state.partyIds[0] ?? state.roster[0]?.id ?? '';
+    this.runeOpen = step !== 'tab'; this.runeSlot = slot; this.runeItem = runeId ?? state.runes.find(rune => rune.slot === slot)?.id ?? '';
+    this.runeEnhance = ['enhance','picker','result'].includes(step); this.runePicker = step === 'picker';
+    const rune = state.runes.find(value => value.id === this.runeItem);
+    this.runeTarget = ENHANCE_TARGETS.find(level => level > (rune?.level ?? 0)) ?? 15;
+    this.runeResult = step === 'result' && rune ? state.lastRuneAutoEnhance ?? { type:'runeAutoEnhance',runeId:rune.id,target:Math.max(3,rune.level),from:Math.max(0,rune.level-1),to:rune.level,attempts:1,successes:1,failures:0,goldSpent:rune.spent,stop:'target' } : undefined;
+    this.contentKey = ''; this.renderNav(); this.renderContent();
+  }
   private isLive(generation: number): boolean { return !this.closed && this.generation === generation; }
   private isNewer(next: ManagementSnapshot, current: ManagementSnapshot | null): boolean {
     return current === null || next.revision > current.revision || next.revision === current.revision && next.tick >= current.tick;
@@ -414,7 +437,7 @@ export class ManagementView {
     const hero = next.roster.find(h => h.id === this.selectedHero);
     const old = previous?.roster.find(h => h.id === this.selectedHero);
     if (!previous || !hero || !old) return;
-    const delta = powerParts(hero, next.heroStats[hero.id]!).total - powerParts(old, previous.heroStats[old.id]!).total;
+    const delta = powerParts(hero, next.heroStats[hero.id]!, runeUtility(next,hero)).total - powerParts(old, previous.heroStats[old.id]!, runeUtility(previous,old)).total;
     if (!delta) return;
     if (this.powerDelta) window.clearTimeout(this.powerDelta.timer);
     this.powerDelta = { id: hero.id, value: delta, timer: window.setTimeout(() => {
@@ -474,6 +497,9 @@ export class ManagementView {
       else await this.refresh(generation);
       if (!this.isLive(generation)) return null;
       this.message = reply.accepted ? action.type === 'quickEquip' ? `${plural(reply.snapshot.lastQuickEquip?.changed ?? 0, 'item')} changed, Power ${reply.snapshot.lastQuickEquip?.powerDelta && reply.snapshot.lastQuickEquip.powerDelta > 0 ? '+' : ''}${reply.snapshot.lastQuickEquip?.powerDelta ?? 0}` : action.type === 'unequipAll' ? 'All equipped items moved to the bag.' : action.type === 'upgrade' ? (reply.snapshot.lastEnhance?.success ? 'Enhancement success!' : 'Enhancement failed. Gold spent; level unchanged.') : 'Updated.' : reply.reason ?? 'Action rejected. State refreshed.';
+      if (reply.accepted && action.type === 'useBestRunes') { const result = reply.snapshot.lastUseBestRunes; this.message = `${result?.changed ?? 0} runes changed, Power ${(result?.powerDelta ?? 0) >= 0 ? '+' : ''}${result?.powerDelta ?? 0}`; this.runeNote = this.message; }
+      if (reply.accepted && action.type === 'unequipAllRunes') { this.message = 'All runes unequipped.'; this.runeNote = this.message; }
+      if (reply.accepted && action.type === 'autoEnhanceRune') { this.runeResult = reply.snapshot.lastRuneAutoEnhance; this.runePicker = false; }
       const gearAction = reply.accepted && (action.type === 'quickEquip' || action.type === 'unequipAll');
       this.gearNote = gearAction ? this.message : ''; this.gearNoteHero = gearAction ? this.selectedHero : '';
       if (reply.accepted && action.type === 'upgrade') {
@@ -605,6 +631,13 @@ export class ManagementView {
       if (this.starPanel) {
         this.handleStarClick(this.starReview ? 'cancel' : 'back');
         return;
+      }
+      if (this.runeOpen) {
+        if (this.runeResult) this.runeResult = undefined;
+        else if (this.runePicker) this.runePicker = false;
+        else if (this.runeEnhance) this.runeEnhance = false;
+        else this.runeOpen = false;
+        this.contentKey = ''; this.renderContent(); return;
       }
       if (this.equipOpen) {
         if (this.enhanceResult) { this.enhanceResult = undefined; this.contentKey = ''; this.renderContent(); return; }
@@ -812,6 +845,25 @@ export class ManagementView {
     if (button.dataset.skillControl) { this.handleSkillClick(button.dataset.skillControl); return; }
     if (button.dataset.starControl) { this.handleStarClick(button.dataset.starControl, button.dataset.value); return; }
     if (button.dataset.openHero) { this.enterHeroes(); this.detailsReturnFocusControl = button.dataset.control ?? ''; this.restoreFocusControl = 'open-' + this.heroDetailTab; this.detailsOpener = this.tab === 'formation' ? 'formation' : 'heroes'; this.selectedHero = button.dataset.openHero; this.tab = 'heroes'; this.contentKey = ''; this.renderNav(); this.renderContent(); return; }
+    if (button.dataset.runeSlot) { this.runeSlot = Number(button.dataset.runeSlot) as RuneSlot; this.runeOpen = true; this.runeFilter = 'all'; this.runeItem = ''; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.runeSelect) { this.runeSlot = Number(button.dataset.runeSelect) as RuneSlot; this.runeItem = ''; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.runeFilter) { this.runeFilter = button.dataset.runeFilter; this.runeItem = ''; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.runeItem) { this.runeItem = button.dataset.runeItem; this.contentKey = ''; this.renderContent(); return; }
+    if (action === 'rune-close') { this.runeOpen = false; this.runeEnhance = false; this.contentKey = ''; this.renderContent(); return; }
+    if (action === 'rune-best') { void this.command({ type: 'useBestRunes', heroId: this.selectedHero }); return; }
+    if (action === 'rune-unequip-all') { void this.command({ type: 'unequipAllRunes', heroId: this.selectedHero }); return; }
+    if (action === 'rune-equip' && this.runeItem) { void this.command({ type: 'equipRune', heroId: this.selectedHero, runeId: this.runeItem as RuneId }); return; }
+    if (action === 'rune-remove') { void this.command({ type: 'unequipRune', heroId: this.selectedHero, slot: this.runeSlot }); return; }
+    if (action === 'rune-lock' && this.runeItem) { const rune = state.runes.find(value => value.id === this.runeItem); if (rune) void this.command({ type: 'lockRune', runeId: rune.id, locked: !rune.locked }); return; }
+    if (action === 'rune-salvage' && this.runeItem) { void this.command({ type: 'salvageRune', runeId: this.runeItem as RuneId }); this.runeItem = ''; return; }
+    if (action === 'rune-enhance-open') { this.runeEnhance = true; this.contentKey = ''; this.renderContent(); return; }
+    if (action === 'rune-enhance-back') { this.runeEnhance = false; this.runePicker = false; this.runeResult = undefined; this.contentKey = ''; this.renderContent(); return; }
+    if (action === 'rune-enhance-one' && this.runeItem) { void this.command({ type: 'enhanceRune', runeId: this.runeItem as RuneId }); return; }
+    if (action === 'rune-picker') { const rune = state.runes.find(value => value.id === this.runeItem); this.runeTarget = ENHANCE_TARGETS.find(level => level > (rune?.level ?? 0)) ?? 15; this.runePicker = true; this.contentKey = ''; this.renderContent(); return; }
+    if (action === 'rune-target') { this.runeTarget = Number(button.dataset.value); this.contentKey = ''; this.renderContent(); return; }
+    if (action === 'rune-cancel') { this.runePicker = false; this.contentKey = ''; this.renderContent(); return; }
+    if (action === 'rune-auto' && this.runeItem) { void this.command({ type: 'autoEnhanceRune', runeId: this.runeItem as RuneId, target: this.runeTarget as 3 | 6 | 9 | 12 | 15 }); return; }
+    if (action === 'rune-result-close') { this.runeResult = undefined; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.equipBack !== undefined) { this.leaveEquip(); return; }
     if (action === 'enhance-back') { this.enhancePanel = false; this.enhancePicker = false; this.enhanceResult = undefined; this.contentKey = ''; this.renderContent(); return; }
     if (action === 'enhance-one' && this.equipItem) { void this.command({ type: 'upgrade', gearId: this.equipItem as GearItem['id'] }); return; }
@@ -894,7 +946,7 @@ export class ManagementView {
     }
     if (button.dataset.hero) { this.selectedHero = button.dataset.hero; this.loadoutItemOpen = false; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.partyWorkspace === 'heroes' || button.dataset.partyWorkspace === 'formation') { this.cancelFormationGesture(); this.partyWorkspace = button.dataset.partyWorkspace; this.tab = button.dataset.partyWorkspace; if (this.tab === 'heroes') this.enterHeroes(); this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
-    if (button.dataset.heroDetail === 'skills' || button.dataset.heroDetail === 'stats' || button.dataset.heroDetail === 'items') { this.heroDetailTab = button.dataset.heroDetail; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.heroDetail === 'skills' || button.dataset.heroDetail === 'stats' || button.dataset.heroDetail === 'items' || button.dataset.heroDetail === 'runes') { this.heroDetailTab = button.dataset.heroDetail; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.partySlot !== undefined) { const index = Number(button.dataset.partySlot); this.selectedPartySlot = index === 1 || index === 2 ? index : 0; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.assign) { if (this.formationPending) return; const ids = formationDrop(state.partyIds, state.roster.map(hero => hero.id), button.dataset.assign, this.selectedPartySlot); if (ids) void this.submitFormation(ids, state.revision); else { this.message = 'Choose a different owned hero for that slot.'; this.renderStatus(); } return; }
     if (button.dataset.lockHero) { void this.command({ type: 'lockHero', heroId: button.dataset.lockHero, locked: button.dataset.locked !== 'true' }); return; }
@@ -963,7 +1015,7 @@ export class ManagementView {
   }
   private renderContent(): void {
     const state = this.snapshotValue; if (!state || this.closed) return;
-    const signature = `${this.root.dataset.preset}:${this.tab}:${this.gearPage}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.enhancePanel}:${this.enhancePicker}:${this.enhanceTarget}:${this.enhanceResult?.attempts}:${this.enhanceFeedback}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}`;
+    const signature = `${this.root.dataset.preset}:${this.tab}:${this.gearPage}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.enhancePanel}:${this.enhancePicker}:${this.enhanceTarget}:${this.enhanceResult?.attempts}:${this.enhanceFeedback}:${this.runeOpen}:${this.runeSlot}:${this.runeItem}:${this.runeFilter}:${this.runeEnhance}:${this.runePicker}:${this.runeTarget}:${this.runeResult?.attempts}:${this.runeNote}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}`;
     if (signature === this.contentKey || this.rosterPanning()) return;
     if (this.formationGesture) { this.deferredFormationRender = true; return; }
     this.tooltip.hide();
@@ -981,11 +1033,11 @@ export class ManagementView {
     this.main.dataset.view = this.equipOpen ? 'equip' : this.altarPage && this.tab === 'recruit' ? 'altar' : this.tab;
     if (this.equipOpen && this.enhancePanel && !state.inventory.some(item => item.id === this.equipItem)) this.enhancePanel = false;
     const equipHero = this.equipOpen && state.roster.find(hero => hero.id === this.selectedHero);
-    if (!riteHero && equipHero && !this.enhancePanel) {
+    if (!riteHero && !this.runeOpen && equipHero && !this.enhancePanel) {
       this.renderEquipDrawer(state, equipHero);
       if (this.footer.firstChild) this.footer.replaceChildren();
     } else {
-      const [body, foot] = riteHero ? [this.starScreen(state, riteHero), ''] : this.equipOpen ? (equipHero ? this.enhanceScreen(state, equipHero) : ['<p>No owned heroes.</p>', '']) : this.lockedHeroId ? this.lockedHero(state) : this.tab === 'home' ? this.home(state) : this.tab === 'heroes' && this.gearPage !== 'loadouts' ? (this.gearPage === 'stash' ? this.stash(state) : this.upgrades(state)) : this.tab === 'heroes' || this.tab === 'formation' ? (this.partyWorkspace = this.tab === 'formation' ? 'formation' : 'heroes', this.party(state)) : this.tab === 'recruit' ? (this.altarPage ? this.altarScreen(state) : this.recruit(state)) : this.tab === 'stages' ? this.stages(state) : this.tab === 'quests' ? this.quests(state) : this.settings(state);
+      const [body, foot] = riteHero ? [this.starScreen(state, riteHero), ''] : this.runeOpen ? this.runeScreen(state) : this.equipOpen ? (equipHero ? this.enhanceScreen(state, equipHero) : ['<p>No owned heroes.</p>', '']) : this.lockedHeroId ? this.lockedHero(state) : this.tab === 'home' ? this.home(state) : this.tab === 'heroes' && this.gearPage !== 'loadouts' ? (this.gearPage === 'stash' ? this.stash(state) : this.upgrades(state)) : this.tab === 'heroes' || this.tab === 'formation' ? (this.partyWorkspace = this.tab === 'formation' ? 'formation' : 'heroes', this.party(state)) : this.tab === 'recruit' ? (this.altarPage ? this.altarScreen(state) : this.recruit(state)) : this.tab === 'stages' ? this.stages(state) : this.tab === 'quests' ? this.quests(state) : this.settings(state);
       this.main.innerHTML = body; this.footer.innerHTML = foot;
     }
     for (const [key, top, left] of scroll) { const node = this.main.querySelector<HTMLElement>(`[data-scroll="${key}"]`); if (node) { node.scrollTop = top; node.scrollLeft = left; } }
@@ -1000,7 +1052,7 @@ export class ManagementView {
     this.renderStatus();
     const focusTarget = focusId ? this.root.querySelector<HTMLElement>(`[data-control="${CSS.escape(focusId)}"]`) : null;
     if (focusTarget) focusTarget.focus({ preventScroll: true }); else if (hadContentFocus && !active.isConnected) this.main.querySelector<HTMLElement>('button:not(:disabled),[tabindex="0"]')?.focus({ preventScroll: true });
-    if (this.equipOpen) {
+    if (this.equipOpen || this.runeOpen) {
       const dialog = this.main.querySelector<HTMLElement>('[role="dialog"]');
       if (dialog && !dialog.contains(document.activeElement)) dialog.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
       else if (this.enhancePanel && !this.main.contains(document.activeElement)) this.main.querySelector<HTMLElement>('.gear-enhance-screen button:not(:disabled)')?.focus({ preventScroll: true });
@@ -1462,7 +1514,7 @@ export class ManagementView {
   }
 
   private heroStatsTab(state: ManagementSnapshot, hero: LoadoutHero): string {
-    const parts = powerParts(hero, state.heroStats[hero.id]!), split = heroGearStats(state, hero);
+    const parts = powerParts(hero, state.heroStats[hero.id]!, runeUtility(state,hero)), split = heroGearStats(state, hero);
     const two = (n: number) => Number(n.toFixed(2)).toLocaleString();
     const plus = (value: string, gear: number) => gear ? `${value} <span class="stat-gear">${gear < 0 ? '- ' : '+ '}${two(Math.abs(gear))}</span>` : value;
     const plusPct = (value: number, gear: number) => gear ? `${pct(value)} <span class="stat-gear">${gear < 0 ? '- ' : '+ '}${pct(Math.abs(gear))}</span>` : pct(value);
@@ -1473,11 +1525,11 @@ export class ManagementView {
       ['SPD', plus(fmt(split.hero.spd), split.gear.spd)],
       ['Crit chance', plusPct(split.hero.critChance, split.gear.critChance)],
       ['Crit damage', plusPct(split.hero.critDamage, split.gear.critDamage)],
-      ['Skill potency', pct(parts.potency)],
+      ['Skill potency', pct(parts.potency * (1 + (runeBonuses(state,hero).skillPotency ?? 0)))],
     ];
-    return `<div class="stat-heading"><h3>Stats</h3><span>Hero <span class="stat-gear">+ gear</span></span></div>
+    return `<div class="stat-heading"><h3>Stats</h3><span>Hero <span class="stat-gear">+ gear/runes</span></span></div>
       <dl class="hero-stats">${rows.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>
-      <p class="stat-note">Hero stats include base, rarity, level, stars and Anoint. Tome ranks raise skill potency. <span class="stat-gear">+ N</span> is from equipped items.</p>`;
+      <p class="stat-note">Hero stats include base, rarity, level, stars and Anoint. Tome ranks and Focus runes raise skill potency. <span class="stat-gear">+ N</span> is from equipped gear and runes.</p>`;
   }
 
   private rosterCard({ hero, rarity, power, name }: HeroEntry, party: string[]): string {
@@ -1491,12 +1543,70 @@ export class ManagementView {
       <span class="card-power">Power <b>${fmt(power)}</b></span></button>`;
   }
 
+  private runeStat(stat: string, value: number): string {
+    const names: Record<string,string> = { atk: 'ATK', hp: 'HP', def: 'DEF', spd: 'SPD', atkPct: 'ATK', hpPct: 'HP', defPct: 'DEF', critChance: 'Crit rate', critDamage: 'Crit dmg' };
+    return `${names[stat] ?? stat} +${stat.endsWith('Pct') || stat.startsWith('crit') ? `${Math.round(value * 1000) / 10}%` : fmt(value)}`;
+  }
+  private runeBonusText(bonus: Record<string, number>): string {
+    const names: Record<string,string> = { spdPct: 'SPD', atkPct: 'ATK', hpPct: 'HP', defPct: 'DEF', critChance: 'Crit rate', critDamage: 'Crit dmg', startShield: 'Start shield', healingReceived: 'Healing received', turnHeal: 'Heal each turn', skillPotency: 'Skill potency', lifesteal: 'Lifesteal', damageReduction: 'Damage taken -' };
+    return Object.entries(bonus).map(([key,value]) => `${names[key] ?? key} ${key === 'damageReduction' ? '-' : '+'}${Math.round(value * 1000) / 10}%`).join(', ');
+  }
+  private runeTab(state: ManagementSnapshot, hero: LoadoutHero): string {
+    if (state.highestCleared < CONFIG.runes.unlockStage) return '<section class="gear-panel rune-locked"><h3>Runes locked</h3><p>Unlocks after clearing 1-10.</p></section>';
+    const worn = runeSlots(hero), counts = activeRuneSets(state, hero);
+    const icons = worn.map((id, index) => {
+      const slot = index + 1, rune = state.runes.find(value => value.id === id), shape = runeShape(slot);
+      return `<button type="button" class="rune-ring-slot" data-rarity="${rune?.rarity ?? 'common'}" data-rune-slot="${slot}" ${control(`rune-slot-${slot}`)} aria-label="Slot ${slot}${rune ? ` ${rune.set} ${rune.rarity} +${rune.level}` : ' empty'}"><img src="${asset(rune ? runeIcon(rune) : `assets/runes/empty-${shape}.png`)}" alt=""><b>${slot}</b>${rune ? `<small>+${rune.level}</small>` : '<strong>+</strong>'}</button>`;
+    }).join('');
+    const loose = runeSetSchema.options.filter(set => counts[set] === 1).map(set => `${title(set)} ${counts[set]}`).join(' · ');
+    const sets = runeSetSchema.options.filter(set => counts[set] >= 2).sort((a, b) => counts[b] - counts[a]).map(set => {
+      const count = counts[set], config = CONFIG.runes.sets[set];
+      return `<div class="rune-set-row" data-active="${count >= 2}"><img src="${asset(`assets/runes/${set}-pebble-rare.png`)}" alt=""><div><b>${title(set)} ${Math.min(count, 4)}/4${count >= 4 ? ' · 4pc' : count >= 2 ? ' · 2pc' : ''}</b><small class="${count >= 2 ? 'px-green' : 'px-muted'}">2pc ${this.runeBonusText(config.two)}</small><small class="${count >= 4 ? 'px-green' : 'px-muted'}">4pc ${this.runeBonusText(config.four)}</small></div></div>`;
+    }).join('') || '<p class="px-muted">Equip 2 runes of one set to activate its bonus.</p>';
+    const looseLine = loose ? `<p class="rune-loose px-muted">Also worn: ${loose}</p>` : '';
+    const full = state.heroStats[hero.id]!, base = state.runes.length ? this.runeStatsWithout(state, hero) : full;
+    const totals = [['ATK',full.atk-base.atk],['HP',full.maxHp-base.maxHp],['DEF',full.def-base.def],['SPD',full.spd-base.spd],['Crit rate',Math.round((full.critChance-base.critChance)*1000)/10],['Crit dmg',Math.round((full.critDamage-base.critDamage)*1000)/10]] as const;
+    return `<div class="rune-layout"><div class="rune-left"><div class="rune-ring">${icons}</div><div class="hero-gear-actions rune-actions">${button('rune-best','Use best runes','data-action="rune-best"')}${button('rune-unequip-all','Unequip all','data-action="rune-unequip-all"',{ disabled: !worn.some(Boolean) })}</div><p class="rune-note px-green" role="status">${esc(this.runeNote)}</p><small class="px-muted">Rune bag ${state.runes.length}/${CONFIG.runes.inventoryCap}</small></div><section class="rune-summary"><h3>Active sets</h3><div class="rune-set-list">${sets}</div>${looseLine}<h3>Rune bonuses</h3><div class="rune-total-list">${totals.map(([name,value]) => `<span>${name} <b>+${name.startsWith('Crit') ? `${Math.round(value * 10) / 10}%` : fmt(value)}</b></span>`).join('')}</div></section></div>`;
+  }
+  private runeStatsWithout(state: ManagementSnapshot, hero: LoadoutHero) {
+    const copy = { ...hero, runes: undefined };
+    // The snapshot supplies the same inventory used for the displayed hero stat pipeline.
+    return heroStats(state, copy);
+  }
+  private runeScreen(state: ManagementSnapshot): [string,string] {
+    const hero = state.roster.find(value => value.id === this.selectedHero); if (!hero) return ['<p>Hero unavailable.</p>',''];
+    if (this.runeEnhance) return this.runeEnhanceScreen(state);
+    const entries = runeDrawerItems(state,hero,this.runeSlot,this.runeFilter as 'all' | Rune['set']);
+    const current = state.runes.find(value => value.id === runeSlots(hero)[this.runeSlot-1]);
+    const chosen = entries.find(value => value.id === this.runeItem) ?? current ?? entries[0];
+    this.runeItem = chosen?.id ?? '';
+    const cards = entries.map(rune => { const owner = state.roster.find(value => runeSlots(value).includes(rune.id));
+      return `<button type="button" class="gear-drawer-card rune-drawer-card" data-rarity="${rune.rarity}" data-rune-item="${rune.id}" ${control(`rune-item-${rune.id}`)} aria-pressed="${rune.id === chosen?.id}" aria-label="${title(rune.set)} slot ${rune.slot} +${rune.level}"><img src="${asset(runeIcon(rune))}" alt=""><b>+${rune.level}</b><span class="gear-pips">${'◆'.repeat(raritySchema.options.indexOf(rune.rarity)+1)}</span><small>${title(rune.set)}</small>${rune.locked ? '<i class="px-lock" aria-label="Locked"></i>' : ''}${owner ? `<span class="gear-card-avatar" title="Worn by ${esc(shortName(owner.id))}">${this.portrait(owner.id,1)}</span>` : ''}</button>`;
+    }).join('');
+    const owner = chosen && state.roster.find(value => runeSlots(value).includes(chosen.id));
+    const before = displayPower(state, hero); const projected = chosen ? { ...hero, runes: [...runeSlots(hero)] as NonNullable<LoadoutHero['runes']> } : hero;
+    if (chosen && projected.runes) projected.runes[this.runeSlot-1] = chosen.id;
+    const delta = chosen ? displayPower(state, projected) - before : 0;
+    const counts = activeRuneSets(state, projected);
+    const detail = chosen ? `<div class="rune-detail"><div class="rune-detail-head"><img src="${asset(runeIcon(chosen))}" alt=""><div><h3>${title(chosen.set)} · Slot ${chosen.slot}</h3><small>${title(chosen.rarity)} +${chosen.level} · ${'◆'.repeat(raritySchema.options.indexOf(chosen.rarity)+1)}</small><p>${owner ? `Worn by ${esc(shortName(owner.id))}` : 'In bag'}${chosen.locked ? ' · Locked' : ''}</p></div></div><strong>${this.runeStat(chosen.main.stat,runeMainValue(chosen))}</strong><h4>Substats</h4><ul>${chosen.subs.map(sub => `<li>${this.runeStat(sub.stat,sub.value)} <small>${'◆'.repeat(sub.rolls)}</small></li>`).join('') || '<li>None yet</li>'}</ul><p>${title(chosen.set)} ${counts[chosen.set]}/4 · 2pc ${counts[chosen.set]>=2?'active':'inactive'} · 4pc ${counts[chosen.set]>=4?'active':'inactive'}</p><small>2pc ${this.runeBonusText(CONFIG.runes.sets[chosen.set].two)}<br>4pc ${this.runeBonusText(CONFIG.runes.sets[chosen.set].four)}</small><p>Power ${delta >= 0 ? '+' : ''}${delta} for this hero</p><div class="gear-actions">${button('rune-equip','Equip','data-action="rune-equip"',{disabled:current?.id===chosen.id})}${button('rune-remove','Remove','data-action="rune-remove"',{disabled:current?.id!==chosen.id})}${button('rune-lock',chosen.locked?'Unlock':'Lock','data-action="rune-lock"')}${button('rune-enhance-open','Enhance','data-action="rune-enhance-open"',{disabled:chosen.level>=15})}${button('rune-salvage','Salvage','data-action="rune-salvage"',{disabled:chosen.locked||!!owner})}</div></div>` : '<p>Choose a rune.</p>';
+    const filters = ['all',...runeSetSchema.options].map(set => button(`rune-filter-${set}`,title(set),`data-rune-filter="${set}"`,{selected:this.runeFilter===set})).join('');
+    const selector = [1,2,3,4,5,6].map(slot => button(`rune-select-${slot}`,String(slot),`data-rune-select="${slot}"`,{selected:this.runeSlot===slot})).join('');
+    return [`<div class="hero-gear-underlay" inert>${this.heroLoadout(state)[0]}</div><section class="gear-drawer gear-panel rune-drawer" role="dialog" aria-modal="true" aria-label="Slot ${this.runeSlot} rune drawer" tabindex="-1"><header><h2>Slot ${this.runeSlot} runes <small>${entries.length} · Bag ${state.runes.length}/${CONFIG.runes.inventoryCap}</small></h2>${button('rune-close','Close','data-action="rune-close"')}</header><div class="gear-drawer-body"><div class="gear-drawer-grid" data-scroll="runes-${this.runeSlot}-${this.runeFilter}">${cards || '<p class="gear-empty">No matching runes.</p>'}</div><section class="gear-drawer-detail">${detail}</section></div><footer class="gear-drawer-filters rune-drawer-footer"><div class="rune-slot-selector" role="group" aria-label="Rune slot"><small>Slot</small>${selector}</div><div class="rune-set-filters" role="group" aria-label="Rune set filters">${filters}</div></footer></section>`,''];
+  }
+  private runeEnhanceScreen(state: ManagementSnapshot): [string,string] {
+    const rune = state.runes.find(value => value.id === this.runeItem); if (!rune) { this.runeEnhance = false; return this.runeScreen(state); }
+    const maxed = rune.level >= 15, next = rune.level + 1, cost = runeEnhanceCost(rune), rate = runeEnhanceRate(next);
+    const picker = this.runePicker ? `<div class="gear-modal-shade"><section class="gear-panel gear-enhance-modal" role="dialog" aria-modal="true" aria-label="Select rune enhancement target" tabindex="-1"><h3>SELECT DESIRED LEVEL</h3><div class="gear-targets">${ENHANCE_TARGETS.map(target => button(`rune-target-${target}`,`+${target}`,`data-action="rune-target" data-value="${target}"`,{selected:this.runeTarget===target,disabled:target<=rune.level})).join('')}</div><p>Estimated cost: ${fmt(expectedRuneEnhanceCost(rune,this.runeTarget))} G</p><footer>${button('rune-cancel','Cancel','data-action="rune-cancel"')}${button('rune-auto','Auto Enhance','data-action="rune-auto"',{primary:true})}</footer></section></div>` : '';
+    const result = this.runeResult ? `<div class="gear-modal-shade"><section class="gear-panel gear-enhance-modal" role="dialog" aria-modal="true" aria-label="Rune enhancement result" tabindex="-1"><h3>ENHANCEMENT RESULT</h3><p>+${this.runeResult.from} → +${this.runeResult.to}</p><p>${this.runeResult.attempts} attempts · ${this.runeResult.successes} successes · ${this.runeResult.failures} failures</p><p>${fmt(this.runeResult.goldSpent)} gold spent</p><p>Substats: ${rune.subs.map(sub => this.runeStat(sub.stat,sub.value)).join(' · ') || 'None'}</p><p>${({ target: 'Reached target level', gold: 'Stopped: not enough gold', max: 'Reached max level', safety: 'Stopped: attempt cap' } as Record<string,string>)[this.runeResult.stop] ?? title(this.runeResult.stop)}</p>${button('rune-result-close','Close','data-action="rune-result-close"',{primary:true})}</section></div>` : '';
+    return [`<div class="hero-gear-underlay" inert>${this.heroLoadout(state)[0]}</div><section class="gear-enhance-screen gear-panel" aria-label="Rune enhancement" tabindex="-1"><header>${button('rune-enhance-back','‹ Runes','data-action="rune-enhance-back"')}<h2>Rune Enhancement</h2><span>Gold ${fmt(state.gold)}</span></header><div class="gear-enhance-art" data-rarity="${rune.rarity}"><img src="${asset(runeIcon(rune))}" alt=""><b>+${rune.level}</b></div><h3>${title(rune.set)} · Slot ${rune.slot}</h3><strong class="gear-enhance-level">${maxed?'MAX':`+${rune.level} → +${next}`}</strong><p class="gear-enhance-rate" data-rate="${rate>=.75?'high':rate>=.6?'mid':'low'}">${maxed?'Maximum level':`Success Rate: ${Math.round(rate*100)}%`}</p><p>Failed attempts cost gold and keep the level.</p><div class="gear-enhance-stats gear-panel"><h3>Main stat</h3><strong>${this.runeStat(rune.main.stat,runeMainValue(rune))} → ${this.runeStat(rune.main.stat,runeMainValue(rune,next))}</strong>${CONFIG.runes.milestones.includes(next)?`<p class="px-green">New substat or substat roll at +${next}</p>`:`<p class="px-muted">Next substat roll at +${CONFIG.runes.milestones.find(level => level > rune.level) ?? 15}</p>`}<h3>Substats</h3><ul class="rune-sub-list">${rune.subs.map(sub => `<li>${this.runeStat(sub.stat,sub.value)} <small>${'◆'.repeat(sub.rolls)}</small></li>`).join('') || '<li>None yet</li>'}</ul></div><footer>${button('rune-picker','Auto Enhance','data-action="rune-picker"',{disabled:maxed})}${button('rune-enhance-one',maxed?'MAX':`Enhance · ${fmt(cost)} G`,'data-action="rune-enhance-one"',{primary:true,disabled:maxed||state.gold<cost})}</footer>${picker}${result}</section>`,''];
+  }
+
   private heroDossier(state: ManagementSnapshot, entry: HeroEntry): string {
     const narrow = this.root.dataset.preset === '960';
     const { hero, rarity, power } = entry;
     const tabs = heroTabs.map(tab => `<button type="button" role="tab" id="hero-tab-${tab}" aria-controls="hero-tab-content" aria-selected="${this.heroDetailTab === tab}" tabindex="${this.heroDetailTab === tab ? 0 : -1}" ${control('open-'+tab)} data-hero-detail="${tab}">${title(tab)}</button>`).join('');
     const equipped = GEAR_SLOTS.filter(slot => hero.equipment[slot]).length;
-    const pane = this.heroDetailTab === 'stats' ? this.heroStatsTab(state, hero) : this.heroDetailTab === 'skills'
+    const pane = this.heroDetailTab === 'stats' ? this.heroStatsTab(state, hero) : this.heroDetailTab === 'runes' ? this.runeTab(state, hero) : this.heroDetailTab === 'skills'
       ? this.skillScreen(state, hero) : `<div class="hero-gear-layout"><section>${this.heroStatsTab(state, hero)}</section><section><div class="stat-heading"><h3>Equipment</h3><span>${equipped} / ${GEAR_SLOTS.length}</span></div>
         <div class="hero-items">${GEAR_SLOTS.map(slot => this.gearSlot(state, hero, slot, true)).join('')}</div>
         <div class="hero-gear-actions">${button('quick-equip', 'Use best', 'data-action="quick-equip"', { aria: 'Use best free gear for this hero. Does not take gear from other heroes.' })}
@@ -1519,7 +1629,7 @@ export class ManagementView {
     const matches = (id: string) => (this.heroRoleFilter === 'all' || getPartyHeroDefinition(id).role === this.heroRoleFilter)
       && (this.heroRarityFilter === 'all' || heroConfig(id).rarity === this.heroRarityFilter);
     const entries = state.roster.map(hero => ({ id: hero.id, hero, level: hero.level, name: shortName(hero.id),
-      rarity: heroConfig(hero.id).rarity, power: powerParts(hero, state.heroStats[hero.id]!).total }));
+      rarity: heroConfig(hero.id).rarity, power: displayPower(state,hero) }));
     const sorted = sortedHeroes(entries.filter(entry => matches(entry.id)), state.partyIds);
     const total = entries.reduce((sum, e) => sum + (state.partyIds.includes(e.id) ? e.power : 0), 0);
     const entry = equipHero ? entries.find(value => value.id === equipHero.id) : selectedEntry(sorted, this.selectedHero);

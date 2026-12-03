@@ -1,12 +1,12 @@
 import type { Rarity } from '../config';
 
-export const heroTabs = ['stats', 'skills', 'items'] as const;
+export const heroTabs = ['items', 'runes', 'skills', 'stats'] as const;
 export type HeroTab = typeof heroTabs[number];
 
 export function adjacentTab(tab: HeroTab, key: string): HeroTab {
   const index = heroTabs.indexOf(tab);
   if (key === 'Home') return heroTabs[0];
-  if (key === 'End') return heroTabs[2];
+  if (key === 'End') return heroTabs[heroTabs.length - 1]!;
   const step = key === 'ArrowRight' ? 1 : -1;
   return heroTabs[(index + step + heroTabs.length) % heroTabs.length]!;
 }

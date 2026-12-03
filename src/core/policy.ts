@@ -5,6 +5,7 @@ import { createState, input, step, summary } from './game';
 import type { GameState } from './model';
 import { applyOffline } from './save';
 import { distribution } from './statistics';
+import { enhanceRune, runeEnhanceCost, runeSlots, useBestRunes } from './runes';
 
 /** T6 band is 20–40 s, plus a 1-tick epsilon (0.05 s at 20 Hz) so a 19.95 s clear passes and a 19.4 s clear still fails. */
 export const FARM_CLEAR_TARGET = { minSeconds: 20, maxSeconds: 40, epsilonSeconds: 1 / CONFIG.sim.ticksPerSecond } as const;
@@ -13,13 +14,25 @@ export function farmClearInTarget(minSeconds: number | null, maxSeconds: number 
   const { minSeconds: lo, maxSeconds: hi, epsilonSeconds: eps } = FARM_CLEAR_TARGET;
   return minSeconds >= lo - eps && maxSeconds <= hi + eps;
 }
-export interface PolicyCursor { revision: number }
+export interface PolicyCursor { revision: number; runeSerial?: number; runeCycleTick?: number }
 export function referencePolicy(state: GameState, cursor: PolicyCursor): void {
   if (cursor.revision !== state.economyRevision) {
     // CR-14-08: the reference player keeps the higher-score option of every pending chest choice (oldest first).
     while (state.pendingChoice?.length) chooseChest(state, bestChoice(state.pendingChoice[0]));
     while (state.tickets >= CONFIG.gacha.costTickets) pull(state);
     autoParty(state); autoEquip(state);
+    if (state.highestCleared >= CONFIG.runes.unlockStage && (cursor.runeSerial !== state.nextRuneId || state.tick - (cursor.runeCycleTick ?? 0) >= 6000)) {
+      for (const id of state.partyIds) useBestRunes(state, id);
+      const allowance = Math.floor(state.gold * 0.12); let spent = 0;
+      const equipped = state.partyIds.flatMap(id => runeSlots(state.roster.find(hero => hero.id === id)!).map(runeId => state.runes.find(rune => rune.id === runeId)).filter(rune => rune !== undefined))
+        .sort((a,b) => a.level - b.level || a.id.localeCompare(b.id));
+      for (const rune of equipped) {
+        if (rune.level >= (state.highestCleared >= 18 ? 12 : 9)) continue;
+        const cost = runeEnhanceCost(rune); if (spent + cost > allowance || cost > state.gold) continue;
+        const attempt = enhanceRune(state, rune.id); if (attempt) spent += attempt.cost;
+      }
+      cursor.runeSerial = state.nextRuneId; cursor.runeCycleTick = state.tick;
+    }
     for (;;) {
       const item = cheapestEquippedUpgrade(state);
       if (!item || upgradeCost(item) > state.gold) break;
