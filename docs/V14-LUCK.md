@@ -8,7 +8,7 @@ and `CONFIG.v14.fortune` are inert (0 = off). From 1.4.2 the game and sim defaul
 
 - Counters: `pity` (Epic+ at 30, unchanged), `pityLegendary` (0..59), `pityNewHero` (0..19).
 - Precedence: Legendary pity (60th pull, no rarity RNG drawn), then Epic+ pity, then the normal roll. A Legendary resets Epic+ pity.
-- Legendary pity always gives a Legendary, even when every Legendary is owned; the duplicate becomes one Evolve Stone, or shards if that hero is already E6 (Designer answer 1, updated in 1.17.0).
+- Legendary pity always gives a Legendary, even when every Legendary is owned; the duplicate becomes one of that hero's Stones (for example Priest Stone), or that rarity's shards if the hero is already E6 (Designer answer 1, updated in 1.17.0).
 - New-hero guarantee (20th pull since a new hero) is a separate counter and only changes the pick. If the rolled rarity has no
   unowned hero it falls back to the most common rarity that still has one, except on a Legendary-pity pull (answer 1). That pull
   may therefore be the one excused duplicate at the 20th count; the new-hero counter then stays at 19 and fires on the next pull.
@@ -40,7 +40,7 @@ All four fields are optional and validated (bounds, and `gearSinceLegendary < 40
 
 ## Designer answers (2026-11-09, applied in PR 4)
 
-1. Legend pity at 60 always gives a Legendary; with every Legendary owned it is a duplicate (now an Evolve Stone, or shards at E6). New-hero guarantee is separate.
+1. Legend pity at 60 always gives a Legendary; with every Legendary owned it is a duplicate (now that hero's own Stone, or that rarity's shards at E6). New-hero guarantee is separate.
 2. Fortune resets only on Legendary gear from a counted chest. Units: normal 1, Expedition 4, Gold 3. Non-chest gear neither counts nor resets.
 3. Full roster: freeze and hide only the new-hero counter. Epic+ and Legend keep running; Fortune never freezes.
 4. Pull-log field `pity: 'epic'|'legend'|'newHero'|null`, and a `PITY` tag on the gacha reveal.

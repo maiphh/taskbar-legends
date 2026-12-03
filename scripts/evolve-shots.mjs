@@ -13,7 +13,7 @@ await mkdir(out, { recursive: true });
 
 let server;
 if (!process.env.BASE_URL) {
-  server = spawn('npx', ['vite', '--port', port, '--strictPort', '--host', '127.0.0.1'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  server = spawn('npx', ['vite', '--port', port, '--strictPort', '--host', '127.0.0.1'], { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   let log = '';
   server.stdout?.on('data', chunk => { log += chunk; });
   server.stderr?.on('data', chunk => { log += chunk; });
@@ -58,8 +58,14 @@ async function seed(page) {
     const priest = ensure('priest');
     priest.level = 50; priest.xp = 0; priest.evolve = 6; priest.stones = 3;
     state.materials.rations = { basic: 14, fine: 5, rich: 2 };
-    state.materials.essence = 45;
     state.gold = 250000;
+    state.stats.pulls += 1;
+    state.eventSeq += 1;
+    state.events.push({
+      seq: state.eventSeq,
+      tick: state.tick,
+      data: { type: 'pull', ticket: 'normal', heroId: 'priest', rarity: 'rare', duplicate: true, reward: 'stone', pity: false },
+    });
     game.load(state);
     return { id: wiz.id };
   });
@@ -133,7 +139,7 @@ async function open(page, tab, heroId, confirm = false) {
 
 try {
   for (const [width, height, names] of [
-    [1280, 720, ['level-up', 'evolve-track', 'evolve-confirm', 'roster-cards']],
+    [1280, 720, ['level-up', 'evolve-track', 'evolve-confirm', 'roster-cards', 'dupe-pull']],
     [960, 640, ['level-up-960', 'evolve-track-960']],
   ]) {
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, locale: 'en-US', reducedMotion: 'reduce' });
@@ -160,6 +166,12 @@ try {
       await page.locator('.card-meta').first().waitFor();
       await shoot(page, 'roster-cards');
     }
+    if (names.includes('dupe-pull')) {
+      await page.evaluate(() => window.__game.openPanel('recruit'));
+      await page.getByText('+1 Priest Stone').waitFor();
+      await page.locator('.px-history .hero-stone').waitFor();
+      await shoot(page, 'dupe-pull');
+    }
     if (names.includes('evolve-confirm')) {
       await open(page, 'evolve', seeded.id, true);
       const dialog = page.getByRole('dialog', { name: 'Confirm evolve' });
@@ -174,7 +186,9 @@ try {
   }
 } finally {
   await browser.close();
-  if (server) server.kill('SIGTERM');
+  if (server?.pid) {
+    try { process.kill(-server.pid, 'SIGTERM'); } catch { server.kill('SIGTERM'); }
+  }
 }
 
 if (failures.length) {

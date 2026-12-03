@@ -29,13 +29,13 @@ Clearing 2-10 pins the deepest hall floor already cleared. Hexes wins a tie and 
 | 9 | 1,280 | 15% / 32.3% / 1.5% | 12% |
 | 10 | 1,400 | 15% / 33.3% / 2% | 12.5% |
 
-Gold pays once on clear. Enemies and clears award XP at the floor's equivalent campaign stage. An online clear can grant one Ration (Embers) or one Skill Tome (Hexes) and independently has a 0.5% ticket chance. A separate saved loot stream drives both rolls. Exact chances are `halls.rationChances` and `halls.tomeChances`. The inventory tracks Basic, Fine, and Rich Rations, Essence, and Skill Tomes.
+Gold pays once on clear. Enemies and clears award XP at the floor's equivalent campaign stage. An online clear can grant one Ration (Embers) or one Skill Tome (Hexes) and independently has a 0.5% ticket chance. A separate saved loot stream drives both rolls. Exact chances are `halls.rationChances` and `halls.tomeChances`. The inventory tracks Basic, Fine, and Rich Rations, and Skill Tomes.
 
 Offline production uses the average settled wall time on the highest compatible cleared floor at or below the active target in the pinned hall. Until the formation has earned one, campaign offline rules apply. Credit caps at eight hours and carries fractions for every material across absences. Offline tickets use the existing half-rate and expedition chests follow the existing time-based schedule. Only online clears unlock floors.
 
 ### Level Up and Evolve · balance 1.17.0
 
-Open **Heroes → hero details → Level Up** or **Evolve**. Stars, Anoint, banked copies, Merge Acolytes, and hero food are retired. Rations feed XP. Copies of an owned hero become Evolve Stones (Essence or shards after E6). Rank fees, the 1.00–1.84 HP/ATK/DEF curve, the E2 potency rule, every E4 effect, and the save migration are in [Level Up and Evolve](progression.md).
+Open **Heroes → hero details → Level Up** or **Evolve**. Stars, Anoint, banked copies, Merge Acolytes, and hero food are retired. Rations feed XP. Copies of an owned hero become that hero's own Stone (for example Priest Stone), or that rarity's shards after E6. Rank fees, the 1.00–1.84 HP/ATK/DEF curve, the E2 potency rule, every E4 effect, and the save migration are in [Level Up and Evolve](progression.md).
 
 Only unequipped bench heroes can be released. Formation members, heroes still fighting the current encounter, and preset-locked heroes are protected. Confirming a release removes that roster entry. Recruiting that hero again starts a fresh E0 entry.
 
@@ -53,7 +53,7 @@ Open **Heroes → hero details → Skills**. Choose the hero, review the before-
 
 Potency scales the signature’s existing hit, splash, heal, shield, or ATK/DEF modifier. Blood Strike at rank 2 deals 144% ATK and restores 9.6% max HP on hit. Rank 3 raises those values to 156% and 10.4%. Basics, passives, targeting, turn cooldowns and on-hit status chances use their existing rules.
 
-Hexes floors 5–10 drop one Tome on 10–12.5% of online clears and credit the corresponding expected number offline. Duplicate copies no longer grant Tomes. Recruit shows +1 Evolve Stone, or Essence / shards once that hero is E6. Deliberate Epic and Legendary bench releases still supply Tomes at the Shard Altar.
+Hexes floors 5–10 drop one Tome on 10–12.5% of online clears and credit the corresponding expected number offline. Duplicate copies no longer grant Tomes. Recruit shows +1 of that hero's Stone (for example +1 Priest Stone), or that rarity's shards once the hero is E6. Deliberate Epic and Legendary bench releases still supply Tomes at the Shard Altar.
 
 Three heroes at rank 4 cost 12 Tomes and 594,000 gold in total.
 
@@ -61,14 +61,14 @@ Three heroes at rank 4 cost 12 Tomes and 594,000 gold in total.
 
 Open **Recruit → Shard Altar**. Filter the bench by rarity, select a hero and review the payout before confirming permanent release. Equipped, preset-locked, in-formation and currently deployed heroes are protected. A release removes that hero and all of their progress. Recruiting the hero again starts a fresh E0 entry.
 
-| Rarity | Shards per release | Essence per release | Bonus Tomes per bench release | Extra copy at E6 |
-|---|---:|---:|---:|---|
-| Common | 10 | 10 | 0 | 10 Essence |
-| Rare | 25 | 25 | 0 | 10 Essence |
-| Epic | 50 | 0 | 1 | 50 shards |
-| Legendary | 80 | 0 | 2 | 80 shards |
+| Rarity | Shards per release | Bonus Tomes per bench release | Extra copy at E6 |
+|---|---:|---:|---|
+| Common | 10 | 0 | 10 shards |
+| Rare | 25 | 0 | 25 shards |
+| Epic | 50 | 1 | 50 shards |
+| Legendary | 80 | 2 | 80 shards |
 
-A further copy of an E6 hero awards the extra-copy column and leaves the owned hero intact. Below E6 the copy is one Evolve Stone. The currency strip shows the saved shard balance. Older accounts start with zero shards and a fresh shelf.
+A further copy of an E6 hero awards that rarity's shards and leaves the owned hero intact. Below E6 the copy is one of that hero's Stones (for example Priest Stone). The currency strip shows the saved shard balance. Older accounts start with zero shards and a fresh shelf. A leftover Essence balance on an older save converts 1:1 into shards.
 
 **Daily shop** displays three distinct offers with one unit each. The account seed and UTC day determine the selection independently of combat and recruit rolls. The shelf restocks at midnight UTC. A manual refresh costs **5,000 gold**, brings in a different offer and restocks all three slots. Purchases and refreshes require confirmation. Stock and refresh progress survive a reload.
 
@@ -148,7 +148,7 @@ Campaign states include PUSHING, FARMING, BOSS_READY, BOSS_FIGHT and COMPLETE. A
 
 ## 8. Recruiting and quests
 
-A pull costs one Normal or Elite ticket. Normal stops at Epic. Elite has a 16% Legendary base chance and guarantees a Legendary within the first ten Elite pulls. A duplicate of a hero below E6 grants one Evolve Stone. At E6, a Common or Rare duplicate grants 10 Essence and an Epic or Legendary duplicate grants that rarity's shard rate.
+A pull costs one Normal or Elite ticket. Normal stops at Epic. Elite has a 16% Legendary base chance and guarantees a Legendary within the first ten Elite pulls. A duplicate of a hero below E6 grants one of that hero's Stones. At E6, every rarity grants that rarity's shard rate.
 
 The Quests journal offers seven walkthrough steps, four daily tasks and six milestones. Completing or skipping the guide unlocks a one-time manual claim for ten Elite tickets. See the full odds, pity rules, reward tables and seven-day comparison in [Quests and summon tickets](quests.md).
 

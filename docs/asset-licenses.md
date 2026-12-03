@@ -371,8 +371,9 @@ UI icons derived from this pack (16×16 crops, no recolour, built by `scripts/me
 | `public/ui/icon-ration-basic.png` | pixelquest16-aug-2025-tavern.png (0, 1) | Basic ration (bread) |
 | `public/ui/icon-ration-fine.png` | pixelquest16-aug-2025-tavern.png (0, 2) | Fine ration (ham) |
 | `public/ui/icon-ration-rich.png` | pixelquest16-aug-2025-tavern.png (0, 3) | Rich ration (roast) |
-| `public/ui/icon-stone.png` | pixelquest16-july-2025-cave.png (1, 3) | Evolve Stone (red gem) |
-| `public/ui/icon-essence.png` | pixelquest16-july-2025-cave.png (1, 2) | Essence (green gem) |
+| `public/ui/icon-stone.png` | pixelquest16-july-2025-cave.png (1, 3) | Hero Stone gem (red gem) |
+
+The on-screen Stone is this gem plus the hero's existing face crop. `heroStoneIcon` in `src/management/progression-view.ts` layers an 8×8 badge from `AtlasLibrary.heroFace` (the same CC0 outlined sheets the roster portraits use) on the 16×16 gem. No extra PNG is generated. Alt text is the hero's Stone name, for example `Priest Stone`.
 
 Formation, Stages and Settings insignia slots and `public/ui/status-icons.png` are unchanged.
 

@@ -1,13 +1,13 @@
 # Heroes
 
-Open **Heroes** and pick a card from the bottom row. Its portrait, level, evolve rank (`Lv 32 · E2`), XP and Power appear above. F1, F2 and F3 mark the front, middle and rear formation slots. Formation Power sums those three heroes, including purchased upgrades that take effect in the next encounter. Level Up, Evolve, Rations, and Evolve Stones are specified in [Level Up and Evolve](progression.md).
+Open **Heroes** and pick a card from the bottom row. Its portrait, level, evolve rank (`Lv 32 · E2`), XP and Power appear above. F1, F2 and F3 mark the front, middle and rear formation slots. Formation Power sums those three heroes, including purchased upgrades that take effect in the next encounter. Level Up, Evolve, Rations, and each hero's own Stone are specified in [Level Up and Evolve](progression.md).
 
 | Control | What it opens |
 | --- | --- |
 | Items | Weapon, armor and charm slots. Choose a slot to compare, equip, transfer, unequip or upgrade. An upgrade opened from Heroes previews the cost and the current owner's Power gain before confirmation. |
 | Skills | The signature description, current rank, next effects and Tome price. Review training to see the exact gold and Tome payment. Ability details also covers basic attacks and passives. |
 | Level Up | Current level, the XP bar, and Basic / Fine / Rich Ration counts. Feed one, feed to the next level, or feed to the cap. Battle XP still applies. |
-| Evolve | The E0–E6 track, stone count (and Essence on Common and Rare), and a confirm sheet with the gold cost, before→after HP/ATK/DEF, and any E2 or E4 text. |
+| Evolve | The E0–E6 track, that hero's Stone count, and a confirm sheet with the gold and Stone cost, before→after HP/ATK/DEF, and any E2 or E4 text. |
 | Stats | One line per stat as `hero + gear`, e.g. `ATK 184 + 31`. The hero number already includes base, rarity, level, and evolve rank; the green `+ N` is what equipped items add and is left out when nothing adds to that stat. Rows: HP, ATK, DEF, SPD, crit chance, crit damage and skill potency (Tome rank, and the E2 multiplier once earned). Power stays in the header. |
 | Release… | Opens the selected bench hero in the Shard Altar to review their payout. Formation and currently deployed heroes stay protected. The altar is also accessible from Recruit. |
 
@@ -67,4 +67,4 @@ Run `npx tsx scripts/hero-power-table.ts` from the repository root to regenerate
 
 ## Icons
 
-Navigation, wallet and role icons use Merchant-Shade's CC0 16×16 icons (`scripts/merchant-shade-icons.py`): Home tent, Heroes gold armour, Gear steel sword, Recruit grimoire, Quests red journal (own insignia slot), gold coin stack, Normal ticket scroll and purple Elite scroll, blue crystal shards, gem-book Tome, Tank plate armour / DPS copper sword / Support green potion roles, Basic/Fine/Rich rations (tavern bread, ham, roast), Evolve Stone (cave red gem), and Essence (cave green gem). Roster cards, the hero header, formation and the canvas summon result all draw the same role PNGs. Formation, Stages, Settings and the status icons are unchanged. Credits are in `docs/asset-licenses.md` and `CREDITS.md`.
+Navigation, wallet and role icons use Merchant-Shade's CC0 16×16 icons (`scripts/merchant-shade-icons.py`): Home tent, Heroes gold armour, Gear steel sword, Recruit grimoire, Quests red journal (own insignia slot), gold coin stack, Normal ticket scroll and purple Elite scroll, blue crystal shards, gem-book Tome, Tank plate armour / DPS copper sword / Support green potion roles, Basic/Fine/Rich rations (tavern bread, ham, roast), and the hero Stone gem (cave red gem, badged with that hero's existing face crop). Roster cards, the hero header, formation and the canvas summon result all draw the same role PNGs. Formation, Stages, Settings and the status icons are unchanged. Credits are in `docs/asset-licenses.md` and `CREDITS.md`.

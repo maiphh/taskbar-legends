@@ -13,7 +13,7 @@ These are base odds, before guarantees. Normal retains the former Common, Rare a
 
 - **First Elite Legendary.** If the first nine Elite pulls miss, the tenth gives a Legendary. Any earlier Elite Legendary fulfills the guarantee. Single pulls and batches share the same saved counter. Normal pulls never advance it.
 - **Continuing pity.** Each pool tracks its own Epic-or-better drought. On the 30th pull after 29 misses, Normal gives an Epic and Elite rolls 60% Epic / 40% Legendary unless Legendary pity is due. With the standard recruit-pity rule enabled, Elite guarantees Legendary within 60 pulls. Both pools prefer a new eligible hero after 19 consecutive duplicates while one remains. If the rarity guarantee takes precedence, the new-hero guarantee carries forward on a duplicate.
-- **Copies.** A duplicate of a hero below E6 grants one Evolve Stone. At E6, a Common or Rare copy grants 10 Essence and an Epic or Legendary copy grants that rarity's shards. See [Level Up and Evolve](progression.md).
+- **Copies.** A duplicate of a hero below E6 grants one of that hero's Stones (the result reads +1 Priest Stone, and the same way for every other hero). At E6, the copy grants that rarity's shards. See [Level Up and Evolve](progression.md).
 - **Ticket sources.** Starter, campaign, hall, offline and Shard Altar tickets are Normal. Elite tickets come from graduation and the milestones below. Elite rolls use their own seeded stream, which is saved after each pull.
 
 ## Quest rewards

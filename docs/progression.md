@@ -25,7 +25,7 @@ Sources:
 
 ## Evolve
 
-The first copy of a hero is **E0**. Every later copy of an owned hero below E6 becomes one **Evolve Stone** on that hero. Rank E(n) costs **1 own stone** and gold:
+The first copy of a hero is **E0**. Every later copy of an owned hero below E6 becomes one **Stone** of that hero. The player-facing name is the short hero name plus Stone: Priest Stone, Warrior 2 Stone, Martial 1 Stone, Wizard Stone. Rank E(n) costs **1 of that hero's own Stone** and gold, for every rarity:
 
 | Rank | Gold | Cumulative HP / ATK / DEF |
 | --- | ---: | ---: |
@@ -64,14 +64,18 @@ E6 matches the retired 6★ Anoint III factor `1 + 0.12×5 + 0.08×3 = 1.84`. Th
 | Martial Hero 3 | coefficient +0.50 | Heavy burst hits harder | The heavy single burst has one number to raise. |
 | Evil Wizard 3 | def strip +0.10 | Defense break strips more defense | The break is already a defense-down; E4 deepens it. |
 
-Common and Rare heroes may pay **Essence** instead of their own stone. Essence costs for E1–E6 are **20 / 30 / 45 / 60 / 80 / 100**. Epic and Legendary heroes cannot spend Essence.
+There is no Essence substitute and no Essence currency. A hero cannot evolve without their own Stone.
 
-Where extra copies go after E6:
+Where extra copies go after E6: the Shard Altar shard rate for that rarity (`shardAltar.releaseShards`). No Skill Tome.
 
-- Common or Rare: **10 Essence** each (`excessEssence`).
-- Epic or Legendary: the existing Shard Altar shard rate (Epic 50, Legendary 80). No Skill Tome.
+| Rarity | Shards per extra copy at E6 | Shards per release | Bonus Tomes per release |
+| --- | ---: | ---: | ---: |
+| Common | 10 | 10 | 0 |
+| Rare | 25 | 25 | 0 |
+| Epic | 50 | 50 | 1 |
+| Legendary | 80 | 80 | 2 |
 
-Releasing a bench hero still pays shards and, for Epic and Legendary, Skill Tomes. Releasing a Common or Rare hero also pays Essence equal to that shard rate (10 or 25).
+Releasing a bench hero pays the shard and Tome columns.
 
 ## Quests
 
@@ -89,10 +93,11 @@ The old Anoint and 6★ milestones keep their rewards under new ids:
 Save format is **v4**. A save migrates when any hero still has `stars` or the material bag still has `acolytes`.
 
 - Every hero becomes E0 with 0 stones, then courtesy and banked copies apply.
-- `pendingStars` become that many Evolve Stones. Stones are not refunded for a courtesy rank.
+- `pendingStars` become that many of that hero's Stones. Stones are not refunded for a courtesy rank.
 - Anoint III becomes **E6**. A 6★ hero who is not Anoint III becomes **E5**. Anyone else stays E0.
 - Acolytes convert in bulk: each 1★ or 2★ becomes **2 Basic**, each 3★ or 4★ becomes **1 Fine**, each 5★ or 6★ becomes **1 Rich**.
-- Stars, `anointRank`, the Acolyte bag, and Acolyte hall fractions are dropped. A carried Tome fraction is kept. Essence starts at 0. Ration fractions start at 0.
+- Stars, `anointRank`, the Acolyte bag, and Acolyte hall fractions are dropped. A carried Tome fraction is kept. Ration fractions start at 0.
+- A leftover `materials.essence` balance converts 1:1 into shards (the floor of a positive amount) and the field is removed. A stored pull receipt whose reward was `essence` is rewritten to `shards`. New saves do not write Essence.
 - Quest progress: `bestEvolve` is the max of the migrated roster and the old milestone courtesy (Anoint III → 6, else 6★ → 5, else 0). A claimed `anoint` id becomes `evolve2` and a claimed `stars` id becomes `evolve6`, so the replacement reward is not granted twice.
 
 ## Hero screen
@@ -101,19 +106,19 @@ Heroes → a hero → **Level Up** or **Evolve**, beside Items, Runes, and Skill
 
 Level Up shows the level, an XP bar (current / next), and three ration pills. Each pill has the food icon, the size, how many are owned, the XP it grants, and Feed. **To next level** and **To cap** sit under the pills. A disabled control says why (no rations of that size, not enough to reach the next level, or the level cap). At level 50 the bar is full and the screen says rations are not spent. A note says battle XP still applies.
 
-Evolve is a horizontal E0–E6 track. The current rank is highlighted. E2 and E4 are larger: E2 reads `+20% <signature skill> potency` and E4 reads that hero's `evolveE4.text`. The other ranks show the cumulative stat percent (`+8%` through `+84%`). The wallet shows Evolve Stones, Essence for Common and Rare heroes, and the gold for the next rank. **Evolve with Stone** is always offered; **Evolve with Essence** only for Common and Rare. Confirm lists the cost, HP / ATK / DEF before and after, and the anchor text when the next rank is E2 or E4. Escape, Cancel, and Confirm are real buttons; focus stays in the sheet and returns to the button that opened it. After E6 the screen says extra copies become 10 Essence (Common/Rare) or that rarity's shard payout (Epic/Legendary).
+Evolve is a horizontal E0–E6 track. The current rank is highlighted. E2 and E4 are larger: E2 reads `+20% <signature skill> potency` and E4 reads that hero's `evolveE4.text`. The other ranks show the cumulative stat percent (`+8%` through `+84%`). The wallet shows that hero's Stones (for example `2 Wizard Stones`) beside the shared red-gem icon with a small portrait badge, and the gold for the next rank. The pay line reads `Next rank pays 1 Wizard Stone.` The button is **Evolve**. A hero who is short reads `Need a Priest Stone.` (or `Need an Evil Wizard 1 Stone.` when the name starts with a vowel). Confirm lists the gold and the named Stone, HP / ATK / DEF before and after, and the anchor text when the next rank is E2 or E4. Escape, Cancel, and Confirm are real buttons; focus stays in the sheet and returns to the button that opened it. After E6 the screen says extra copies become that rarity's shard payout (10 common, 25 rare, 50 epic, or 80 legendary).
 
-Roster cards, formation slots, the home party, and the hero portrait read `Lv 32 · E2`. A duplicate pull reads `+1 Evolve Stone`, or `+10 Essence` / `+N shards` once that hero is E6.
+Roster cards, formation slots, the home party, and the hero portrait read `Lv 32 · E2`. A duplicate pull reads `+1 Priest Stone` (the short name of that hero). At E6 it reads `+N shards` for that rarity. Recruit's odds note says copies grant that hero's Stone, and at E6 they become that rarity's shards.
 
-Ration, stone, and Essence icons are CC0 crops from Merchant-Shade (tavern bread, ham, and roast; cave red gem and green gem). See `docs/asset-licenses.md`.
+Ration and stone icons are CC0 crops from Merchant-Shade (tavern bread, ham, and roast; cave red gem). Each Stone icon is that gem with the hero's existing face crop layered on it in CSS. No new art file. See `docs/asset-licenses.md`.
 
 ## Reference policy
 
-On each economy change the reference player pulls, equips, enhances equipped runes, then spends gold on equipped gear upgrades. Evolve buys the next rank only with gold those upgrades cannot use (own stone, or Essence when a Common or Rare hero has no stone). It then feeds **To next level** to the lowest-level party hero until a feed fails. It does not buy Altar ration packs. The headless sim command is `npx tsx scripts/sim.ts --policy reference --days 7` with seed 1.
+On each economy change the reference player pulls, equips, enhances equipped runes, then spends gold on equipped gear upgrades. Evolve buys the next rank only with gold those upgrades cannot use, and only when that hero already holds their own Stone. It then feeds **To next level** to the lowest-level party hero until a feed fails. It does not buy Altar ration packs. The headless sim command is `npx tsx scripts/sim.ts --policy reference --days 7` with seed 1.
 
 ## Economy check (seed 1, 7 days, reference policy)
 
-Baseline is config 1.16.0 (`.grok-run/evolve/econ-main.json`). That reference player never bought stars or Anoint, so the party stayed at 1★ (`hk2`, `wiz`, `priest`, all level 49). The 1.17.0 run below uses the same command. Gold earned, balance, and spent each land inside ±5%. Party levels end one step higher, at the cap. Power is higher because the deployed Common and Rare heroes reach E6.
+Baseline is config 1.16.0 (`.grok-run/evolve/econ-main.json`). That reference player never bought stars or Anoint, so the party stayed at 1★ (`hk2`, `wiz`, `priest`, all level 49). The 1.17.0 run below uses the same command after Essence was removed. Gold earned, balance, and spent each land inside ±5%. Party levels end one step higher, at the cap. Power is higher because the deployed heroes reach E6 on their own Stones (Medieval Warrior 2, Wizard, and Priest). Seed 1 matches the earlier Essence-enabled 1.17.0 totals, so evolve gold was not retuned.
 
 | Metric | 1.16.0 | 1.17.0 | Delta |
 | --- | ---: | ---: | ---: |
