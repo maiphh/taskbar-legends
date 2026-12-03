@@ -1,6 +1,6 @@
 import type { Rarity } from '../config';
 
-export const heroTabs = ['items', 'skills', 'stats'] as const;
+export const heroTabs = ['stats', 'skills', 'items'] as const;
 export type HeroTab = typeof heroTabs[number];
 
 export function adjacentTab(tab: HeroTab, key: string): HeroTab {

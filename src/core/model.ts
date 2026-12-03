@@ -135,6 +135,9 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('autoEquip') }).strict(),
   z.object({ type: z.literal('autoParty'), preset: z.enum(['balanced', 'fastFarm', 'bossSustain']).optional() }).strict(),
   z.object({ type: z.literal('upgrade'), gearId: itemIdSchema }).strict(),
+  z.object({ type: z.literal('autoEnhance'), gearId: itemIdSchema, target: z.union([z.literal(3), z.literal(6), z.literal(9), z.literal(12), z.literal(15)]) }).strict(),
+  z.object({ type: z.literal('quickEquip'), heroId: z.string() }).strict(),
+  z.object({ type: z.literal('unequipAll'), heroId: z.string() }).strict(),
   z.object({ type: z.literal('equip'), heroId: z.string(), gearId: itemIdSchema }).strict(),
   // CR-14-08: keep option 0 or 1 of the oldest pending chest choice; the other is salvaged.
   z.object({ type: z.literal('chooseChest'), keep: z.number().int().min(0).max(1) }).strict(),
@@ -181,6 +184,10 @@ const eventDataSchema = z.discriminatedUnion('type', [
   // CR-14-08: emitted when a pick-1-of-2 chest resolves (by the player, or auto-picked by score when the queue overflows).
   z.object({ type: z.literal('chestChoice'), options: z.tuple([itemIdSchema, itemIdSchema]), kept: itemIdSchema, rarities: z.tuple([raritySchema, raritySchema]).optional() }),
   z.object({ type: z.literal('upgrade'), gearId: itemIdSchema, level: positive, cost: positive }),
+  z.object({ type: z.literal('enhanceAttempt'), gearId: itemIdSchema, from: natural, to: natural, cost: positive, success: z.boolean() }),
+  z.object({ type: z.literal('autoEnhance'), gearId: itemIdSchema, target: positive, from: natural, to: natural, attempts: natural, successes: natural, failures: natural, goldSpent: natural, stop: z.enum(['target', 'gold', 'max', 'safety']) }),
+  z.object({ type: z.literal('quickEquip'), heroId: z.string(), changed: natural, powerDelta: finite.int() }),
+  z.object({ type: z.literal('unequipAll'), heroId: z.string(), changed: natural, blocked: natural }),
   z.object({ type: z.literal('tickets'), amount: positive, total: natural }),
   // seconds = applied (capped) time; rawSeconds = uncapped time away; heroes = every hero that received offline XP.
   z.object({ type: z.literal('offline'), seconds: finite.nonnegative(), rawSeconds: finite.nonnegative(), clears: natural, gold: natural, xp: natural, chests: natural, heroes: z.array(levelChangeSchema),
@@ -192,10 +199,10 @@ const eventSchema = z.object({ seq: positive, tick: natural, combatTick: natural
 export type GameEvent = z.infer<typeof eventSchema>;
 export const stateSchema = z.object({
   // Saves from earlier balance passes load under the current config (same rule as balance-v1.2).
-  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0'), z.literal('1.8.0'), z.literal('1.9.0'), z.literal('1.10.0'), z.literal('1.11.0'), z.literal('1.12.0'), z.literal('1.13.0'), z.literal('1.14.0')]).transform(() => CONFIG.version), tick: natural,
+  version: z.literal(2), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0'), z.literal('1.8.0'), z.literal('1.9.0'), z.literal('1.10.0'), z.literal('1.11.0'), z.literal('1.12.0'), z.literal('1.13.0'), z.literal('1.14.0'), z.literal('1.14.1')]).transform(() => CONFIG.version), tick: natural,
   combatRules: z.literal('party-v2'),
   partyPreset: z.enum(['balanced', 'fastFarm', 'bossSustain']).optional(),
-  rng: natural.max(0xffffffff), seed: natural.max(0xffffffff),
+  rng: natural.max(0xffffffff), seed: natural.max(0xffffffff), enhanceRng: natural.max(0xffffffff).optional(),
   shards: natural.default(0),
   altar: z.object({ day: natural, refresh: natural, sold: z.partialRecord(altarOfferSchema, natural.max(CONFIG.shardAltar.stock)) }).strict().optional(),
   quests: questStateSchema, eliteTickets: natural.default(0),

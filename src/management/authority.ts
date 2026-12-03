@@ -5,7 +5,7 @@ import { riteReason } from '../core/hero-progression';
 import { unlockedFloors } from '../core/halls';
 import { z } from 'zod';
 import { activeSalvageRules, CONFIG, type Rarity } from '../config';
-import { recruitMeters, ticketBalance, heroStats, isEquipped, salvageGold, partyBasicDpsForStats, partyGearUtilityGain, upgradeCost } from '../core/economy';
+import { recruitMeters, ticketBalance, heroStats, isEquipped, salvageGold, partyBasicDpsForStats, partyGearUtilityGain, upgradeCost, ENHANCE_TARGETS } from '../core/economy';
 import { goldChange } from '../core/events';
 import { input } from '../core/game';
 import { offlineProjection } from '../core/save';
@@ -34,6 +34,9 @@ export interface ManagementSnapshot {
   quests: { step: number; day: number; rows: ReturnType<typeof questRows> };
   recruit: { cost: number; normal: ReturnType<typeof recruitMeters>; elite: ReturnType<typeof recruitMeters>; beginnerRemaining: number };
   recentPulls: { seq: number; heroId: string; rarity: Rarity; duplicate: boolean; reward?: 'copy' | 'gold' | 'tome' | 'shards'; pity: string | boolean | null }[];
+  lastEnhance?: Extract<GameState['events'][number]['data'], { type: 'enhanceAttempt' }>;
+  lastAutoEnhance?: Extract<GameState['events'][number]['data'], { type: 'autoEnhance' }>;
+  lastQuickEquip?: Extract<GameState['events'][number]['data'], { type: 'quickEquip' }>;
 }
 export interface HeroGearComparison { before: ReturnType<typeof heroStats>; after: ReturnType<typeof heroStats>; delta: { maxHp: number; atk: number; def: number; spd: number; basicDps: number }; partyUtilityGain: number }
 export interface ManagementReply { accepted: boolean; requestId: string; revision: number; snapshot: ManagementSnapshot; reason?: string }
@@ -63,7 +66,11 @@ export class ManagementAuthority {
     const recentPulls = this.state.events.filter(event => event.data.type === 'pull').slice(-10).map(event => event.data.type === 'pull' ? ({ seq: event.seq, heroId: event.data.heroId,
       rarity: event.data.rarity, duplicate: event.data.duplicate, reward: event.data.reward, pity: event.data.pity }) : null).filter((value): value is NonNullable<typeof value> => value !== null);
     return structuredClone({ quests, eliteTickets: this.state.eliteTickets, shards: this.state.shards, altar: this.shelf(), revision: this.revision, paused: this.paused, tick, gold, tickets, pity, lockMax: activeSalvageRules().lockMax, combatRules, halls: this.state.halls, materials: this.state.materials, offline: offlineProjection(this.state), ...(partyPreset ? { partyPreset } : {}), progress, phase, highestCleared, roster, partyIds, deployedPartyIds: this.state.party.map(hero => hero.sourceId), inventory,
-      heroStats: derivedStats, recruit, recentPulls, ...(pendingChoice ? { pendingChoice } : {}), stats, balance, ...(pityLegendary === undefined ? {} : { pityLegendary }), ...(pityNewHero === undefined ? {} : { pityNewHero }), ...(gearSinceLegendary === undefined ? {} : { gearFortune: gearSinceLegendary }) });
+      heroStats: derivedStats, recruit, recentPulls,
+      lastEnhance: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'enhanceAttempt' }> => data.type === 'enhanceAttempt'),
+      lastAutoEnhance: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'autoEnhance' }> => data.type === 'autoEnhance'),
+      lastQuickEquip: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'quickEquip' }> => data.type === 'quickEquip'),
+      ...(pendingChoice ? { pendingChoice } : {}), stats, balance, ...(pityLegendary === undefined ? {} : { pityLegendary }), ...(pityNewHero === undefined ? {} : { pityNewHero }), ...(gearSinceLegendary === undefined ? {} : { gearFortune: gearSinceLegendary }) });
   }
   compareGear(heroId: string, gearId: string): HeroGearComparison | null {
     const currentHero = this.state.roster.find(hero => hero.id === heroId), currentGear = this.state.inventory.find(item => item.id === gearId);
@@ -130,12 +137,14 @@ export class ManagementAuthority {
         const cost = CONFIG.gacha.costTickets * (action.type === 'pullMany' ? action.count : 1);
         return ticketBalance(state, action.ticket ?? 'normal') < cost ? `Recruiting requires ${cost} ${action.ticket ?? 'normal'} tickets.` : undefined;
       }
-      case 'upgrade': {
+      case 'upgrade': case 'autoEnhance': {
         const item = state.inventory.find(value => value.id === action.gearId);
         if (!item) return 'That item is no longer in the stash.';
         if (item.level >= CONFIG.gear.upgrade.maxLevel) return 'That item is already at maximum level.';
+        if (action.type === 'autoEnhance') return !ENHANCE_TARGETS.includes(action.target) || action.target <= item.level ? 'Choose a target above the current level.' : undefined;
         const cost = upgradeCost(item); return state.gold < cost ? `Upgrade requires ${cost} gold.` : undefined;
       }
+      case 'quickEquip': case 'unequipAll': return state.roster.some(hero => hero.id === action.heroId) ? undefined : 'That hero is not owned.';
       case 'unequip': {
         const hero = state.roster.find(value => value.id === action.heroId);
         return hero && Object.values(hero.equipment).includes(action.gearId) ? undefined : 'That item is no longer equipped on this hero.';

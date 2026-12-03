@@ -3,7 +3,7 @@ import { CONFIG, TICK_MS, slotSchema, stageConfig } from '../config';
 import { migrateCompletePin } from './game';
 import { hallDrops, hallEnemies, hallLabel, stars } from './halls';
 import { emptyMaterials, type HallId } from './model';
-import { chest, grantXp } from './economy';
+import { chest, grantXp, ENHANCE_SEED_XOR } from './economy';
 import { emit, goldChange } from './events';
 import { cloneState, gearSchema, gearTemplateId, gearV1Schema, itemId, parseState, stateSchema } from './model';
 import type { GameState, Gear } from './model';
@@ -50,7 +50,7 @@ export function migrateV1(value: unknown): SaveData {
     const gearId = event.data.gearId;
     return typeof gearId === 'number' && (event.data.type === 'gear' || event.data.type === 'upgrade') ? { ...event, data: { ...event.data, gearId: newId(gearId) } } : event;
   });
-  const state = migrateCompletePin(parseState({ ...save.state, version: 2, inventory, roster, events }), save.state);
+  const state = migrateCompletePin(parseState({ ...save.state, version: 2, inventory, roster, events, enhanceRng: (seed ^ ENHANCE_SEED_XOR) >>> 0 }), save.state);
   return { savedAtMs: save.savedAtMs, remainderMs: save.remainderMs, state };
 }
 /** Accepts v2 or v1 (migrated). Anything else throws, so a caller never mistakes a bad save for "no save". */
@@ -58,7 +58,9 @@ export function decodeSave(value: unknown): SaveData {
   const format = typeof value === 'object' && value !== null && 'format' in value ? value.format : undefined;
   if (format === 'taskbar-legends-save-v1') return migrateV1(value);
   const save = saveV2Schema.parse(value);
-  const state = migrateCompletePin(parseState({ ...save.state, ...save.wallet, inventory: save.inventory }), save.state);
+  const seed = Number(save.state.seed);
+  const state = migrateCompletePin(parseState({ ...save.state, ...save.wallet, inventory: save.inventory,
+    enhanceRng: save.state.enhanceRng ?? ((seed ^ ENHANCE_SEED_XOR) >>> 0) }), save.state);
   return { savedAtMs: save.savedAtMs, remainderMs: save.remainderMs, state };
 }
 export function makeSave(state: GameState, savedAtMs: number, remainderMs = 0): string {
