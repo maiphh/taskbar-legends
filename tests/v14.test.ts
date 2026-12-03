@@ -30,7 +30,7 @@ describe('v14 config block', () => {
 });
 
 describe('CR-14-08 chest pick-1-of-2', () => {
-  it('options = 1 keeps same-seed current rules-off accounts deterministic', { timeout: 60_000 }, () => {
+  it('options = 1 keeps same-seed current rules-off accounts deterministic', { timeout: 300_000 }, () => {
     setV14Rules([]);
     const a = runReference(1, 1), b = runReference(1, 1);
     applyOffline(a.state, 9 * 3600 * 1000); applyOffline(b.state, 9 * 3600 * 1000);

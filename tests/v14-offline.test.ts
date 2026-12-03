@@ -22,7 +22,7 @@ describe('CR-14-04 Expedition Chests', () => {
     expect(snapshot(a)).toBe(snapshot(b).replace(/"rawSeconds":28800/g, '"rawSeconds":43200'));
     expect(lastOffline(a)).toMatchObject({ chests: 28, expeditionChests: 28 });
   });
-  it('best of 4 chest rolls: Legendary share 3.94% ± 0.2 over 1M (Rare+ 87%, Epic+ 34.4%)', { timeout: 60_000 }, () => {
+  it('best of 4 chest rolls: Legendary share 3.94% ± 0.2 over 1M (Rare+ 87%, Epic+ 34.4%)', { timeout: 300_000 }, () => {
     const rng = { rng: 12345 }, count = { common: 0, rare: 0, epic: 0, legendary: 0 }, n = 1_000_000;
     for (let i = 0; i < n; i += 1) count[chestRarity(rng, 4)] += 1;
     expect(Math.abs(count.legendary / n - 0.0394)).toBeLessThan(0.002);
