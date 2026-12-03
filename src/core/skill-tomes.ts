@@ -7,7 +7,20 @@ const rules = CONFIG.skillTomes;
 export const releaseTomeYield = (rarity: Rarity): number => rules.releaseTomes[rarity];
 export const rankPotency = (rank = 0, evolve = 0): number => (rules.ranks[rank - 1]?.potency ?? 1) * (evolve >= 2 ? CONFIG.heroProgression.e2Potency : 1);
 
-/** Scale the signature's existing coefficients. Targeting, cooldown turns and secondary status procs retain their base rules. */
+/**
+ * Extra status magnitude from an E4 anchor, added after Tome and E2 potency.
+ * Buff and weaken magnitudes live in the status catalog, so combat reads this map
+ * instead of the scaled ability field.
+ */
+export function evolveStatusMagnitude(id: string, evolve = 0): Partial<Record<'atkUp' | 'defDown', number>> {
+  if (evolve < 4) return {};
+  const effect = heroConfig(id).evolveE4;
+  if (effect.kind === 'atkBonus') return { atkUp: effect.value };
+  if (effect.kind === 'defReduction') return { defDown: effect.value };
+  return {};
+}
+
+/** Scale the signature's existing coefficients. E2 potency stacks multiplicatively with Tome rank. Targeting stays on the base rules; E4 then adds its anchor. */
 export function rankedActive(id: string, rank = 0, evolve = 0) {
   const base = getPartyHeroDefinition(id).active;
   if (!rank && evolve < 2) return base;

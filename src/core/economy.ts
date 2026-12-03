@@ -21,7 +21,9 @@ export function heroStats(state: Pick<GameState, 'inventory'> & Partial<Pick<Gam
   const definition = heroConfig(hero.id);
   const partyDefinition = getPartyHeroDefinition(hero.id);
   const profile = partyDefinition.familyStats;
-  const growth = CONFIG.rarity.statMult[definition.rarity] * (1 + CONFIG.growth.perLevel * (hero.level - 1)) * (1 + (CONFIG.heroProgression.evolveMult[hero.evolve] ?? 1) - 1);
+  // evolveMult replaces the old per-star and per-Anoint factor on HP, ATK and DEF only.
+  // E0 is 1.00. E6 is 1.84, the same as 6★ plus Anoint III (1 + 0.12×5 + 0.08×3). SPD and crit stay outside it.
+  const growth = CONFIG.rarity.statMult[definition.rarity] * (1 + CONFIG.growth.perLevel * (hero.level - 1)) * (CONFIG.heroProgression.evolveMult[hero.evolve] ?? 1);
   let hp = profile.hp * (definition.mod.hp ?? 1) * growth;
   let atk = profile.atk * (definition.mod.atk ?? 1) * growth;
   let def = profile.def * (definition.mod.def ?? 1) * growth;

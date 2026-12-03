@@ -1,4 +1,4 @@
-import { rankedActive, rankPotency } from './skill-tomes';
+import { evolveStatusMagnitude, rankedActive, rankPotency } from './skill-tomes';
 import { activeHall } from './halls';
 import { CONFIG, heroConfig, ticksForSeconds } from '../config';
 import { grantXp } from './economy';
@@ -436,11 +436,11 @@ function commitAbility(state: GameState, impact: Impact, now: number): boolean {
   switch (ability.kind) {
     case 'shield': applyPartyShield(state, source, source, source.maxHp * (ability.shieldFraction ?? 0) * (1 + runeSkillPotency(state, source)), ability.durationTurns ?? 0, now); break;
     case 'buff':
-      if (statusSystemOn()) applyHeroSupportStatuses(state, source, target, ability.id, now, { potency: rankPotency(source.skillRank, source.evolve) });
+      if (statusSystemOn()) applyHeroSupportStatuses(state, source, target, ability.id, now, { potency: rankPotency(source.skillRank, source.evolve), magnitudeBonus: evolveStatusMagnitude(source.sourceId, source.evolve) });
       else applyEffect(state, source, target, { group: 'party-atk-buff', kind: 'atkBonus', magnitude: ability.atkBonus ?? 0, durationTurns: ability.durationTurns ?? 0 }, now);
       break;
     case 'weaken':
-      if (statusSystemOn()) applyHeroSupportStatuses(state, source, target, ability.id, now, { potency: rankPotency(source.skillRank, source.evolve) });
+      if (statusSystemOn()) applyHeroSupportStatuses(state, source, target, ability.id, now, { potency: rankPotency(source.skillRank, source.evolve), magnitudeBonus: evolveStatusMagnitude(source.sourceId, source.evolve) });
       else {
         applyEffect(state, source, target, { group: 'enemy-atk-weaken', kind: 'atkReduction', magnitude: ability.atkReduction ?? 0, durationTurns: ability.durationTurns ?? 0 }, now);
         applyEffect(state, source, target, { group: 'enemy-def-weaken', kind: 'defReduction', magnitude: ability.defReduction ?? 0, durationTurns: ability.durationTurns ?? 0 }, now);
