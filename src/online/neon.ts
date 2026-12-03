@@ -41,7 +41,7 @@ export class NeonAuthClient {
   private readonly fetchImpl: typeof fetch;
   private readonly timeoutMs: number;
   constructor(private readonly options: NeonAuthClientOptions) {
-    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init));
     this.timeoutMs = options.timeoutMs ?? 12_000;
   }
   private get base(): string { return this.options.baseUrl.replace(/\/$/, ''); }
