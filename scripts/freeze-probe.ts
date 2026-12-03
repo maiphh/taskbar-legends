@@ -111,7 +111,7 @@ function watch(state: GameState, ticks: number, seed: number): { findings: Findi
 function fightStage(seed: number, stage: number, seconds: number, party?: string[]): ReturnType<typeof watch> & { endKind: string; endStage: number } {
   const state = createState(seed);
   if (party) {
-    for (const id of party) if (!state.roster.some(hero => hero.id === id)) state.roster.push({ id, level: 1, xp: 0, stars: 1, equipment: { weapon: null, armor: null, charm: null } });
+    for (const id of party) if (!state.roster.some(hero => hero.id === id)) state.roster.push({ id, level: 1, xp: 0, evolve: 0, stones: 0, equipment: { weapon: null, armor: null, charm: null } });
     state.partyIds = party;
   }
   state.highestCleared = Math.max(0, stage - 1);
@@ -300,7 +300,7 @@ const natural = (() => {
 const fpsRows = [60, 10, 4, 1].map(fps => lowFps(1, fps, 60));
 const legendaryFps = (() => {
   const state = createState(3);
-  for (const id of ['ew3', 'mh3', 'mk2']) state.roster.push({ id, level: 10, xp: 0, stars: 3, equipment: { weapon: null, armor: null, charm: null } });
+  for (const id of ['ew3', 'mh3', 'mk2']) state.roster.push({ id, level: 10, xp: 0, evolve: 2, stones: 0, equipment: { weapon: null, armor: null, charm: null } });
   state.partyIds = ['ew3', 'mh3', 'mk2'];
   state.progress = { kind: 'PUSHING', stage: 10 };
   state.highestCleared = 9;

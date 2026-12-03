@@ -21,6 +21,7 @@ export function spawnParty(state: GameState): void {
     const shieldFraction = runeBonuses(state, hero).startShield ?? 0;
     if (shieldFraction > 0) { unit.shield = Math.round(unit.maxHp * shieldFraction); unit.shieldTurns = 999; unit.shieldProviderId = unit.id; }
     if (hero.skillRank) unit.skillRank = hero.skillRank;
+    if (hero.evolve) unit.evolve = hero.evolve;
     if (state.farmClock) unit.nativeBornTick = combatTime(state);
     emit(state, { type: 'spawn', unitId: unit.id, side: 'hero', stage: state.progress.stage, wave: 1 });
     return unit;

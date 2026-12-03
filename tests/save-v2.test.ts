@@ -43,7 +43,7 @@ describe('save validation', () => {
   };
   it('accepts the canonical encoding and rejects bad data', () => {
     expect(() => decodeSave(good())).not.toThrow();
-    reject(save => { save.format = 'taskbar-legends-save-v4'; });
+    reject(save => { save.format = 'taskbar-legends-save-v5'; });
     reject(save => { save.wallet.gold = -1; });
     reject(save => { save.state.gold = 5; });
     reject(save => { save.inventory[1].id = save.inventory[0].id; });
@@ -127,6 +127,6 @@ describe('SaveStore', () => {
     expect(recovered?.state.roster).toEqual(state.roster);
     expect(recovered?.state.gold).toBe(state.gold);
     await store.save({ state: recovered!.state, savedAtMs: 20, remainderMs: 0 });
-    expect(JSON.parse(map.get('k') ?? 'null').format).toBe('taskbar-legends-save-v3');
+    expect(JSON.parse(map.get('k') ?? 'null').format).toBe('taskbar-legends-save-v4');
   });
 });

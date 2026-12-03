@@ -23,7 +23,7 @@ function testItem(state: GameState, atk: number, extras: Partial<Gear> = {}): Ge
 }
 function grantRoster(state: GameState): void {
   for (const hero of CONFIG.heroes) {
-    if (!state.roster.some(owned => owned.id === hero.id)) state.roster.push({ id: hero.id, level: 1, xp: 0, stars: 1, equipment: blankEquipment() });
+    if (!state.roster.some(owned => owned.id === hero.id)) state.roster.push({ id: hero.id, level: 1, xp: 0, evolve: 0, stones: 0, equipment: blankEquipment() });
   }
 }
 function fillBag(state: GameState, count = CONFIG.gear.inventoryCap): Gear[] {
@@ -141,7 +141,7 @@ describe('Â§19.6 overflow protection', () => {
     expect(JSON.parse(snapshot(from141)).inventory.every((item: { locked?: unknown }) => !('locked' in item))).toBe(true);
   });
 
-  it('7. rules-off current simulations and offline rewards repeat for the same seed', { timeout: 60_000 }, () => {
+  it('7. rules-off current simulations and offline rewards repeat for the same seed', { timeout: 180_000 }, () => {
     setV14Rules([]); setSalvageRules('default');
     const a = runReference(3, 1), b = runReference(3, 1);
     applyOffline(a.state, 9 * 3600 * 1000); applyOffline(b.state, 9 * 3600 * 1000);

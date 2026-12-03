@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { CONFIG, TICK_MS, slotSchema, stageConfig } from '../config';
 import { migrateCompletePin } from './game';
-import { hallDrops, hallEnemies, hallLabel, stars } from './halls';
+import { hallDrops, hallEnemies, hallLabel, rationSizes } from './halls';
 import { emptyMaterials, emptyRunes, type HallId } from './model';
 import { chest, grantXp, ENHANCE_SEED_XOR } from './economy';
 import { emit, goldChange } from './events';
@@ -27,16 +27,65 @@ const saveV2Schema = z.object({ format: z.literal('taskbar-legends-save-v2'), ..
 const saveV3Schema = z.object({ format: z.literal('taskbar-legends-save-v3'), ...timing, wallet: walletSchema,
   inventory: z.array(gearSchema), state: z.record(z.string(), z.unknown()) }).strict()
   .refine(save => LEDGER_KEYS.every(key => !(key in save.state)), 'Wallet and inventory belong outside state');
+const saveV4Schema = z.object({ format: z.literal('taskbar-legends-save-v4'), ...timing, wallet: walletSchema, inventory: z.array(gearSchema), state: z.record(z.string(), z.unknown()) }).strict()
+  .refine(save => LEDGER_KEYS.every(key => !(key in save.state)), 'Wallet and inventory belong outside state');
 const equipmentV1Schema = z.object({ weapon: z.number().int().positive().nullable(), armor: z.number().int().positive().nullable(), charm: z.number().int().positive().nullable() }).strict();
 const saveV1Schema = z.object({ format: z.literal('taskbar-legends-save-v1'), ...timing,
   state: z.looseObject({ version: z.literal(1), seed: z.number().int().nonnegative().max(0xffffffff), tick: z.number().int().nonnegative(),
     inventory: z.array(gearV1Schema), roster: z.array(z.looseObject({ equipment: equipmentV1Schema })),
     events: z.array(z.looseObject({ data: z.looseObject({ type: z.string() }) })) }) }).strict();
-export type SaveV2 = z.infer<typeof saveV3Schema>;
+export type SaveV2 = z.infer<typeof saveV4Schema>;
 
+/** Drop retired Essence. A leftover balance becomes the same number of shards. Old pull receipts that named Essence become shard receipts. */
+function dropEssence(raw: Record<string, unknown>): Record<string, unknown> {
+  const materials = raw.materials && typeof raw.materials === 'object' ? { ...(raw.materials as Record<string, unknown>) } : undefined;
+  let shards = typeof raw.shards === 'number' ? raw.shards : 0;
+  if (materials && 'essence' in materials) {
+    const amount = materials.essence;
+    if (typeof amount === 'number' && amount > 0) shards += Math.floor(amount);
+    delete materials.essence;
+  }
+  const events = Array.isArray(raw.events) ? raw.events.map(event => {
+    if (!event || typeof event !== 'object' || !('data' in event)) return event;
+    const data = (event as { data?: unknown }).data;
+    if (!data || typeof data !== 'object' || (data as { reward?: unknown }).reward !== 'essence') return event;
+    return { ...(event as object), data: { ...(data as object), reward: 'shards' } };
+  }) : raw.events;
+  return { ...raw, shards, ...(materials ? { materials } : {}), ...(events ? { events } : {}) };
+}
+/** Upgrade retired progression fields before the strict v4 state parser runs. */
+function migrateProgression(raw: Record<string, unknown>): Record<string, unknown> {
+  const cleaned = dropEssence(raw);
+  const old = (cleaned.roster as Record<string, unknown>[]).some(hero => 'stars' in hero) || !!(cleaned.materials as Record<string, unknown>)?.acolytes;
+  if (!old) return cleaned;
+  raw = cleaned;
+  const materials = (raw.materials ?? {}) as Record<string, unknown>;
+  const counts = (materials.acolytes ?? {}) as Record<string, number>;
+  const rations = { basic: 2 * ((counts['1'] ?? 0) + (counts['2'] ?? 0)), fine: (counts['3'] ?? 0) + (counts['4'] ?? 0), rich: (counts['5'] ?? 0) + (counts['6'] ?? 0) };
+  const roster = (raw.roster as Record<string, unknown>[]).map(hero => {
+    const { stars, pendingStars, anointRank, ...rest } = hero;
+    return { ...rest, evolve: anointRank === 3 ? 6 : stars === 6 ? 5 : 0, stones: pendingStars ?? 0 };
+  });
+  const halls = raw.halls && typeof raw.halls === 'object' ? { ...(raw.halls as Record<string, unknown>) } : undefined;
+  if (halls?.fractions && typeof halls.fractions === 'object') {
+    const tomes = typeof (halls.fractions as { tomes?: unknown }).tomes === 'number' ? (halls.fractions as { tomes: number }).tomes : 0;
+    halls.fractions = { tomes, rations: { basic: 0, fine: 0, rich: 0 } };
+  }
+  const quests = raw.quests && typeof raw.quests === 'object' ? { ...(raw.quests as Record<string, unknown>) } : undefined;
+  if (quests) {
+    const oldStars = Number(quests.bestStars ?? 0), oldAnoint = Number(quests.bestAnoint ?? 0);
+    const courtesy = Math.max(0, ...roster.map(hero => Number(hero.evolve) || 0));
+    // 6★ maps to E5 and Anoint III to E6, matching the hero courtesy ranks. Claimed milestone ids move with them.
+    quests.bestEvolve = Math.max(oldAnoint === 3 ? 6 : oldStars === 6 ? 5 : 0, courtesy);
+    delete quests.bestStars; delete quests.bestAnoint;
+    const claimed = Array.isArray(quests.claimed) ? quests.claimed as string[] : [];
+    quests.claimed = claimed.map(id => id === 'anoint' ? 'evolve2' : id === 'stars' ? 'evolve6' : id);
+  }
+  return { ...raw, version: 4, roster, materials: { tomes: materials.tomes ?? 0, rations }, ...(halls ? { halls } : {}), ...(quests ? { quests } : {}) };
+}
 export function encodeSave(data: SaveData): SaveV2 {
   const { gold, tickets, eliteTickets, shards, inventory, ...rest } = stateSchema.parse(data.state);
-  return saveV3Schema.parse({ format: 'taskbar-legends-save-v3', savedAtMs: data.savedAtMs, remainderMs: data.remainderMs,
+  return saveV4Schema.parse({ format: 'taskbar-legends-save-v4', savedAtMs: data.savedAtMs, remainderMs: data.remainderMs,
     wallet: { gold, tickets, eliteTickets, shards }, inventory, state: rest });
 }
 /** v1 -> v2: deterministic ids from the save's seed and old numeric id; progress, stats and events are kept. */
@@ -54,21 +103,21 @@ export function migrateV1(value: unknown): SaveData {
     const gearId = event.data.gearId;
     return typeof gearId === 'number' && (event.data.type === 'gear' || event.data.type === 'upgrade') ? { ...event, data: { ...event.data, gearId: newId(gearId) } } : event;
   });
-  const state = migrateCompletePin(parseState({ ...save.state, version: 3, inventory, roster, events, enhanceRng: (seed ^ ENHANCE_SEED_XOR) >>> 0,
-    runeRng: (seed ^ RUNE_DROP_XOR) >>> 0, runeEnhanceRng: (seed ^ RUNE_ENHANCE_XOR) >>> 0 }), save.state);
+  const state = migrateCompletePin(parseState(migrateProgression({ ...save.state, version: 4, inventory, roster, events, enhanceRng: (seed ^ ENHANCE_SEED_XOR) >>> 0,
+    runeRng: (seed ^ RUNE_DROP_XOR) >>> 0, runeEnhanceRng: (seed ^ RUNE_ENHANCE_XOR) >>> 0 })), save.state);
   return { savedAtMs: save.savedAtMs, remainderMs: save.remainderMs, state };
 }
 /** Accepts v2 or v1 (migrated). Anything else throws, so a caller never mistakes a bad save for "no save". */
 export function decodeSave(value: unknown): SaveData {
   const format = typeof value === 'object' && value !== null && 'format' in value ? value.format : undefined;
   if (format === 'taskbar-legends-save-v1') return migrateV1(value);
-  const save = format === 'taskbar-legends-save-v2' ? saveV2Schema.parse(value) : saveV3Schema.parse(value);
+  const save = format === 'taskbar-legends-save-v2' ? saveV2Schema.parse(value) : format === 'taskbar-legends-save-v3' ? saveV3Schema.parse(value) : saveV4Schema.parse(value);
   const seed = Number(save.state.seed);
   const roster = Array.isArray(save.state.roster) ? save.state.roster.map(hero => typeof hero === 'object' && hero !== null ? { ...hero, runes: 'runes' in hero ? hero.runes : emptyRunes() } : hero) : save.state.roster;
-  const state = migrateCompletePin(parseState({ ...save.state, version: 3, ...save.wallet, inventory: save.inventory, roster,
+  const state = migrateCompletePin(parseState(migrateProgression({ ...save.state, version: 4, ...save.wallet, inventory: save.inventory, roster,
     runes: save.state.runes ?? [], nextRuneId: save.state.nextRuneId ?? 1,
     runeRng: save.state.runeRng ?? ((seed ^ RUNE_DROP_XOR) >>> 0), runeEnhanceRng: save.state.runeEnhanceRng ?? ((seed ^ RUNE_ENHANCE_XOR) >>> 0),
-    enhanceRng: save.state.enhanceRng ?? ((seed ^ ENHANCE_SEED_XOR) >>> 0) }), save.state);
+    enhanceRng: save.state.enhanceRng ?? ((seed ^ ENHANCE_SEED_XOR) >>> 0) })), save.state);
   return { savedAtMs: save.savedAtMs, remainderMs: save.remainderMs, state };
 }
 export function makeSave(state: GameState, savedAtMs: number, remainderMs = 0): string {
@@ -140,14 +189,19 @@ export function applyOffline(state: GameState, elapsedMs: number) {
   if (farm.hall) {
     const drops = hallDrops(farm.hall, stage - CONFIG.halls[farm.hall].stageOffset);
     const fractions = state.halls.fractions ??= emptyMaterials();
-    for (const star of stars) {
-      const amount = splitWhole(fractions.acolytes[star] + clearWork * (drops.acolytes[star - 1] ?? 0));
-      state.materials.acolytes[star] += amount.whole;
-      fractions.acolytes[star] = amount.fraction;
+    for (const [index, size] of rationSizes.entries()) {
+      const amount = splitWhole(fractions.rations[size] + clearWork * (drops.rations[index] ?? 0));
+      state.materials.rations[size] += amount.whole;
+      fractions.rations[size] = amount.fraction;
     }
     const tomes = splitWhole(fractions.tomes + clearWork * drops.tomes);
     state.materials.tomes += tomes.whole;
     fractions.tomes = tomes.fraction;
+  }
+  if (!farm.hall) {
+    const ration = splitWhole((bank.stageRationFraction ?? 0) + clearWork * CONFIG.heroProgression.stageBasicChance);
+    state.materials.rations.basic += ration.whole;
+    bank.stageRationFraction = ration.fraction;
   }
   const goldSplit = splitWhole(bank.goldFraction + clearWork * rewards.gold * CONFIG.idle.offlineEfficiency);
   const xpSplit = splitWhole(bank.xpFraction + clearWork * rewards.xp * CONFIG.idle.offlineEfficiency);

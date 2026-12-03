@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG, ticksForSeconds } from '../src/config';
 import { beginEncounter } from '../src/core/combat';
 import { createState, input, load, snapshot, step } from '../src/core/game';
-import { defaultHall, hallDrops, hallIds, rollHallLoot, stars, unlockedFloors } from '../src/core/halls';
+import { defaultHall, hallDrops, hallIds, rollHallLoot, rationSizes, unlockedFloors } from '../src/core/halls';
 import { bossHpBar, campaignPresentation } from '../src/core/selectors';
 import { applyOffline, decodeSave, encodeSave, offlineProjection } from '../src/core/save';
 
@@ -10,7 +10,7 @@ function account(highest = 20) {
   const s = createState(1);
   s.highestCleared = highest;
   s.progress = highest === 20 ? { kind: 'COMPLETE', stage: highest } : { kind: 'PUSHING', stage: highest + 1 };
-  for (const hero of s.roster) { hero.level = 35; hero.stars = 6; }
+  for (const hero of s.roster) { hero.level = 35; hero.evolve = 6; }
   beginEncounter(s);
   return s;
 }
@@ -99,7 +99,7 @@ describe('Reliquary Halls', () => {
       const save = encodeSave({ state: account(n), savedAtMs: 0, remainderMs: 0 });
       delete save.state.halls; delete save.state.materials; save.state.balance = '1.5.0';
       const s = decodeSave(save).state;
-      expect(Object.values(s.materials.acolytes)).toEqual([0, 0, 0, 0, 0, 0]);
+      expect(Object.values(s.materials.rations)).toEqual([0, 0, 0]);
       expect(s.materials.tomes).toBe(0);
       if (n === 20) {
         expect(s.progress).toMatchObject({ kind: 'HALL', hall: 'hexes', floor: 1 });
@@ -111,10 +111,10 @@ describe('Reliquary Halls', () => {
   it('uses a saved loot stream with bounded, exclusive material odds and farm-rate tickets', () => {
     expect([0, 4, 9].map(i => CONFIG.halls.gold[i])).toEqual([300, 800, 1400]);
     for (const hall of hallIds) for (let floor = 1; floor <= 10; floor++) {
-      const odds = hallDrops(hall, floor), chances = [...odds.acolytes, odds.tomes];
+      const odds = hallDrops(hall, floor), chances = [...odds.rations, odds.tomes];
       expect(chances.every(x => x >= 0)).toBe(true);
       expect(chances.reduce((sum, x) => sum + x, 0)).toBeLessThanOrEqual(1);
-      if (floor < 8) expect(odds.acolytes[4] ?? 0).toBe(0);
+      if (floor < 8) expect(odds.rations[2] ?? 0).toBe(0);
     }
     const s = account(), rng = s.rng, samples = 50_000;
     let tickets = 0;
@@ -123,7 +123,7 @@ describe('Reliquary Halls', () => {
       tickets += Number(rollHallLoot(s, 'hexes', 8));
     }
     expect(tickets / (2 * samples)).toBeCloseTo(CONFIG.rewards.farmTicketChance, 3);
-    for (const star of stars) expect(s.materials.acolytes[star] / samples).toBeCloseTo(hallDrops('embers', 8).acolytes[star - 1] ?? 0, 2);
+    for (const [index, size] of rationSizes.entries()) expect(s.materials.rations[size] / samples).toBeCloseTo(hallDrops('embers', 8).rations[index] ?? 0, 2);
     expect(s.materials.tomes / samples).toBeCloseTo(hallDrops('hexes', 8).tomes, 2);
     expect(s.rng).toBe(rng);
     const b = load(snapshot(s));

@@ -1,7 +1,7 @@
 import { questRows, setQuestDay, utcDay } from '../core/quests';
 import { altarReason, altarShelf, type AltarShelf } from '../core/shard-altar';
 import { skillRankReason } from '../core/skill-tomes';
-import { riteReason } from '../core/hero-progression';
+import { evolveReason, feedReason } from '../core/hero-progression';
 import { unlockedFloors } from '../core/halls';
 import { z } from 'zod';
 import { activeSalvageRules, CONFIG, type Rarity } from '../config';
@@ -35,7 +35,7 @@ export interface ManagementSnapshot {
   eliteTickets: number;
   quests: { step: number; day: number; rows: ReturnType<typeof questRows> };
   recruit: { cost: number; normal: ReturnType<typeof recruitMeters>; elite: ReturnType<typeof recruitMeters>; beginnerRemaining: number };
-  recentPulls: { seq: number; heroId: string; rarity: Rarity; duplicate: boolean; reward?: 'copy' | 'gold' | 'tome' | 'shards'; pity: string | boolean | null }[];
+  recentPulls: { seq: number; heroId: string; rarity: Rarity; duplicate: boolean; reward?: 'copy' | 'gold' | 'tome' | 'shards' | 'stone'; pity: string | boolean | null }[];
   lastEnhance?: Extract<GameState['events'][number]['data'], { type: 'enhanceAttempt' }>;
   lastAutoEnhance?: Extract<GameState['events'][number]['data'], { type: 'autoEnhance' }>;
   lastQuickEquip?: Extract<GameState['events'][number]['data'], { type: 'quickEquip' }>;
@@ -154,7 +154,8 @@ export class ManagementAuthority {
       }
       case 'releaseHero': case 'buyAltar': case 'refreshAltar': return altarReason(state, state.party.map(unit => unit.sourceId), this.shelf(), action);
       case 'rankSkill': return skillRankReason(state, action);
-      case 'heroRite': return riteReason(state, state.party.map(unit => unit.sourceId), action);
+      case 'feedRations': return feedReason(state, action);
+      case 'evolveHero': return evolveReason(state, action);
       case 'pull': case 'pullMany': {
         const cost = CONFIG.gacha.costTickets * (action.type === 'pullMany' ? action.count : 1);
         return ticketBalance(state, action.ticket ?? 'normal') < cost ? `Recruiting requires ${cost} ${action.ticket ?? 'normal'} tickets.` : undefined;

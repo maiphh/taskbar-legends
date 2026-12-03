@@ -158,7 +158,7 @@ describe('stage-10 boss fight', () => {
     const state = createState(42);
     state.highestCleared = 9;
     state.progress = { kind: 'BOSS_FIGHT', stage: 10, failedPower: 0, bossLosses: 0 };
-    for (const hero of state.roster) { hero.level = 10; hero.stars = 2; }
+    for (const hero of state.roster) { hero.level = 10; hero.evolve = 2; }
     beginEncounter(state);
     const stageTen = stageConfig(10);
     if (!stageTen.isBoss) throw new Error('expected boss stage');

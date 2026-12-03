@@ -35,7 +35,7 @@ Sprites by LuizMelo, with icons by Merchant-Shade (Kurt Gabriel Sotelo). The sup
 | consumables | https://merchant-shade.itch.io/16x16-mixed-rpg-icons | CC0-1.0 |
 | armours | https://merchant-shade.itch.io/16x16-mixed-rpg-icons | CC0-1.0 |
 | weapons | https://merchant-shade.itch.io/16x16-mixed-rpg-icons | CC0-1.0 |
-| UI icons: nav (home, heroes, gear, recruit, quests), gold, Normal/Elite ticket, shard, Tome, role icons — crops of books, armours, weapons, potions and the pixelquest16 camping/tavern/cave sheets via scripts/merchant-shade-icons.py | https://merchant-shade.itch.io/16x16-mixed-rpg-icons | CC0-1.0 |
+| UI icons: nav (home, heroes, gear, recruit, quests), gold, Normal/Elite ticket, shard, Tome, role icons, rations (bread, ham, roast), hero Stone (red gem) — crops of books, armours, weapons, potions and the pixelquest16 camping/tavern/cave sheets via scripts/merchant-shade-icons.py | https://merchant-shade.itch.io/16x16-mixed-rpg-icons | CC0-1.0 |
 | books | https://merchant-shade.itch.io/16x16-mixed-rpg-icons | CC0-1.0 |
 | chests | https://merchant-shade.itch.io/16x16-mixed-rpg-icons | CC0-1.0 |
 | iron-weapons | https://merchant-shade.itch.io/free-16x16-weapon-rpg-icons | CC0-1.0 |

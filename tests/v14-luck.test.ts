@@ -64,7 +64,7 @@ describe('CR-14-01/02 recruit pity', () => {
     expect(state.pityLegendary).toBeDefined(); expect(state.elite.newHero).toBeDefined();
     const meters = recruitMeters(state, 'elite'); expect(meters?.legendary).toBe(60 - (state.pityLegendary ?? 0));
     const kind = state.events.at(-1)?.data; expect(kind?.type === 'pull' && (kind.pity === null || typeof kind.pity === 'string')).toBe(true);
-    for (const hero of CONFIG.heroes) if (!state.roster.some(owned => owned.id === hero.id)) state.roster.push({ id: hero.id, level: 1, xp: 0, stars: 1, equipment: { weapon: null, armor: null, charm: null } });
+    for (const hero of CONFIG.heroes) if (!state.roster.some(owned => owned.id === hero.id)) state.roster.push({ id: hero.id, level: 1, xp: 0, evolve: 0, stones: 0, equipment: { weapon: null, armor: null, charm: null } });
     state.elite.pity = 28; state.pityLegendary = 58; state.elite.newHero = 19; state.eliteTickets = 2;
     pull(state, 'elite'); pull(state, 'elite');
     const last = state.events.filter(event => event.data.type === 'pull').slice(-2).map(event => event.data.type === 'pull' ? [event.data.rarity, event.data.pity] : null);

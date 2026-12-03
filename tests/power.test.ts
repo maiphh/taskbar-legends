@@ -26,7 +26,7 @@ it('increases with gear, gear upgrades, level, stars, Anoint and each skill rank
   const scores = [displayPower(state, { ...hero, equipment: blankEquipment() }), score()];
   state.inventory.find(i => i.id === hero.equipment.weapon)!.level++;
   scores.push(score());
-  for (const field of ['level', 'stars', 'anointRank'] as const) {
+  for (const field of ['level', 'evolve'] as const) {
     hero[field] = (hero[field] ?? 0) + 1;
     scores.push(score());
   }

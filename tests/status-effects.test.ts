@@ -23,7 +23,7 @@ function hold(unit: Unit): void {
 
 describe('statusEffects config', () => {
   it('enables the own-turn status system in the current balance', () => {
-    expect(CONFIG.version).toBe('1.16.0');
+    expect(CONFIG.version).toBe('1.17.0');
     expect(statusEffectsEnabled()).toBe(true);
     expect(CONFIG.statusEffects?.effects.dot).toMatchObject({ maxStacks: 3, bossScale: 0.5, magnitude: 0.04 });
     expect(CONFIG.statusEffects?.apply.enemies.boss_ch1?.[0]).toMatchObject({
@@ -95,7 +95,7 @@ describe('status stacking and turn phases', () => {
 describe('combat status wiring', () => {
   it('applies banner ATK Up, cleave bleed, and priest cleanse+Guard on own turns', () => {
     const state = createState(15100);
-    state.roster.push({ id: 'mk1', level: 1, xp: 0, stars: 1, equipment: { weapon: null, armor: null, charm: null } });
+    state.roster.push({ id: 'mk1', level: 1, xp: 0, evolve: 0, stones: 0, equipment: { weapon: null, armor: null, charm: null } });
     state.partyIds = ['mk1', 'mw1', 'priest'];
     spawnParty(state);
     const banner = state.party.find(u => u.sourceId === 'mk1')!;
@@ -141,7 +141,7 @@ describe('combat status wiring', () => {
     state.partyIds = ['mw2', 'mw1', 'priest'];
     spawnParty(state);
     // Force a boss wave by stepping into the boss stage.
-    for (const hero of state.roster) { hero.level = 10; hero.stars = 2; }
+    for (const hero of state.roster) { hero.level = 10; hero.evolve = 2; }
     state.progress = { kind: 'BOSS_READY', stage: 9, bossStage: 10, failedPower: 0, bossLosses: 0 };
     // Directly spawn stage 10.
     state.progress = { kind: 'PUSHING', stage: 10 };
@@ -358,7 +358,7 @@ describe('combat status wiring', () => {
 
   it('preserves shieldProviderId on DoT shield break, honors immunity/buffBlock, and keeps bruiser HoT selfApplied for 2 full turns', () => {
     const state = createState(15110);
-    state.roster.push({ id: 'hk1', level: 1, xp: 0, stars: 1, equipment: { weapon: null, armor: null, charm: null } });
+    state.roster.push({ id: 'hk1', level: 1, xp: 0, evolve: 0, stones: 0, equipment: { weapon: null, armor: null, charm: null } });
     state.partyIds = ['mw2', 'hk1', 'priest'];
     spawnParty(state);
     const guardian = state.party.find(u => u.sourceId === 'mw2')!;

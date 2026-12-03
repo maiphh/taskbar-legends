@@ -171,20 +171,20 @@ describe('power-growth retry wall-time guard and boss countdown', () => {
     CONFIG.progression.powerGainRetryMinSec = 30;
     const state = loseEight(), failedAt = state.tick;
     expect(state.progress.kind === 'FARMING' && state.progress.failTick).toBe(failedAt);
-    const failedPower = partyPower(state); step(state, 100); for (const hero of state.roster) hero.stars = 2;
+    const failedPower = partyPower(state); step(state, 100); for (const hero of state.roster) hero.evolve = 2;
     expect(partyPower(state)).toBeGreaterThanOrEqual(failedPower * 1.1); input(state, { type: 'autoEquip' });
     expect(statusText(state)).toContain('1:55'); step(state, 499); expect(state.tick).toBe(failedAt + 599); expect(state.stats.retries).toBe(0);
     step(state); expect(state.events.find(event => event.data.type === 'retry')?.tick).toBe(failedAt + 600);
   });
   it('fractional power minimums use the stated >=time rule without rounding down', () => {
     CONFIG.progression.powerGainRetryMinSec = 30.01;
-    const state = loseEight(), start = state.tick; step(state, 100); for (const hero of state.roster) hero.stars = 2;
+    const state = loseEight(), start = state.tick; step(state, 100); for (const hero of state.roster) hero.evolve = 2;
     input(state, { type: 'autoEquip' }); step(state, 500); expect(state.stats.retries).toBe(0);
     step(state); expect(state.events.find(event => event.data.type === 'retry')?.tick).toBe(start + 601);
   });
   it('zero guard retries on the gain action tick; timer/manual retries ignore the guard', () => {
     CONFIG.progression.powerGainRetryMinSec = 0;
-    const state = loseEight(), start = state.tick; step(state, 100); for (const hero of state.roster) hero.stars = 2; input(state, { type: 'autoEquip' });
+    const state = loseEight(), start = state.tick; step(state, 100); for (const hero of state.roster) hero.evolve = 2; input(state, { type: 'autoEquip' });
     expect(state.events.find(event => event.data.type === 'retry')?.tick).toBe(start + 100);
     CONFIG.progression.powerGainRetryMinSec = 300;
     const timed = loseEight(); const failure = timed.tick; step(timed, 2400); expect(timed.events.find(event => event.data.type === 'retry')?.tick).toBe(failure + 2400);
@@ -200,7 +200,7 @@ describe('power-growth retry wall-time guard and boss countdown', () => {
     CONFIG.progression.powerGainRetryMinSec = 30;
     const state = loseEight(), start = state.tick; if (state.progress.kind !== 'FARMING') throw new Error('Fixture');
     delete state.progress.failTick; state.balance = '1.1.0'; const loaded = load(JSON.stringify(state)); expect(loaded.balance).toBe(CONFIG.version);
-    step(loaded, 100); for (const hero of loaded.roster) hero.stars = 2; input(loaded, { type: 'autoEquip' }); step(loaded, 499); expect(loaded.stats.retries).toBe(0);
+    step(loaded, 100); for (const hero of loaded.roster) hero.evolve = 2; input(loaded, { type: 'autoEquip' }); step(loaded, 499); expect(loaded.stats.retries).toBe(0);
     step(loaded); expect(loaded.events.find(event => event.data.type === 'retry')?.tick).toBe(start + 600);
   });
   it('boss countdown is wall-timed, includes wave gaps and hides in the stage rest', () => {

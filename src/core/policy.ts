@@ -5,6 +5,7 @@ import { createState, input, step, summary } from './game';
 import type { GameState } from './model';
 import { applyOffline } from './save';
 import { distribution } from './statistics';
+import { applyEvolve, applyFeed, evolveCost } from './hero-progression';
 import { enhanceRune, runeEnhanceCost, runeSlots, useBestRunes } from './runes';
 
 /** T6 band is 20–40 s, plus a 1-tick epsilon (0.05 s at 20 Hz) so a 19.95 s clear passes and a 19.4 s clear still fails. */
@@ -37,6 +38,20 @@ export function referencePolicy(state: GameState, cursor: PolicyCursor): void {
       const item = cheapestEquippedUpgrade(state);
       if (!item || upgradeCost(item) > state.gold) break;
       upgrade(state, item.id);
+    }
+    // Evolve after equipped upgrades. Early gold still finishes gear, as in the pre-evolve
+    // reference sink. Once upgrades no longer fit, leftover gold buys the next rank
+    // when that hero already holds their own stone.
+    for (const id of state.partyIds) {
+      const hero = state.roster.find(value => value.id === id)!;
+      while (hero.evolve < 6 && state.gold >= evolveCost(hero.evolve + 1)!.gold) {
+        if (!applyEvolve(state, { type: 'evolveHero', heroId: id, rank: hero.evolve + 1 })) break;
+      }
+    }
+    for (;;) {
+      const hero = state.partyIds.map(id => state.roster.find(value => value.id === id)!).filter(value => value.level < CONFIG.growth.levelCap)
+        .sort((a, b) => a.level - b.level || a.xp - b.xp)[0];
+      if (!hero || !applyFeed(state, { type: 'feedRations', heroId: hero.id, mode: 'next' })) break;
     }
     cursor.revision = state.economyRevision;
   }

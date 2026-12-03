@@ -1,7 +1,11 @@
 import type { Rarity } from '../config';
 
-export const heroTabs = ['items', 'runes', 'skills', 'stats'] as const;
+export const heroTabs = ['items', 'runes', 'skills', 'levelUp', 'evolve', 'stats'] as const;
 export type HeroTab = typeof heroTabs[number];
+
+export function isHeroTab(value: string): value is HeroTab {
+  return (heroTabs as readonly string[]).includes(value);
+}
 
 export function adjacentTab(tab: HeroTab, key: string): HeroTab {
   const index = heroTabs.indexOf(tab);
