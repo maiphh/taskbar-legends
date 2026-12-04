@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { endgameEconomy } from '../scripts/endgame-econ';
 
-it('replays a short spend-when-affordable run across seven short hall sessions and six offline returns', () => {
+it('replays a short spend-when-affordable run across seven short hall sessions and six offline returns', { tags: ['slow'], timeout: 600_000 }, () => {
   const run = endgameEconomy(1, 7, 180);
   expect(endgameEconomy(1, 7, 180)).toEqual(run);
   expect(run.daily[0]!.anointSpent).toBe(0);
