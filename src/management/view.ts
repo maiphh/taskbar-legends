@@ -24,6 +24,7 @@ import { formationDrop } from './formation';
 import { ManagementTooltip } from './tooltip';
 import { drawerItems, type EquipSlot } from './equip-model';
 import { shouldRunManagementAnimation } from './animation';
+import { fmt } from './format';
 import { heroRankLabel, heroStoneIcon, pullRewardText, renderEvolveConfirm, renderEvolve, renderLevelUp } from './progression-view';
 import { rosterScroll, syncRosterRail } from './roster-scroll';
 import { heroFrameStyle } from './rarity-frame';
@@ -47,7 +48,6 @@ export interface ManagementClient {
 }
 type Tab = 'home' | 'heroes' | 'formation' | 'recruit' | 'stages' | 'quests' | 'settings';
 const esc = (value: string): string => value.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] ?? ch);
-const fmt = (value: number): string => Math.round(value).toLocaleString();
 const heroName = (id: string): string => heroConfig(id).name
   .replace(/\s*\([^)]*\)/g, '')
   .replace(/\s*(?:\||[-–])\s*(?:asset|pack|sprite|sheet)\b.*$/ig, '').trim();
@@ -1538,7 +1538,7 @@ export class ManagementView {
 
   private heroStatsTab(state: ManagementSnapshot, hero: LoadoutHero): string {
     const parts = powerParts(hero, state.heroStats[hero.id]!, runeUtility(state,hero)), split = heroGearStats(state, hero);
-    const two = (n: number) => Number(n.toFixed(2)).toLocaleString();
+    const two = (n: number) => Number(n.toFixed(2)).toLocaleString('en-US');
     const plus = (value: string, gear: number) => gear ? `${value} <span class="stat-gear">${gear < 0 ? '- ' : '+ '}${two(Math.abs(gear))}</span>` : value;
     const plusPct = (value: number, gear: number) => gear ? `${pct(value)} <span class="stat-gear">${gear < 0 ? '- ' : '+ '}${pct(Math.abs(gear))}</span>` : pct(value);
     const rows: [string, string][] = [

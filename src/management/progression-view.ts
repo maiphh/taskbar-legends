@@ -3,6 +3,7 @@ import { heroStats } from '../core/economy';
 import { evolveCost, evolveReason, feedReason, rationPlan, xpToNext } from '../core/hero-progression';
 import type { GameState, OwnedHero } from '../core/model';
 import { shortHeroName } from '../pixel-ui';
+import { fmt } from './format';
 
 /** Snapshot fields the hero screens read. Management snapshots satisfy this. */
 export type ProgressionState = Pick<GameState, 'gold' | 'materials' | 'roster' | 'inventory'> & Partial<Pick<GameState, 'runes'>>;
@@ -21,7 +22,6 @@ const sizes = ['basic', 'fine', 'rich'] as const;
 type RationSize = typeof sizes[number];
 
 const esc = (value: string): string => value.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] ?? ch);
-const fmt = (value: number): string => Math.round(value).toLocaleString('en-US');
 const title = (name: string): string => name.charAt(0).toUpperCase() + name.slice(1);
 
 /** Roster, formation, and profile label. Replaces the retired star row. */
