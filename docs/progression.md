@@ -37,7 +37,7 @@ The first copy of a hero is **E0**. Every later copy of an owned hero below E6 b
 | E5 | 75,000 | 1.60× |
 | E6 | 150,000 | 1.84× |
 
-E6 matches the retired 6★ Anoint III factor `1 + 0.12×5 + 0.08×3 = 1.84`. The multiplier replaces `perStar` / `perAnoint` on **HP, ATK, and DEF only**. SPD and crit were outside the old factor and stay outside this one. Flat gear is added after the multiplier; percent gear still multiplies the total. Reaching E6 from E0 costs 291,000 gold and 6 stones. The fees are 1.5× the first tuned set (2,000 / 5,000 / 12,000 / 25,000 / 50,000 / 104,000) so Evolve is a bigger gold sink and the 7-day reference hoard lands back on the 1.16.0 baseline (see the economy check below). Gear enhancement `costBase` is 65 (was 95) so the reference player can still afford Evolve: it is paid after equipped upgrades, and the cheaper climb to +15 offsets that fee.
+E6 matches the retired 6★ Anoint III factor `1 + 0.12×5 + 0.08×3 = 1.84`. The multiplier replaces `perStar` / `perAnoint` on **HP, ATK, and DEF only**. SPD and crit were outside the old factor and stay outside this one. Flat gear is added after the multiplier; percent gear still multiplies the total. Reaching E6 from E0 costs 291,000 gold and 6 stones. The fees are 1.5× the first tuned set (2,000 / 5,000 / 12,000 / 25,000 / 50,000 / 104,000), with E6 set to a round 150,000 rather than 156,000, so Evolve is a bigger gold sink and the 7-day reference hoard lands back on the 1.16.0 baseline (see the economy check below). Gear enhancement `costBase` is 65 (was 95) so the reference player can still afford Evolve: it is paid after equipped upgrades, and the cheaper climb to +15 offsets that fee.
 
 **E2** multiplies signature potency by **1.20**. That factor stacks with Skill Tome rank: `potency = tomePotency × (evolve ≥ 2 ? 1.2 : 1)`. Rank 0 is tome potency 1, so E2 alone is 1.20. Rank 4 (1.40) at E2 or higher is 1.68. The product scales the signature's existing coefficient, splash, heal, shield, and ATK/DEF modifier fields.
 
@@ -118,7 +118,7 @@ On each economy change the reference player pulls, equips, enhances equipped run
 
 ## Economy check (seed 1, 7 days, reference policy)
 
-Baseline is config 1.16.0 (`.grok-run/evolve/econ-main.json`). That reference player never bought stars or Anoint, so the party stayed at 1★ (`hk2`, `wiz`, `priest`, all level 49). The 1.17.0 columns use the same command after Essence was removed: first at the original evolve fees (2k/5k/12k/25k/50k/104k), then at the current fees, raised 1.5× (3k/7.5k/18k/37.5k/75k/150k).
+Baseline is config 1.16.0 (`.grok-run/evolve/econ-main.json`). That reference player never bought stars or Anoint, so the party stayed at 1★ (`hk2`, `wiz`, `priest`, all level 49). The 1.17.0 columns use the same command after Essence was removed: first at the original evolve fees (2k/5k/12k/25k/50k/104k), then at the current fees, raised 1.5× (3k/7.5k/18k/37.5k/75k/150k; E6 is a round 150k, not 156k).
 
 | Metric | 1.16.0 | 1.17.0, original fees | 1.17.0, 1.5× fees | 1.5× vs 1.16.0 |
 | --- | ---: | ---: | ---: | ---: |
