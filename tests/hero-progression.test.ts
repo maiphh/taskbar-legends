@@ -52,11 +52,11 @@ describe('hero progression', () => {
   it('refuses a Common evolve without that hero\'s own stone', () => {
     const state = createState(5, { starterGear: false });
     const common = state.roster.find(h => heroConfig(h.id).rarity === 'common')!;
-    common.evolve = 0; common.stones = 0; state.gold = 2000;
+    common.evolve = 0; common.stones = 0; state.gold = 3000;
     expect(evolveReason(state, { type: 'evolveHero', heroId: common.id, rank: 1 })).toBe(heroStoneNeed(common.id));
     expect(applyEvolve(state, { type: 'evolveHero', heroId: common.id, rank: 1 })).toBe(false);
     expect(common.evolve).toBe(0);
-    expect(state.gold).toBe(2000);
+    expect(state.gold).toBe(3000);
     common.stones = 1;
     expect(applyEvolve(state, { type: 'evolveHero', heroId: common.id, rank: 1 })).toBe(true);
     expect(common.stones).toBe(0);

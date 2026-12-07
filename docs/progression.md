@@ -30,14 +30,14 @@ The first copy of a hero is **E0**. Every later copy of an owned hero below E6 b
 | Rank | Gold | Cumulative HP / ATK / DEF |
 | --- | ---: | ---: |
 | E0 | — | 1.00× |
-| E1 | 2,000 | 1.08× |
-| E2 | 5,000 | 1.16× |
-| E3 | 12,000 | 1.32× |
-| E4 | 25,000 | 1.40× |
-| E5 | 50,000 | 1.60× |
-| E6 | 104,000 | 1.84× |
+| E1 | 3,000 | 1.08× |
+| E2 | 7,500 | 1.16× |
+| E3 | 18,000 | 1.32× |
+| E4 | 37,500 | 1.40× |
+| E5 | 75,000 | 1.60× |
+| E6 | 150,000 | 1.84× |
 
-E6 matches the retired 6★ Anoint III factor `1 + 0.12×5 + 0.08×3 = 1.84`. The multiplier replaces `perStar` / `perAnoint` on **HP, ATK, and DEF only**. SPD and crit were outside the old factor and stay outside this one. Flat gear is added after the multiplier; percent gear still multiplies the total. Reaching E6 from E0 costs 198,000 gold and 6 stones. The E6 fee is 104,000 rather than the first-draft 100,000 so a party that buys three E6 ranks still leaves the 7-day reference hoard inside the baseline band. Gear enhancement `costBase` is 65 (was 95) for the same reason: Evolve is paid after equipped upgrades, and the cheaper climb to +15 offsets that fee.
+E6 matches the retired 6★ Anoint III factor `1 + 0.12×5 + 0.08×3 = 1.84`. The multiplier replaces `perStar` / `perAnoint` on **HP, ATK, and DEF only**. SPD and crit were outside the old factor and stay outside this one. Flat gear is added after the multiplier; percent gear still multiplies the total. Reaching E6 from E0 costs 291,000 gold and 6 stones. The fees are 1.5× the first tuned set (2,000 / 5,000 / 12,000 / 25,000 / 50,000 / 104,000) so Evolve is a bigger gold sink and the 7-day reference hoard lands back on the 1.16.0 baseline (see the economy check below). Gear enhancement `costBase` is 65 (was 95) so the reference player can still afford Evolve: it is paid after equipped upgrades, and the cheaper climb to +15 offsets that fee.
 
 **E2** multiplies signature potency by **1.20**. That factor stacks with Skill Tome rank: `potency = tomePotency × (evolve ≥ 2 ? 1.2 : 1)`. Rank 0 is tome potency 1, so E2 alone is 1.20. Rank 4 (1.40) at E2 or higher is 1.68. The product scales the signature's existing coefficient, splash, heal, shield, and ATK/DEF modifier fields.
 
@@ -118,17 +118,18 @@ On each economy change the reference player pulls, equips, enhances equipped run
 
 ## Economy check (seed 1, 7 days, reference policy)
 
-Baseline is config 1.16.0 (`.grok-run/evolve/econ-main.json`). That reference player never bought stars or Anoint, so the party stayed at 1★ (`hk2`, `wiz`, `priest`, all level 49). The 1.17.0 run below uses the same command after Essence was removed. Gold earned, balance, and spent each land inside ±5%. Party levels end one step higher, at the cap. Power is higher because the deployed heroes reach E6 on their own Stones (Medieval Warrior 2, Wizard, and Priest). Seed 1 matches the earlier Essence-enabled 1.17.0 totals, so evolve gold was not retuned.
+Baseline is config 1.16.0 (`.grok-run/evolve/econ-main.json`). That reference player never bought stars or Anoint, so the party stayed at 1★ (`hk2`, `wiz`, `priest`, all level 49). The 1.17.0 columns use the same command after Essence was removed: first at the original evolve fees (2k/5k/12k/25k/50k/104k), then at the current fees, raised 1.5× (3k/7.5k/18k/37.5k/75k/150k).
 
-| Metric | 1.16.0 | 1.17.0 | Delta |
-| --- | ---: | ---: | ---: |
-| Gold earned | 3,913,559 | 4,096,825 | +4.68% |
-| Gold balance | 2,257,872 | 2,365,468 | +4.77% |
-| Gold spent | 1,655,687 | 1,731,357 | +4.57% |
-| Losses | 31 | 19 | −12 |
-| Boss failures | 10 | 10 | 0 |
-| Final stage | Hexes F1 (cleared 2-10) | Hexes F1 (cleared 2-10) | same |
-| Party levels | 49 / 49 / 49 | 50 / 50 / 50 | +1 |
-| Party power | 6,646 | 8,961 | +34.8% |
+| Metric | 1.16.0 | 1.17.0, original fees | 1.17.0, 1.5× fees | 1.5× vs 1.16.0 |
+| --- | ---: | ---: | ---: | ---: |
+| Gold earned | 3,913,559 | 4,096,825 | 4,096,586 | +4.68% |
+| Gold balance | 2,257,872 | 2,365,468 | 2,246,056 | −0.52% |
+| Gold spent | 1,655,687 | 1,731,357 | 1,850,530 | +11.8% |
+| Losses | 31 | 19 | 19 | −12 |
+| Boss failures | 10 | 10 | 10 | 0 |
+| Final stage | Hexes F1 (cleared 2-10) | Hexes F1 (cleared 2-10) | Hexes F1 (cleared 2-10) | same |
+| Party levels | 49 / 49 / 49 | 50 / 50 / 50 | 50 / 50 / 50 | +1 |
+| Party evolve | — | E6 / E6 / E6 | E6 / E5 / E6 | — |
+| Party power | 6,646 | 8,961 | 8,825 | +32.8% |
 
-Day-end levels (baseline → 1.17.0): 5→7, 12→19, 26→29, 34→36, 40→42, 45→47, 49→50. The day-2 gap is the early hall unlock; the XP curve then pulls the trails back together. Evolve spend on the three E6 heroes was 594,000. Gear attempts spent 645,603 and rune enhances spent 491,754.
+At 1.5× fees the gold balance lands back on the 1.16.0 baseline (−0.5%) instead of 4.8% above it, and the Wizard stops at E5 by day 7. Evolve spend on the party was 723,000 (E6 + E5 + E6), up from 594,000 at the original fees. Day-end levels (baseline → 1.17.0): 5→7, 12→19, 26→29, 34→36, 40→42, 45→47, 49→50; the fee change does not move them. The day-2 gap is the early hall unlock; the XP curve then pulls the trails back together.
