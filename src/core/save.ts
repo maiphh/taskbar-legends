@@ -1,3 +1,4 @@
+import { migrateGuide } from './quests';
 import { z } from 'zod';
 import { CONFIG, TICK_MS, slotSchema, stageConfig } from '../config';
 import { migrateCompletePin } from './game';
@@ -71,7 +72,7 @@ function migrateProgression(raw: Record<string, unknown>): Record<string, unknow
     const tomes = typeof (halls.fractions as { tomes?: unknown }).tomes === 'number' ? (halls.fractions as { tomes: number }).tomes : 0;
     halls.fractions = { tomes, rations: { basic: 0, fine: 0, rich: 0 } };
   }
-  const quests = raw.quests && typeof raw.quests === 'object' ? { ...(raw.quests as Record<string, unknown>) } : undefined;
+  const quests = raw.quests && typeof raw.quests === 'object' ? migrateGuide({ ...(raw.quests as Record<string, unknown>) }) : undefined;
   if (quests) {
     const oldStars = Number(quests.bestStars ?? 0), oldAnoint = Number(quests.bestAnoint ?? 0);
     const courtesy = Math.max(0, ...roster.map(hero => Number(hero.evolve) || 0));

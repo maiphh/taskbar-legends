@@ -29,12 +29,14 @@ export function frameBudget(elapsedMs: number, accumulatorMs: number, paused: bo
   const elapsed = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
   const stored = Number.isFinite(accumulatorMs) ? Math.max(0, accumulatorMs) : 0;
   const capMs = CONFIG.runtime.maxFrameDeltaSeconds * 1000;
-  // `steppedMs` and `unsimulatedMs` are wall time. Only the game clock is scaled, so 2x speed runs
-  // twice the ticks per real second while the offline debt (wall time) stays exactly the same.
+  // Everything here is wall time: `steppedMs`, `unsimulatedMs`, and the sub-tick `accumulatorMs`. Speed only
+  // converts wall time to ticks, so 2x runs twice the ticks per real second, the offline debt stays the
+  // same, and a speed change mid-session does not reinterpret the leftover.
+  const scale = speedScale(speed);
   const steppedMs = paused ? 0 : Math.min(elapsed, capMs);
-  const next = stored + steppedMs * speedScale(speed);
-  const ticks = Math.floor(next / TICK_MS);
-  return { steppedMs, unsimulatedMs: elapsed - steppedMs, ticks, accumulatorMs: next - ticks * TICK_MS };
+  const next = stored + steppedMs;
+  const ticks = Math.floor(next * scale / TICK_MS);
+  return { steppedMs, unsimulatedMs: elapsed - steppedMs, ticks, accumulatorMs: Math.max(0, next - ticks * TICK_MS / scale) };
 }
 
 /** Live speed multiplier; anything unexpected falls back to 1x. */

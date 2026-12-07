@@ -21,7 +21,7 @@ Finishing or skipping all steps unlocks the "Complete the walkthrough" reward (1
 
 - The step-1 and step-4 rewards include Basic Rations, so step 7 can always be done. If the bag is empty at step 7, the banner points at a Ration reward to claim, or at farming.
 - Gear enhance is no longer a walkthrough step. The "Upgrade gear" daily still counts it.
-- Skip step and Skip tutorial work as before. Saves from before 1.17 count the walkthrough as done. A save that had skipped the old gear step loads with that skip dropped.
+- Skip step and Skip tutorial work as before. Saves without a walkthrough (from before quests existed) count it as done. A 1.16 save that had finished the old 7-step walkthrough stays finished (Level Up and Evolve count as skipped, so graduation stays claimable). A 1.16 save in the middle of it resumes at the same lesson, or the next one if it was on the removed gear-upgrade step (`migrateGuide`).
 
 ## Next-goal banner
 
@@ -56,7 +56,7 @@ The speed button sits next to Menu on the compact strip and in the management he
 
 How time stays honest (`src/frame-budget.ts`):
 
-- Each frame is capped at `maxFrameDeltaSeconds` of wall time as before. Only that capped wall time is multiplied by the speed before it becomes ticks.
+- Each frame is capped at `maxFrameDeltaSeconds` of wall time as before. The sub-tick leftover stays in wall time too; the speed only applies when wall time becomes ticks, so changing speed mid-session does not reinterpret the leftover.
 - Wall time beyond the cap still goes into `unsimulatedDebtMs`. That debt and the saved-at stamp (`now - debt`) stay in wall time, so speed cannot create or drop offline time, and a faster speed cannot claim extra offline time.
 - Hidden tabs, autosave, and desktop quit use the same `payableSavedAt` stamp as before.
 - The core stays deterministic: the same seed, actions, and number of ticks give the same state. Speed only changes how many ticks run per real second. The headless sim is tick-based and does not read `speed`.

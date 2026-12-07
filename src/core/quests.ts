@@ -38,6 +38,21 @@ export const questStateSchema = z.object({
   day: natural, daily: z.record(z.enum(dailyKeys), natural), bestEvolve: natural,
 }).strict().default(() => newQuestState(true));
 
+/** Pre-1.17 walkthrough order. Index 7 meant finished. */
+const oldGuideSteps = ['battle', 'formation', 'summon', 'equip', 'upgrade', 'journal', 'claim'] as const;
+/**
+ * Move a pre-1.17 quest state onto the 1.17 walkthrough. A finished old guide stays finished: the two new
+ * steps (Level Up, Evolve) count as skipped, so graduation stays claimable. A guide in progress resumes at
+ * the same lesson, or the next one when its step (gear upgrade) was removed.
+ */
+export function migrateGuide(quests: Record<string, unknown>): Record<string, unknown> {
+  const oldStep = Math.max(0, Math.min(oldGuideSteps.length, Math.floor(Number(quests.step) || 0)));
+  const skipped = Array.isArray(quests.skipped) ? quests.skipped.filter((id): id is GuideStep => (guideSteps as readonly unknown[]).includes(id)) : [];
+  if (oldStep >= oldGuideSteps.length) return { ...quests, step: guideSteps.length, skipped: [...new Set([...skipped, 'levelUp', 'evolve'])] };
+  const next = oldGuideSteps.slice(oldStep).find(id => id !== 'upgrade') as GuideStep;
+  return { ...quests, step: guideSteps.indexOf(next), skipped };
+}
+
 export const utcDay = (milliseconds: number) => Math.floor(milliseconds / 86_400_000);
 export function setQuestDay(state: GameState, day: number) {
   if (day <= state.quests.day) return;

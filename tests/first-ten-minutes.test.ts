@@ -3,7 +3,7 @@ import { CONFIG, TICK_MS } from '../src/config';
 import { createState, input, load, snapshot, step } from '../src/core/game';
 import { nextGoal } from '../src/core/goals';
 import { actionSchema, cloneState, parseState } from '../src/core/model';
-import { claimQuest, guideSteps, questRows, questStateSchema, skipGuide } from '../src/core/quests';
+import { claimQuest, guideSteps, migrateGuide, questRows, questStateSchema, skipGuide } from '../src/core/quests';
 import { applyOffline, decodeSave, makeSave } from '../src/core/save';
 import { frameBudget, settleVisibleFrame } from '../src/frame-budget';
 import { gainLabel, rewardGains, walletGains } from '../src/reward-feedback';
@@ -40,6 +40,29 @@ describe('guided first ten minutes', () => {
   it('loads a pre-1.17 quest state that skipped the old gear-upgrade step', () => {
     const quests = { step: 5, skipped: ['upgrade', 'journal'], claimed: [], day: 0, daily: { clears: 0, halls: 0, upgrades: 0, summons: 0 }, bestEvolve: 0 };
     expect(questStateSchema.parse(quests).skipped).toEqual(['journal']);
+  });
+
+  it('moves a pre-1.17 walkthrough onto the new steps: finished stays finished, in-progress resumes the same lesson', () => {
+    const base = { claimed: [], day: 0, daily: { clears: 0, halls: 0, upgrades: 0, summons: 0 }, bestEvolve: 0 };
+    const done = migrateGuide({ ...base, step: 7, skipped: ['battle', 'formation', 'summon', 'equip', 'upgrade', 'journal', 'claim'] });
+    expect(done).toMatchObject({ step: guideSteps.length, skipped: ['battle', 'formation', 'summon', 'equip', 'journal', 'claim', 'levelUp', 'evolve'] });
+    expect(migrateGuide({ ...base, step: 7, skipped: [] })).toMatchObject({ step: guideSteps.length, skipped: ['levelUp', 'evolve'] });
+    expect(migrateGuide({ ...base, step: 2, skipped: [] }).step).toBe(2);
+    expect(migrateGuide({ ...base, step: 4, skipped: [] }).step).toBe(guideSteps.indexOf('journal'));
+    expect(migrateGuide({ ...base, step: 6, skipped: [] }).step).toBe(guideSteps.indexOf('claim'));
+  });
+
+  it('keeps graduation claimable for a v3 save that finished the old walkthrough', () => {
+    const s = createState(11);
+    const raw = JSON.parse(makeSave(s, 1000));
+    raw.format = 'taskbar-legends-save-v3';
+    raw.state.version = 3;
+    raw.state.quests = { ...raw.state.quests, step: 7, skipped: [] };
+    raw.state.roster = raw.state.roster.map((hero: Record<string, unknown>) => { const old: Record<string, unknown> = { ...hero, stars: 1 }; delete old.evolve; delete old.stones; return old; });
+    raw.state.materials = { tomes: 0, acolytes: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 } };
+    const loaded = decodeSave(raw).state;
+    expect(loaded.quests.step).toBe(guideSteps.length);
+    expect(questRows(loaded).find(row => row.id === 'graduate')?.status).toBe('Claim');
   });
 
   it('credits Basic Rations from a guide reward so the Level Up step is reachable', () => {
