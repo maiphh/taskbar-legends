@@ -26,7 +26,8 @@
   "quests": {
     "newbie": {
       "battle": {
-        "gold": 100
+        "gold": 100,
+        "basic": 2
       },
       "formation": {
         "gold": 100
@@ -35,16 +36,20 @@
         "normal": 1
       },
       "equip": {
-        "gold": 150
-      },
-      "upgrade": {
-        "normal": 1
+        "gold": 150,
+        "basic": 3
       },
       "journal": {
         "gold": 100
       },
       "claim": {
         "shards": 5
+      },
+      "levelUp": {
+        "normal": 1
+      },
+      "evolve": {
+        "gold": 300
       },
       "graduate": {
         "elite": 10
@@ -2649,5 +2654,16 @@
         "slot": "chest"
       }
     }
+  },
+  "goals": {
+    "priority": [
+      "guide",
+      "claim",
+      "evolve",
+      "levelUp",
+      "stage",
+      "daily",
+      "milestone"
+    ]
   }
 }

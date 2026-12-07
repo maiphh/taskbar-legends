@@ -2,6 +2,7 @@ import { CONFIG, heroConfig } from '../config';
 import { heroStoneNeed } from '../hero-name';
 import { goldChange } from './events';
 import { grantXp, heroStats } from './economy';
+import { advanceGuide } from './quests';
 import type { EvolveHero, FeedRations, GameState, OwnedHero } from './model';
 
 type Ration = keyof GameState['materials']['rations'];
@@ -37,6 +38,7 @@ export function applyEvolve(state: GameState, action: EvolveHero): boolean {
   hero.stones--;
   hero.evolve = action.rank;
   state.quests.bestEvolve = Math.max(state.quests.bestEvolve, hero.evolve);
+  advanceGuide(state, 'evolve');
   goldChange(state, -cost.gold, 'evolve');
   return true;
 }
@@ -93,5 +95,6 @@ export function applyFeed(state: GameState, action: FeedRations): boolean {
   for (const key of sizes) { state.materials.rations[key] -= plan[key]; xp += plan[key] * CONFIG.heroProgression.rations[key]; }
   grantXp(state, xp, [hero.id]);
   state.economyRevision++;
+  advanceGuide(state, 'levelUp');
   return true;
 }

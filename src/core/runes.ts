@@ -1,5 +1,5 @@
 import { CONFIG, raritySchema, runeSetSchema, runeStatSchema, type RuneSet, type RuneSlot, type RuneStat } from '../config';
-import { advanceGuide, dailyProgress } from './quests';
+import { dailyProgress } from './quests';
 import { emit, goldChange } from './events';
 import { emptyRunes, runeIdSchema, type GameState, type OwnedHero, type Rune, type RuneId } from './model';
 import { random, type RandomState } from './rng';
@@ -166,7 +166,7 @@ export function enhanceRune(state: GameState, id: RuneId) {
       if (rune.subs.length < 4) { const sub = newSub(state, rune, true); if (sub) rune.subs.push(sub); }
       else { const sub = choose(state, rune.subs, true), roll = CONFIG.runes.subRoll[sub.stat]; if (roll) { sub.value = round(sub.value + range(state, roll, true)); sub.rolls++; } }
     }
-    advanceGuide(state, 'upgrade'); dailyProgress(state, 'upgrades');
+    dailyProgress(state, 'upgrades');
   }
   emit(state, { type: 'runeEnhance', runeId: id, from, to: rune.level, cost, success }); state.economyRevision++;
   return { from, to: rune.level, cost, success };

@@ -356,7 +356,7 @@ export function enhance(state: GameState, id: ItemId): EnhanceAttempt | null {
   if (success) item.level += 1;
   emit(state, { type: 'enhanceAttempt', gearId: id, from, to: item.level, cost, success });
   if (success) {
-    advanceGuide(state, 'upgrade'); dailyProgress(state, 'upgrades');
+    dailyProgress(state, 'upgrades');
     emit(state, { type: 'upgrade', gearId: id, level: item.level, cost });
   }
   return { success, cost, from, to: item.level };

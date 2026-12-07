@@ -50,7 +50,8 @@ describe('Hero gear UI gaps', () => {
     expect(succeeded).toMatchObject({ success: true, from: 14, to: 15 });
     expect(item.level).toBeGreaterThanOrEqual(failed.to);
     expect(first.quests.daily.upgrades).toBe(1);
-    expect(first.quests.step).toBe(5);
+    // Gear enhance left the walkthrough in 1.17 (Level Up and Evolve replaced it); the daily still counts it.
+    expect(first.quests.step).toBe(4);
   });
 
   it('stops auto enhance at max level, rejects targets outside the ladder, and refuses a maxed item', () => {

@@ -1,6 +1,8 @@
 import { heroStats } from './economy';
 import { questStateSchema } from './quests';
 import { z } from 'zod';
+export const gameSpeedSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+export type GameSpeed = z.infer<typeof gameSpeedSchema>;
 import { CONFIG, V14_DESIGN, altarOfferSchema, heroConfig, raritySchema, runeSetSchema, runeSlotSchema, runeStatSchema, slotSchema, stageConfig } from '../config';
 import { getPartyEnemyDefinition, isPartyEnemyId } from './party-enemies';
 
@@ -133,6 +135,8 @@ export const actionSchema = z.discriminatedUnion('type', [
   feedRationsSchema, evolveHeroSchema, rankSkillSchema,
   z.object({ type: z.literal('claimQuest'), id: z.string(), day: natural }).strict(),
   z.object({ type: z.literal('openQuests') }).strict(),
+  z.object({ type: z.literal('openEvolve') }).strict(),
+  z.object({ type: z.literal('setSpeed'), speed: gameSpeedSchema }).strict(),
   z.object({ type: z.literal('skipGuide'), step: natural, all: z.boolean() }).strict(),
   z.object({ type: z.literal('releaseHero'), heroId: z.string() }).strict(),
   z.object({ type: z.literal('buyAltar'), day: natural, refresh: natural, offer: altarOfferSchema }).strict(),
@@ -228,6 +232,8 @@ export const stateSchema = z.object({
   shards: natural.default(0),
   altar: z.object({ day: natural, refresh: natural, sold: z.partialRecord(altarOfferSchema, natural.max(CONFIG.shardAltar.stock)) }).strict().optional(),
   quests: questStateSchema, eliteTickets: natural.default(0),
+  /** Live time scale (1x/2x/3x). Presentation only: ticks per real second; offline time is unchanged. */
+  speed: gameSpeedSchema.default(1),
   elite: z.object({ pulls: natural, foundLegendary: z.boolean(), rng: natural.max(0xffffffff).optional(),
     pity: natural.max(CONFIG.gacha.pity.guaranteeEpicPlusEvery - 1), newHero: natural.max(V14_DESIGN.gacha.newHeroGuaranteeEvery - 1) }).strict()
     .default(() => ({ pulls: 0, foundLegendary: false, pity: 0, newHero: 0 })),
