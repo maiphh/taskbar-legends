@@ -51,17 +51,21 @@ sequenceDiagram
   end
 ```
 
-The client flushes every 45 seconds, on `pagehide` / hidden, when Heroes items or runes, Recruit, or enhance opens, and from Sync now. Pulls and gear or rune enhancement require a live connection. Other commands queue and replay. Predicted values stay local until the response.
+The client flushes every 45 seconds, on `pagehide` / hidden, when Heroes items or runes, Recruit, or enhance opens, and from Sync now. Pulls, gear or rune enhancement, Level Up (feed Rations), Evolve, Skill Tome ranks, and Shard Altar actions require a live connection. Other commands queue and replay. Predicted values stay local until the response.
 
 ## Snapshot vs server-authoritative
 
 `mergeClientSnapshot` keeps a valid client snapshot for fields the player edits locally, then overwrites everything the server owns.
 
-Server-owned, and ignored if the client sends new values: `seed` and the RNG streams (`rng`, `enhanceRng`, `runeRng`, `runeEnhanceRng`, `elite.rng`), wallet (`gold`, `tickets`, `eliteTickets`, `shards`), materials (skill tomes and acolytes 1–6), gear and rune items and their serials (`inventory`, `runes`, `nextGearId`, `nextRuneId`), gacha pity (`pity`, `pityLegendary`, `pityNewHero`, `elite`), stage position (`highestCleared`, `progress`), gear fortune and farm-chest dry streak, offline accrual, pending chest choice, economy revision, and hall records. A snapshot cannot mint heroes or items. Stage advancement happens only through `stage_claim`.
+Server-owned, and ignored if the client sends new values: `seed` and the RNG streams (`rng`, `enhanceRng`, `runeRng`, `runeEnhanceRng`, `elite.rng`), wallet (`gold`, `tickets`, `eliteTickets`, `shards`), materials (skill tomes and Basic / Fine / Rich Rations), each hero's Evolve rank (`evolve`), own Stones (`stones`), and skill rank (`skillRank`), the Shard Altar shelf (`altar`), gear and rune items and their serials (`inventory`, `runes`, `nextGearId`, `nextRuneId`), gacha pity (`pity`, `pityLegendary`, `pityNewHero`, `elite`), stage position (`highestCleared`, `progress`), gear fortune and farm-chest dry streak, offline accrual, pending chest choice, economy revision, and hall records. A snapshot cannot mint heroes, items, Stones, or evolve ranks. Stage advancement happens only through `stage_claim`. Stones are granted only by a server-side duplicate pull (one Stone of that exact hero, or that rarity's shards after E6) and by the one-time upgrade of a pre-1.17 save blob; they are spent only by `evolve_hero`.
 
-Client-owned, kept when the payload is valid: hero level, XP, stars, skill rank, anoint rank, party lock, equipment, and rune loadout for heroes the server already owns. Party ids are kept only when every id is on that roster. Quests, settings, formation choices, and the other non-server fields travel in the snapshot. Hall clear claims and quest or altar currency claims are not server commands. Those client fields do not grant wallet balances.
+Client-owned, kept when the payload is valid: hero level, XP, party lock, equipment, and rune loadout for heroes the server already owns. Stars, banked stars, Anoint, Merge Acolytes, and Essence no longer exist (balance 1.17.0). Party ids are kept only when every id is on that roster. Quests, settings, formation choices, and the other non-server fields travel in the snapshot. Hall clear claims and quest currency claims are not server commands. Those client fields do not grant wallet balances. Known gap: live Hall clears (Ration and Tome drops) still run locally, so those drops are overwritten by the server on the next sync; offline Hall farming is credited server-side through `offline_claim`.
 
 Public responses redact the RNG streams (`rng`, `enhanceRng`, `runeRng`, `runeEnhanceRng`, `elite.rng` are zeroed). Do not use those fields to decide a confirmed roll. After every successful sync, treat the returned `state` as the cache.
+
+## Save blobs from before 1.17.0
+
+Per-hero `evolve` and `stones` live in the `saves.blob` roster. When the Worker loads a blob that still has stars, banked stars, Anoint, Acolytes, or Essence, it runs the same `migrateProgression` as a local save (6★ → E5, Anoint III → E6, banked stars → Stones, Essence → shards). The upgraded blob is written back on the next sync.
 
 ## Schema
 
@@ -71,7 +75,7 @@ Migrations live in `worker/migrations/NNNN_*.sql`. `npm --prefix worker run migr
 | --- | --- |
 | `players` | `id` uuid primary key. `auth_user_id` text unique. `banned` boolean. |
 | `saves` | `player_id` primary key, references `players` on delete cascade. `revision` bigint `>= 0`. `blob` jsonb. `format` text. `last_server_ts`, `updated_at`. |
-| `wallets` | Primary key `(player_id, currency)`. `currency` is `gold`, `tickets`, `eliteTickets`, `shards`, `tomes`, or `acolyte1`–`acolyte6`. `balance` bigint `>= 0`. |
+| `wallets` | Primary key `(player_id, currency)`. `currency` is `gold`, `tickets`, `eliteTickets`, `shards`, `tomes`, `ration_basic`, `ration_fine`, or `ration_rich` (migration `0004_rations_stones.sql` converted `acolyte1`–`acolyte6`: each 1–2★ → 2 Basic, 3–4★ → 1 Fine, 5–6★ → 1 Rich, with `migration-0004` ledger rows). `balance` bigint `>= 0`. |
 | `wallet_ledger` | `id` bigserial primary key. Unique `(player_id, idem_key, currency)`. `balance_after` `>= 0`. Index `(player_id, created_at desc)`. |
 | `items` | Primary key `(player_id, id)` so item serials can repeat across players. `kind` is `gear` or `rune`. `data` jsonb. `created_by_txn`. Index `(player_id, kind)`. |
 | `rng_state` | `player_id` primary key. `seed` bigint. `state` jsonb (server RNG streams and pity counters). |
@@ -89,7 +93,7 @@ CORS allows `http://localhost:*`, `http://127.0.0.1:*`, and the exact origins in
 `POST /auth/guest` with `{}` creates a player and returns 201. No bearer token.
 
 ```json
-{ "player_id": "6b1c2a90-1111-4222-8333-444455556666", "token": "<hmac guest token>", "revision": 0, "state": {}, "wallet": { "gold": 0, "tickets": 5, "eliteTickets": 1, "shards": 0, "materials": { "tomes": 0, "acolytes": { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0, "6": 0 } } }, "items": { "gear": [], "runes": [] }, "server_time_ms": 1733184000000 }
+{ "player_id": "6b1c2a90-1111-4222-8333-444455556666", "token": "<hmac guest token>", "revision": 0, "state": {}, "wallet": { "gold": 0, "tickets": 5, "eliteTickets": 1, "shards": 0, "materials": { "tomes": 0, "rations": { "basic": 0, "fine": 0, "rich": 0 } } }, "items": { "gear": [], "runes": [] }, "server_time_ms": 1733184000000 }
 ```
 
 `state` is a full public `GameState`. The snippet above omits it.
@@ -138,6 +142,12 @@ Command results:
 | `rune_enhance` auto | `{ from, to, attempts, successes, failures, goldSpent, stop }` |
 | `stage_claim` | `{ stage, clears, first, gold, xp }` using the server's own reward, not the client's numbers |
 | `offline_claim` | the core `applyOffline` result |
+| `evolve_hero` `{ hero_id, rank }` | `{ hero_id, rank, gold, stones_left }`. Spends 1 of that hero's own Stones plus the rank's gold. `rank` must be the next rank. No Stone or gold → `insufficient_funds` with no writes. |
+| `feed_rations` `{ hero_id, mode: one\|next\|cap, size? }` | `{ hero_id, level, xp, spent: { basic, fine, rich } }`. Same plan as the local Level Up panel. |
+| `altar_buy` `{ day, refresh, offer }` | `{ offer }`. Ration packs credit `ration_basic` / `ration_fine`. `day` must be within one UTC day of server time. |
+| `altar_refresh` `{ day, refresh }` | `{ refresh }` |
+| `hero_release` `{ hero_id }` | `{ hero_id, shards, tomes }` |
+| `skill_rank` `{ hero_id, rank }` | `{ hero_id, rank }`. Spends a Skill Tome plus gold; skill rank is server-owned. |
 
 A snapshot sync with `commands: []` is valid and still increments the revision.
 
@@ -148,6 +158,8 @@ Shortcuts take `{ base_revision, idempotency_key, client_id, ...command fields e
 - `POST /rune/enhance` with `rune_id` and optional `target`
 - `POST /stage/claim` with `stage`, `clears` (max 100), `gold`, `xp`
 - `POST /offline/claim` with no time field
+
+Level Up, Evolve, Skill Tome rank, and Shard Altar commands go through `POST /sync` only. A stage claim also rolls the live per-clear Basic Ration chance on the server.
 
 Example shortcut:
 
