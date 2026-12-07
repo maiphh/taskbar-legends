@@ -226,6 +226,9 @@ const hallConfig = z.object({
   tomeChances: z.array(chance).length(10),
 }).strict();
 
+/** Next-goal banner sources, in the order `goals.priority` lists them. */
+export const goalKindSchema = z.enum(['guide', 'claim', 'evolve', 'levelUp', 'stage', 'daily', 'milestone']);
+export type GoalKind = z.infer<typeof goalKindSchema>;
 export const altarOfferSchema = z.enum(['rationBasic', 'rationFine', 'tome', 'ticket']);
 export type AltarOffer = z.infer<typeof altarOfferSchema>;
 const altarAmount = z.number().int().positive();
@@ -253,6 +256,7 @@ export const CONFIG = {
     rations: z.object({ basic: z.number().int().positive(), fine: z.number().int().positive(), rich: z.number().int().positive() }).strict(),
     stageBasicChance: chance, chestBasic: z.number().int().nonnegative(),
   }).strict().parse(design.heroProgression),
+  goals: z.object({ priority: z.array(goalKindSchema).nonempty().refine(list => new Set(list).size === list.length, 'Goal kinds must be unique') }).strict().parse(design.goals),
   halls: hallConfig.parse(design.halls),
   statusEffects: parsedStatusEffects,
   vfx: parsedVfx,

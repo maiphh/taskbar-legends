@@ -30,7 +30,7 @@ jobs:
       - name: v1.4 rules sim smoke (all rules)
         run: |
           npm run --silent sim -- --seed 1 --hours 1 --v14 all > sim-v14-smoke.json
-          node --input-type=module -e "import fs from 'node:fs'; const s=JSON.parse(fs.readFileSync('sim-v14-smoke.json','utf8')); if(s.v14Rules.join()!=='chestChoice,farmChest,recruitPity,gearFortune,expeditionChests,offlineTickets' || s.configSha256!=='ecca93ec7d8a09f7055d1ce1cdb442c921a7bca423868f5e8a3cae90a9eff237' || !(s.events.gear>0)) throw new Error('Invalid v14 smoke');"
+          node --input-type=module -e "import fs from 'node:fs'; const s=JSON.parse(fs.readFileSync('sim-v14-smoke.json','utf8')); if(s.v14Rules.join()!=='chestChoice,farmChest,recruitPity,gearFortune,expeditionChests,offlineTickets' || s.configSha256!=='390c847e6c8c184d7e1d60387c0cd7015203df1c7de1a948c1dc44248d0e4fdc' || !(s.events.gear>0)) throw new Error('Invalid v14 smoke');"
       - uses: actions/upload-artifact@v4
         with:
           name: sim-smoke

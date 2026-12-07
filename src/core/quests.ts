@@ -3,9 +3,10 @@ import { CONFIG } from '../config';
 import { goldChange } from './events';
 import type { GameState } from './model';
 
-export const guideSteps = ['battle', 'formation', 'summon', 'equip', 'upgrade', 'journal', 'claim'] as const;
+/** First-ten-minutes walkthrough: fight, team, summon, equip, collect, Level Up, Evolve. */
+export const guideSteps = ['battle', 'formation', 'summon', 'equip', 'journal', 'claim', 'levelUp', 'evolve'] as const;
 export type GuideStep = typeof guideSteps[number];
-export type Reward = Partial<Record<'gold' | 'normal' | 'elite' | 'shards', number>>;
+export type Reward = Partial<Record<'gold' | 'normal' | 'elite' | 'shards' | 'basic', number>>;
 const rules = CONFIG.quests;
 type Daily = keyof typeof rules.daily;
 type Milestone = keyof typeof rules.milestones;
@@ -19,7 +20,8 @@ const dailyKeys = ['clears', 'halls', 'upgrades', 'summons'] as const;
 const milestoneKeys = ['chapter', 'campaign', 'evolve2', 'evolve6', 'floor', 'pulls'] as const;
 const questTitles = {
   battle: 'Clear your first battle', formation: 'Set your formation', summon: 'Summon a hero', equip: 'Equip a piece of gear',
-  upgrade: 'Upgrade a piece of gear', journal: 'Open the quest journal', claim: 'Claim a quest reward', graduate: 'Complete the walkthrough',
+  journal: 'Open the quest journal', claim: 'Claim a quest reward', levelUp: 'Level Up a hero with Rations',
+  evolve: 'Check a hero\'s Evolve track', graduate: 'Complete the walkthrough',
   clears: 'Clear campaign stages', halls: 'Clear a Reliquary Hall', upgrades: 'Upgrade gear', summons: 'Summon a hero',
   chapter: 'Clear chapter one', campaign: 'Complete the campaign', evolve2: 'Reach E2', evolve6: 'Reach E6',
   floor: 'Climb either hall', pulls: 'Recruit from either pool',
@@ -29,9 +31,27 @@ export function newQuestState(migrated = false) {
     claimed: [] as string[], day: 0, daily: { clears: 0, halls: 0, upgrades: 0, summons: 0 }, bestEvolve: 0 };
 }
 export const questStateSchema = z.object({
-  step: natural.max(guideSteps.length), skipped: z.array(z.enum(guideSteps)), claimed: z.array(z.string()),
+  step: natural.max(guideSteps.length),
+  // 1.17 walkthrough dropped the gear 'upgrade' step; older saves keep their other skips.
+  skipped: z.preprocess(value => Array.isArray(value) ? value.filter(id => (guideSteps as readonly unknown[]).includes(id)) : value, z.array(z.enum(guideSteps))),
+  claimed: z.array(z.string()),
   day: natural, daily: z.record(z.enum(dailyKeys), natural), bestEvolve: natural,
 }).strict().default(() => newQuestState(true));
+
+/** Pre-1.17 walkthrough order. Index 7 meant finished. */
+const oldGuideSteps = ['battle', 'formation', 'summon', 'equip', 'upgrade', 'journal', 'claim'] as const;
+/**
+ * Move a pre-1.17 quest state onto the 1.17 walkthrough. A finished old guide stays finished: the two new
+ * steps (Level Up, Evolve) count as skipped, so graduation stays claimable. A guide in progress resumes at
+ * the same lesson, or the next one when its step (gear upgrade) was removed.
+ */
+export function migrateGuide(quests: Record<string, unknown>): Record<string, unknown> {
+  const oldStep = Math.max(0, Math.min(oldGuideSteps.length, Math.floor(Number(quests.step) || 0)));
+  const skipped = Array.isArray(quests.skipped) ? quests.skipped.filter((id): id is GuideStep => (guideSteps as readonly unknown[]).includes(id)) : [];
+  if (oldStep >= oldGuideSteps.length) return { ...quests, step: guideSteps.length, skipped: [...new Set([...skipped, 'levelUp', 'evolve'])] };
+  const next = oldGuideSteps.slice(oldStep).find(id => id !== 'upgrade') as GuideStep;
+  return { ...quests, step: guideSteps.indexOf(next), skipped };
+}
 
 export const utcDay = (milliseconds: number) => Math.floor(milliseconds / 86_400_000);
 export function setQuestDay(state: GameState, day: number) {
@@ -81,6 +101,7 @@ export function claimQuest(state: GameState, id: string, day: number): boolean {
   state.tickets += reward.normal ?? 0;
   state.eliteTickets += reward.elite ?? 0;
   state.shards += reward.shards ?? 0;
+  state.materials.rations.basic += reward.basic ?? 0;
   state.economyRevision++;
   advanceGuide(state, 'claim');
   return true;

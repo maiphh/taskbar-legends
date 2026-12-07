@@ -4,6 +4,8 @@ import { AtlasLibrary } from '../atlas';
 import { loadFonts } from '../font';
 import { PixelUI, REVEAL_STAGE, shortHeroName, type RevealPull } from '../pixel-ui';
 import { guideSteps, type QuestGroup, type Reward } from '../core/quests';
+import type { Goal } from '../core/goals';
+import { gainIcon, gainLabel, rewardGains, walletGains, type Gain } from '../reward-feedback';
 import { ticketBalance, ticketRates, upgradeCost, salvageGold, enhanceRate, expectedEnhanceCost, ENHANCE_TARGETS, heroStats } from '../core/economy';
 import { hallDrops, hallIds, hallLabel, rationSizes, unlockedFloors } from '../core/halls';
 import { adjacentTab, heroTabs, isHeroTab, selectedEntry, sortedHeroes, type HeroTab } from './hero-model';
@@ -51,6 +53,7 @@ const heroName = (id: string): string => heroConfig(id).name
   .replace(/\s*(?:\||[-–])\s*(?:asset|pack|sprite|sheet)\b.*$/ig, '').trim();
 /** Card / slot label (mockups): drop the asset-pack prefixes so names fit 88 px cards (Warrior 2, Martial 1, King 2). */
 const shortName = (id: string): string => shortHeroName(id);
+const goalLead: Record<Goal['kind'], string> = { guide: 'Walkthrough', claim: 'Reward ready', evolve: 'Power up', levelUp: 'Power up', stage: 'Campaign', daily: 'Daily', milestone: 'Milestone' };
 const altarOfferNames = { rationBasic: 'Basic Rations ×10', rationFine: 'Fine Rations ×5', tome: 'Skill Tome', ticket: 'Normal ticket' } as const;
 const altarPrice = (id: keyof typeof altarOfferNames): string => {
   const price = CONFIG.shardAltar.prices[id];
@@ -163,6 +166,7 @@ export class ManagementView {
   private ticket: TicketType = 'normal';
   private bulkRevision: number | null = null;
   private questGroup: QuestGroup = 'Newbie';
+  private rewardToastTimer = 0;
   private tab: Tab = 'home';
   private altarPage: 'release' | 'shop' | null = null;
   private altarHero = '';
@@ -275,8 +279,8 @@ export class ManagementView {
     for (const name of ['panel', 'button', 'hover', 'pressed', 'disabled', 'gold']) {
       this.root.style.setProperty(`--px-${name}-9slice`, `url("${asset(`ui/dungeon/${name}.png`)}")`);
     }
-    this.root.innerHTML = `<header class="management-header"><h1>Taskbar Legends</h1><span class="px-run" data-run></span><span class="px-wallet" data-wallet></span>${button('menu-close', 'X', 'data-close', { aria: 'Close management', className: 'px-close' })}</header>`
-      + `<nav aria-label="Management tabs"></nav><div class="campaign-row"><span class="campaign-status" data-campaign></span><span data-campaign-action></span></div><div class="management-status" role="status" aria-live="polite"></div><div class="px-legendary-toast" role="status" aria-live="polite" hidden></div><main></main><div class="px-divider"></div><footer class="px-footer"></footer>`
+    this.root.innerHTML = `<header class="management-header"><h1>Taskbar Legends</h1><span class="px-run" data-run></span><button type="button" class="px-goal" data-goal ${control('next-goal')} hidden></button><button type="button" class="px-btn px-speed" data-action="speed" ${control('speed')}><span class="px-btn-label">1×</span></button><span class="px-wallet" data-wallet></span>${button('menu-close', 'X', 'data-close', { aria: 'Close management', className: 'px-close' })}</header>`
+      + `<nav aria-label="Management tabs"></nav><div class="campaign-row"><span class="campaign-status" data-campaign></span><span data-campaign-action></span></div><div class="management-status" role="status" aria-live="polite"></div><div class="px-legendary-toast" role="status" aria-live="polite" hidden></div><div class="px-reward-toast" role="status" aria-live="polite" hidden></div><main></main><div class="px-divider"></div><footer class="px-footer"></footer>`
       + `<aside class="guide-hint gear-panel" aria-label="Newbie walkthrough" hidden></aside><section class="reveal-stage" aria-label="Recruit reveal" hidden><canvas width="${REVEAL_STAGE.width}" height="${REVEAL_STAGE.height}" role="img" aria-label="Recruit results" aria-describedby="recruit-result-description"></canvas><ul id="recruit-result-description" class="px-sr" aria-label="Recruit results"></ul><div class="reveal-controls"></div></section>`;
     this.header = this.root.querySelector('.management-header')!; this.nav = this.root.querySelector('nav')!;
     this.status = this.root.querySelector('.management-status')!; this.main = this.root.querySelector('main')!; this.footer = this.root.querySelector('footer')!;
@@ -336,6 +340,7 @@ export class ManagementView {
     this.renderContent();
   }
   close(): void {
+    window.clearTimeout(this.rewardToastTimer); this.root.querySelector<HTMLElement>('.px-reward-toast')?.toggleAttribute('hidden', true);
     window.clearTimeout(this.enhanceFeedbackTimer);
     if (this.powerDelta) window.clearTimeout(this.powerDelta.timer);
     this.powerDelta = null;
@@ -463,6 +468,14 @@ export class ManagementView {
     const wallet = this.root.querySelector<HTMLElement>('[data-wallet]'), run = this.header.querySelector<HTMLElement>('[data-run]');
     if (wallet) wallet.innerHTML = `<span class="camp-wallet" aria-label="${state.gold} gold">${icon('gold')}${shortGold(state.gold)}</span><span class="camp-wallet" aria-label="${state.tickets} Normal tickets"><i class="ticket-icon"></i>${state.tickets} Normal</span><span class="camp-wallet" aria-label="${state.eliteTickets} Elite tickets"><i class="ticket-icon elite-ticket"></i>${state.eliteTickets} Elite</span><span class="camp-wallet altar-wallet" aria-label="${state.shards} shards">${icon('shard')}${fmt(state.shards)} shards</span>`;
     if (run) { run.textContent = state.paused ? 'BATTLE PAUSED' : 'BATTLE CONTINUES'; run.dataset.paused = String(state.paused); }
+    if (wallet) this.header.style.setProperty('--px-wallet-w', `${wallet.offsetWidth}px`);
+    this.renderGoal(state.goal);
+    const speed = this.header.querySelector<HTMLButtonElement>('[data-action="speed"]');
+    if (speed) {
+      speed.querySelector('.px-btn-label')!.textContent = `${state.speed}×`; speed.dataset.speed = String(state.speed);
+      speed.setAttribute('aria-label', `Battle speed ${state.speed}x. Activate for ${state.speed === 3 ? 1 : state.speed + 1}x. Offline rewards are not affected.`);
+      speed.title = 'Battle speed (1x / 2x / 3x). Live battles and earnings run faster; offline rewards are unchanged.';
+    }
     const campaign = campaignPresentation(state.progress, state.paused), label = this.root.querySelector<HTMLElement>('[data-campaign]'), actionHost = this.root.querySelector<HTMLElement>('[data-campaign-action]');
     if (label) { label.textContent = campaign.management; label.dataset.tone = campaign.tone; label.title = campaign.management; }
     if (actionHost) {
@@ -476,6 +489,58 @@ export class ManagementView {
       else actionHost.innerHTML = button('campaign-retry', campaign.action, 'data-action="retry"', { primary: true, aria: `${campaign.action}: start the next campaign encounter` });
     }
   }
+  /** Next-goal banner: one goal, its progress, and its reward. Activating it opens the goal's screen. */
+  private renderGoal(goal: Goal | null): void {
+    const host = this.header.querySelector<HTMLButtonElement>('[data-goal]'); if (!host) return;
+    if (!goal) { host.hidden = true; host.dataset.html = ''; return; }
+    const pct = goal.target > 0 ? Math.max(0, Math.min(100, Math.round(100 * goal.value / goal.target))) : 0;
+    const lead = goal.step ? `Step ${goal.step.index}/${goal.step.total}` : goalLead[goal.kind];
+    const rewards = rewardGains(goal.reward).slice(0, 2);
+    const reward = rewards.length ? rewards.map(gain => `<span class="px-goal-reward">${icon(gainIcon[gain.key])}${esc(gainLabel(gain))}</span>`).join('')
+      : `<span class="px-goal-reward">${goal.kind === 'evolve' || goal.kind === 'levelUp' ? 'More Power' : ''}</span>`;
+    const html = `<span class="px-goal-top"><b>${esc(lead)}</b><span class="px-goal-title">${esc(goal.title)}</span></span>`
+      + `<span class="px-goal-bottom"><i class="px-goal-bar" aria-hidden="true"><em style="width:${pct}%"></em></i>${reward}</span>`;
+    host.hidden = false;
+    if (host.dataset.html !== html) { host.innerHTML = html; host.dataset.html = html; }
+    const rewardText = rewards.map(gainLabel).join(', ');
+    host.setAttribute('aria-label', `Next goal: ${lead}. ${goal.title}. ${goal.value} of ${goal.target}.${rewardText ? ` Reward ${rewardText}.` : ''} Open.`);
+    host.dataset.goalKind = goal.kind;
+  }
+  /** Banner click: open the goal's tab, hero page, or quest group. */
+  openGoal(): void { this.jumpToGoal(); }
+  private jumpToGoal(): void {
+    const state = this.snapshotValue, goal = state?.goal; if (!state || !goal) return;
+    this.client.cue?.('ui_click');
+    this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal();
+    this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts'; this.skillReview = null; this.evolveReview = null;
+    this.equipOpen = false; this.loadoutItemOpen = false; this.lockedHeroId = ''; this.openDropdown = null; this.bulkRevision = null;
+    const jump = goal.jump;
+    if (jump.tab === 'quests' && guideSteps[state.quests.step] === 'journal') void this.command({ type: 'openQuests' });
+    this.tab = jump.tab;
+    if (jump.tab === 'heroes') {
+      this.enterHeroes(); this.partyWorkspace = 'heroes';
+      if (jump.heroTab) {
+        this.selectedHero = state.roster.find(hero => hero.id === jump.heroId)?.id ?? state.partyIds[0] ?? state.roster[0]?.id ?? '';
+        this.heroDetailTab = jump.heroTab;
+        if (jump.heroTab === 'evolve' && guideSteps[state.quests.step] === 'evolve') void this.command({ type: 'openEvolve' });
+      }
+    }
+    if (jump.questGroup) this.questGroup = jump.questGroup;
+    this.contentKey = ''; this.renderContent(); this.renderNav();
+  }
+  /** Reward toast: what was gained, with icons, and the next goal underneath. */
+  private presentReward(heading: string, gains: Gain[], next?: Goal | null): void {
+    if (this.closed || !gains.length) return;
+    const toast = this.root.querySelector<HTMLElement>('.px-reward-toast'); if (!toast) return;
+    toast.dataset.reducedMotion = String(this.reducedMotionValue || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches));
+    toast.innerHTML = `<b>${esc(heading)}</b><ul>${gains.slice(0, 4).map(gain => `<li>${icon(gainIcon[gain.key])}${esc(gainLabel(gain))}</li>`).join('')}</ul>`
+      + (next ? `<small>Next: ${esc(next.step ? `Step ${next.step.index}/${next.step.total} · ` : '')}${esc(next.title)}</small>` : '');
+    toast.hidden = false; toast.classList.remove('reward-pop'); void toast.offsetWidth; toast.classList.add('reward-pop');
+    window.clearTimeout(this.rewardToastTimer);
+    this.rewardToastTimer = window.setTimeout(() => { toast.hidden = true; }, 3600);
+  }
+  /** Debug/shot hook: show the reward toast for a quest-style reward. */
+  debugPresentReward(heading: string, reward: Reward): void { this.presentReward(heading, rewardGains(reward), this.snapshotValue?.goal); }
   /** Management destinations with 6×6 affordance pips for pending choices and available actions. */
   private renderNav(): void {
     const state = this.snapshotValue;
@@ -506,6 +571,7 @@ export class ManagementView {
       if (this.isNewer(reply.snapshot, this.snapshotValue)) this.acceptSnapshot(reply.snapshot);
       else await this.refresh(generation);
       if (!this.isLive(generation)) return null;
+      if (reply.accepted) this.rewardFeedback(action, current, reply.snapshot);
       this.message = reply.accepted ? action.type === 'quickEquip' ? `${plural(reply.snapshot.lastQuickEquip?.changed ?? 0, 'item')} changed, Power ${reply.snapshot.lastQuickEquip?.powerDelta && reply.snapshot.lastQuickEquip.powerDelta > 0 ? '+' : ''}${reply.snapshot.lastQuickEquip?.powerDelta ?? 0}` : action.type === 'unequipAll' ? 'All equipped items moved to the bag.' : action.type === 'upgrade' ? (reply.snapshot.lastEnhance?.success ? 'Enhancement success!' : 'Enhancement failed. Gold spent; level unchanged.') : 'Updated.' : reply.reason ?? 'Action rejected. State refreshed.';
       if (reply.accepted && action.type === 'useBestRunes') { const result = reply.snapshot.lastUseBestRunes; this.message = `${result?.changed ?? 0} runes changed, Power ${(result?.powerDelta ?? 0) >= 0 ? '+' : ''}${result?.powerDelta ?? 0}`; this.runeNote = this.message; }
       if (reply.accepted && action.type === 'unequipAllRunes') { this.message = 'All runes unequipped.'; this.runeNote = this.message; }
@@ -522,6 +588,18 @@ export class ManagementView {
       return reply;
     } catch (error) { if (this.isLive(generation)) { this.message = `Action was not applied: ${String(error)}`; await this.refresh(generation); if (this.isLive(generation)) this.renderStatus(); } return null; }
     finally { if (action.type === 'retry') { this.campaignPending = false; this.renderHeader(); } }
+  }
+  private rewardFeedback(action: ManagementCommand, before: ManagementSnapshot, after: ManagementSnapshot): void {
+    const stepDone = after.quests.step > before.quests.step && before.quests.step < guideSteps.length;
+    if (action.type === 'claimQuest') {
+      const row = before.quests.rows.find(entry => entry.id === action.id);
+      this.presentReward(row ? `Claimed: ${row.title}` : 'Reward claimed', walletGains(before, after), after.goal);
+    } else if (action.type === 'chooseChest') {
+      this.presentReward('Chest opened', walletGains(before, after), after.goal);
+    } else if (stepDone) {
+      const step = guideSteps[before.quests.step]!;
+      this.presentReward(`Step ${before.quests.step + 1}/${guideSteps.length} done · claim in Quests`, rewardGains(CONFIG.quests.newbie[step]), after.goal);
+    }
   }
   /** Recruit: commit the pulls through the authority, then play the PixelUI gacha reveal (gacha.md) for exactly those pull events. */
   private async recruitPull(count: 1 | 10, revision?: number): Promise<void> {
@@ -832,6 +910,7 @@ export class ManagementView {
       this.altarHero = this.selectedHero; this.altarFilter = 'all'; this.tab = 'recruit';
       this.handleAltarClick('release'); this.renderNav(); return;
     }
+    if (button.dataset.goal !== undefined) { this.jumpToGoal(); return; }
     if (button.dataset.skip) {
       void this.command({ type: 'skipGuide', step: state.quests.step, all: button.dataset.skip === 'all' }); return;
     }
@@ -970,7 +1049,7 @@ export class ManagementView {
     }
     if (button.dataset.hero) { if (button.dataset.hero !== this.selectedHero) { this.evolveReview = null; this.skillReview = null; } this.selectedHero = button.dataset.hero; this.loadoutItemOpen = false; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.partyWorkspace === 'heroes' || button.dataset.partyWorkspace === 'formation') { this.cancelFormationGesture(); this.partyWorkspace = button.dataset.partyWorkspace; this.tab = button.dataset.partyWorkspace; if (this.tab === 'heroes') this.enterHeroes(); this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
-    if (button.dataset.heroDetail && isHeroTab(button.dataset.heroDetail)) { this.heroDetailTab = button.dataset.heroDetail; if (this.heroDetailTab !== 'evolve') this.evolveReview = null; if (this.heroDetailTab !== 'skills') this.skillReview = null; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.heroDetail && isHeroTab(button.dataset.heroDetail)) { if (button.dataset.heroDetail === 'evolve' && guideSteps[state.quests.step] === 'evolve') void this.command({ type: 'openEvolve' }); this.heroDetailTab = button.dataset.heroDetail; if (this.heroDetailTab !== 'evolve') this.evolveReview = null; if (this.heroDetailTab !== 'skills') this.skillReview = null; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.partySlot !== undefined) { const index = Number(button.dataset.partySlot); this.selectedPartySlot = index === 1 || index === 2 ? index : 0; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.assign) { if (this.formationPending) return; const ids = formationDrop(state.partyIds, state.roster.map(hero => hero.id), button.dataset.assign, this.selectedPartySlot); if (ids) void this.submitFormation(ids, state.revision); else { this.message = 'Choose a different owned hero for that slot.'; this.renderStatus(); } return; }
     if (button.dataset.lockHero) { void this.command({ type: 'lockHero', heroId: button.dataset.lockHero, locked: button.dataset.locked !== 'true' }); return; }
@@ -992,6 +1071,7 @@ export class ManagementView {
     else if (action === 'auto-party') void this.command({ type: 'autoParty', preset: state.partyPreset ?? 'balanced' });
     else if (action === 'auto-equip') void this.command({ type: 'autoEquip' });
     else if (action === 'choose-0' || action === 'choose-1') void this.command({ type: 'chooseChest', keep: action === 'choose-0' ? 0 : 1 });
+    else if (action === 'speed') { const next = state.speed === 3 ? 1 : state.speed === 2 ? 3 : 2; this.client.cue?.('ui_click'); void this.command({ type: 'setSpeed', speed: next }); }
     else if (action === 'retry' && !this.campaignPending) { this.campaignPending = true; this.renderHeader(); void this.command({ type: 'retry' }); }
     else if (action === 'upgrade' && this.selectedGear) {
       const item = state.inventory.find(value => value.id === this.selectedGear);
@@ -1791,9 +1871,9 @@ export class ManagementView {
     }).join('');
     const list = rows.filter(row => row.group === this.questGroup);
     const description = { Newbie: 'Finish or skip the walkthrough to collect your Elite tickets.', Daily: 'Daily quests renew at 00:00 UTC.', Milestones: 'Claim each achievement once per account.' };
-    const rewards = (reward: Reward) => Object.entries(reward).map(([key, amount]) => {
-      const label = key === 'normal' || key === 'elite' ? title(key) + ' ticket' + (amount === 1 ? '' : 's') : key;
-      return `<span class="quest-reward">${key === 'normal' || key === 'elite' ? `<i class="ticket-icon ${key === 'elite' ? 'elite-ticket' : ''}"></i>` : ''}${fmt(amount)} ${label}</span>`;
+    const rewards = (reward: Reward) => rewardGains(reward).map(gain => {
+      const lead = gain.key === 'normal' || gain.key === 'elite' ? `<i class="ticket-icon ${gain.key === 'elite' ? 'elite-ticket' : ''}"></i>` : icon(gainIcon[gain.key]);
+      return `<span class="quest-reward">${lead}${esc(gainLabel(gain).slice(1))}</span>`;
     }).join('');
     const cards = list.map(row => `<li class="quest-row" data-status="${row.status}">
       <div><strong>${row.title}</strong><small>${row.status === 'Skipped' ? 'Skipped' : row.value + ' / ' + row.target}</small></div>
@@ -1817,9 +1897,10 @@ export class ManagementView {
       formation: ['formation', '[data-action="auto-party"]', 'In Formation, apply a preset or assign a hero.'],
       summon: ['recruit', '[data-action="pull-one"]', 'Spend a ticket in Recruit to summon a hero.'],
       equip: ['heroes', '[data-action="equip-selected"], [data-equip-item]:not([aria-pressed="true"]), [data-loadout-slot="weapon"]', 'In Heroes → Items, choose a slot and equip an item.'],
-      upgrade: ['heroes', '[data-action="equip-upgrade"], [data-action="upgrade"], [data-loadout-slot="weapon"]', 'Choose an item and enhance it.'],
       journal: ['quests', '', 'Open Quests to see your rewards.'],
-      claim: ['quests', '[data-claim], [data-quest-group="Newbie"]', 'Collect a ready reward from the quest journal.'],
+      claim: ['quests', '[data-claim], [data-quest-group="Newbie"]', 'Collect a ready reward. Some give Rations for Level Up.'],
+      levelUp: ['heroes', '[data-progression-control="next"], [data-hero-detail="levelUp"]', 'In Heroes → Level Up, feed Rations to raise a hero.'],
+      evolve: ['heroes', '[data-hero-detail="evolve"]', 'Open Evolve. Each rank uses one of that hero\'s own Stones (from duplicate summons) plus gold.'],
     } as const;
     const [tab, selectors, hint] = hints[step];
     // Prefer the actual action over earlier controls that lead to it.
@@ -1832,7 +1913,8 @@ export class ManagementView {
     // On Heroes the arrow leads to another tab. Keep the dossier and its confirmation controls usable.
     if (this.tab === 'heroes') { box.hidden = true; return; }
     box.hidden = false;
-    const content = `<b>Walkthrough · ${state.quests.step + 1} / ${guideSteps.length}</b><p>${hint}</p><div>
+    const reward = rewardGains(CONFIG.quests.newbie[step]).map(gainLabel).join(' · ');
+    const content = `<b>Walkthrough · ${state.quests.step + 1} / ${guideSteps.length}</b><p>${hint}</p>${reward ? `<small class="guide-reward">Reward ${esc(reward)}</small>` : ''}<div>
       ${button('skip-step', 'Skip step', 'data-skip="step"')}${button('skip-guide', 'Skip tutorial', 'data-skip="all"')}</div>`;
     if (box.dataset.step !== step) { box.innerHTML = content; box.dataset.step = step; }
     const root = this.root.getBoundingClientRect(), rect = target.getBoundingClientRect();

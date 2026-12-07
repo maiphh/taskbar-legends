@@ -24,7 +24,7 @@ export function createState(seed = 1, options: { starterGear?: boolean } = {}): 
   for (const id of ['mw1', 'priest']) if (!roster.some(hero => hero.id === id)) roster.push({ id, level: 1, xp: 0, evolve: 0, stones: 0, equipment: blankEquipment(), runes: emptyRunes() });
   const state: GameState = {
     version: 4, balance: CONFIG.version, tick: 0, rng: normalized, seed: normalized, enhanceRng: (normalized ^ ENHANCE_SEED_XOR) >>> 0, runeRng: (normalized ^ RUNE_DROP_XOR) >>> 0, runeEnhanceRng: (normalized ^ RUNE_ENHANCE_XOR) >>> 0, shards: 0, gold: 0,
-    quests: newQuestState(), eliteTickets: 0, elite: { pulls: 0, foundLegendary: false, pity: 0, newHero: 0 },
+    quests: newQuestState(), eliteTickets: 0, speed: 1, elite: { pulls: 0, foundLegendary: false, pity: 0, newHero: 0 },
     tickets: CONFIG.rewards.startingTickets, pity: 0, highestCleared: 0, progress: { kind: 'PUSHING', stage: 1 },
     phase: { kind: 'battle' }, wave: 1, encounter: 0, stageStartedTick: 0, attemptPower: 0,
     combatRules: 'party-v2', partyPreset: 'balanced', roster, partyIds: ['mw2', 'mw1', 'priest'],
@@ -205,6 +205,8 @@ export function input(state: GameState, action: Action): void {
   switch (action.type) {
     case 'claimQuest': claimQuest(state, action.id, action.day); return;
     case 'openQuests': advanceGuide(state, 'journal'); return;
+    case 'openEvolve': advanceGuide(state, 'evolve'); return;
+    case 'setSpeed': state.speed = action.speed; return;
     case 'skipGuide': skipGuide(state, action.step, action.all); return;
     case 'releaseHero': case 'buyAltar': case 'refreshAltar': applyAltarAction(state, action); return;
     case 'rankSkill': applySkillRank(state, action); return;
