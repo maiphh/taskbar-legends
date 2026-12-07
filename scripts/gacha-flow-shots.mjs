@@ -1,4 +1,3 @@
-/* global window, document, process, requestAnimationFrame */
 import assert from 'node:assert/strict';
 import { copyFile, mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';

@@ -1,4 +1,3 @@
-/* global window, document, CanvasRenderingContext2D */
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync } from 'node:fs';
 import process from 'node:process';

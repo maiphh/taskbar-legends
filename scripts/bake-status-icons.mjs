@@ -1,4 +1,3 @@
-/* global console */
 /**
  * Bake public/ui/status-icons.png — horizontal strip of 12×9px cells
  * (11 glyphs + overflow placeholder). Run: node --import tsx scripts/bake-status-icons.mjs

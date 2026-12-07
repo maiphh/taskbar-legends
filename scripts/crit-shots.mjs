@@ -1,4 +1,3 @@
-/* global process, window, document, console, setTimeout, clearTimeout, localStorage */
 import { mkdir } from 'node:fs/promises';
 import { spawn, spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
