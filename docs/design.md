@@ -150,7 +150,7 @@ Campaign states include PUSHING, FARMING, BOSS_READY, BOSS_FIGHT and COMPLETE. A
 
 A pull costs one Normal or Elite ticket. Normal stops at Epic. Elite has a 16% Legendary base chance and guarantees a Legendary within the first ten Elite pulls. A duplicate of a hero below E6 grants one of that hero's Stones. At E6, every rarity grants that rarity's shard rate.
 
-The Quests journal offers seven walkthrough steps, four daily tasks and six milestones. Completing or skipping the guide unlocks a one-time manual claim for ten Elite tickets. See the full odds, pity rules, reward tables and seven-day comparison in [Quests and summon tickets](quests.md).
+The Quests journal offers eight walkthrough steps, four daily tasks and six milestones. Completing or skipping the guide unlocks a one-time manual claim for ten Elite tickets. See the full odds, pity rules, reward tables and seven-day comparison in [Quests and summon tickets](quests.md).
 
 ## 9. Idle and offline
 - While the app is open, the sim runs in real time with full rewards.

@@ -20,14 +20,17 @@ These are base odds, before guarantees. Normal retains the former Common, Rare a
 
 | Newbie step, in order | Claimable reward |
 |---|---|
-| Clear a campaign battle | 100 gold |
+| Clear a campaign battle | 100 gold, 2 Basic Rations |
 | Set formation or apply a preset | 100 gold |
 | Summon once | 1 Normal |
-| Equip or transfer gear | 150 gold |
-| Upgrade gear | 1 Normal |
+| Equip or transfer gear | 150 gold, 3 Basic Rations |
 | Open Quests | 100 gold |
 | Claim a quest reward | 5 shards |
+| Level Up a hero with Rations | 1 Normal |
+| Open Evolve (or evolve a hero) | 300 gold |
 | Finish the walkthrough | 10 Elite |
+
+The walkthrough and the next-goal banner are described in [First ten minutes](first-ten-minutes.md).
 
 Battles start automatically, so the guide advances on a settled campaign clear. **Skip step** moves to the next hint. **Skip tutorial** finishes the chain. Completed steps keep their rewards, skipped steps forfeit their individual rewards, and both paths unlock graduation. Existing accounts enter with the guide skipped, all old tickets in the Normal wallet, the graduation reward ready, and zero Elite pulls. They can claim graduation once.
 
