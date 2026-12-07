@@ -35,12 +35,12 @@ export class NativeRpc<TReply extends RpcReply = RpcReply> {
     });
   }
 
-  request(requestId: string, payload: unknown): Promise<TReply> {
+  request(requestId: string, payload: unknown, timeoutMs = this.timeoutMs): Promise<TReply> {
     if (this.disposed) return Promise.reject(new Error('Management client has been disposed.'));
     if (this.pending.has(requestId)) return Promise.reject(new Error('A request with this ID is already pending.'));
     const generation = this.generation;
     return new Promise<TReply>((resolve, reject) => {
-      const entry: Pending<TReply> = { timer: setTimeout(() => this.settleFailure(requestId, entry, new Error('Game authority did not respond.')), this.timeoutMs), generation, payload, resolve, reject };
+      const entry: Pending<TReply> = { timer: setTimeout(() => this.settleFailure(requestId, entry, new Error('Game authority did not respond.')), timeoutMs), generation, payload, resolve, reject };
       this.pending.set(requestId, entry);
       if (this.readyError) this.settleFailure(requestId, entry, this.readyError);
       else if (this.ready) this.dispatch(requestId, entry);

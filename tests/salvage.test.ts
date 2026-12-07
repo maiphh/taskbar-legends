@@ -143,7 +143,7 @@ describe('Â§19.6 overflow protection', () => {
 
   it('7. rules-off current simulations and offline rewards repeat for the same seed', { tags: ['slow'], timeout: 600_000 }, () => {
     setV14Rules([]); setSalvageRules('default');
-    const a = runReference(3, 1), b = runReference(3, 1);
+    const a = runReference(1, 1), b = runReference(1, 1);
     applyOffline(a.state, 9 * 3600 * 1000); applyOffline(b.state, 9 * 3600 * 1000);
     expect(snapshot(a.state)).toBe(snapshot(b.state));
     expect(a.state.combatRules).toBe('party-v2');

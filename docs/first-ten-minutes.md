@@ -46,6 +46,8 @@ A toast lists what you gained, with icons, and the next goal underneath:
 - finishing a walkthrough step (management and the compact strip);
 - Rations found in battle (stage clears and chests), on the compact strip.
 
+When the game is online, claiming a walkthrough or journal reward goes through the `claim_quest` server command, so the gold, tickets, shards, and Basic Rations stay in the server wallet after the next sync. Quest *progress* still comes from the device.
+
 Duplicate summons already show "+1 &lt;Hero&gt; Stone" in the Recruit reveal and history. The welcome-back panel covers offline rewards. Toasts do not animate when reduced motion is on (the OS setting or the in-game Reduce visual motion setting).
 
 ## Speed toggle (1× / 2× / 3×)
