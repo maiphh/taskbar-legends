@@ -166,6 +166,8 @@ describe('server economy', () => {
     expect(response).not.toHaveProperty('error');
     expect(account.state.roster[0]!.skillRank).toBe((hero.skillRank ?? 0) + 1);
     expect(account.state.materials.tomes).toBe(0); expect(account.state.gold).toBe(0);
+    expect(account.ledger).toEqual(expect.arrayContaining([{ currency: 'tomes', delta: -CONFIG.skillTomes.tomesPerRank }, { currency: 'gold', delta: -CONFIG.skillTomes.ranks[0]!.gold }]));
+    expect(account.ledger).toHaveLength(2);
   });
   it('upgrades a pre-1.17 save blob: stars to evolve ranks, banked copies to Stones, Acolytes to Rations', () => {
     const account = new MemoryAccount(10);

@@ -182,7 +182,7 @@ Guest creation and `/auth/link` are not retried. Other mutating calls retry netw
 These are bounds, not a combat replay.
 
 - Pulls and enhancements spend the server wallet. A short balance rolls the transaction back and writes no ledger row.
-- Gear and runes are created only by server rolls (`pull`, stage chests, rune drops). Snapshot edits to level, stats, or new ids are discarded.
+- Gear and runes are created only by server rolls (`pull`, stage chests, rune drops). Snapshot edits to Stones, evolve rank, skill rank, wallet balances, materials, or new item ids are discarded. Snapshot hero level and XP are kept (see Client-owned above).
 - Enhancement uses the server `enhanceRng` / `runeEnhanceRng` streams and the shared cost and success tables.
 - Pulls use the server gacha stream and pity counters.
 - Per player, per minute, counted from `sync_log`: 30 pulls and 60 enhancement attempts. Auto-enhance counts each attempt and stops at the remaining budget.
@@ -190,7 +190,7 @@ These are bounds, not a combat replay.
 - `offline_claim` uses server time since `last_server_ts`, refuses gaps under one second (`offline_required`), and `applyOffline` caps rewards at eight hours. Farm-proof seconds are clamped up to the same stage floor before that math runs, so a tiny client proof cannot inflate clears.
 - At most 32 commands per sync. Banned players are forbidden.
 
-Party power is not attested. Hero progression and quests stay client-claimed. That is the known limit of the free-tier CPU budget.
+Party power is not attested. Evolve, Level Up (`feed_rations`), Skill Tome ranks, and Shard Altar actions are server commands, but hero level and XP from snapshots, party lock, equipment and rune loadout, quests, and live Hall drops stay client-claimed. That is the known limit of the free-tier CPU budget.
 
 ## Free-tier fit
 
@@ -240,7 +240,7 @@ Do not run these from a feature task. They publish the Worker and point the clie
 1. `npx wrangler login` from `worker/` (Wrangler 4 uses this account for the `taskbar-legends-api` Worker).
 2. `npx wrangler secret put DATABASE_URL` with the production Neon connection string, and `npx wrangler secret put GUEST_TOKEN_SECRET` with a new long random secret. Do not reuse the dev secret.
 3. Set Worker vars for the production Neon Auth project and origins: `NEON_AUTH_JWKS_URL`, `NEON_AUTH_BASE_URL`, and `ALLOWED_ORIGINS`. Include `https://maiphh.github.io`, `tauri://localhost`, `http://tauri.localhost`, and the deployed origin (the `workers.dev` host or the custom domain).
-4. `npx wrangler deploy` from `worker/`.
+4. Run `npm --prefix worker run migrate` against the production database first (with the production `DATABASE_URL` in the environment). This Worker expects migration `0004_rations_stones.sql`: a database that still has `acolyte1`–`acolyte6` wallet rows fails to load those players. Then `npx wrangler deploy` from `worker/`.
 5. Add that `workers.dev` host or custom domain to `ALLOWED_ORIGINS` if it was not known before the first deploy, then deploy again so browsers can call it.
 6. In the Neon Auth project, add `https://maiphh.github.io` (and the desktop redirect origin, if Google sign-in should finish there) to the trusted domains.
 7. Pages: add repository variables `VITE_API_URL` (the Worker origin) and `VITE_NEON_AUTH_URL` (the Neon Auth base URL). Pass both into the build step of `.github/workflows/pages.yml` (`npm run build`). Until those are set, the GitHub Pages build stays offline and Settings shows "Server not configured".
