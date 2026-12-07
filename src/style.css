@@ -1471,3 +1471,53 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 [data-preset="960"] .rune-detail .gear-actions .px-btn { height:26px; min-height:26px; }
 .rune-sub-list { list-style-position:inside; padding-left:2px; }
 .rune-loose { margin:0 0 4px; font-size:11px; }
+
+/* ── First ten minutes: next-goal banner, speed toggle, reward toasts (docs/first-ten-minutes.md) ───────────── */
+.px-menu[data-layout="v2"] .management-header { --px-wallet-w: 380px; }
+.px-menu[data-layout="v2"] .px-speed { position:absolute; top:12px; right:calc(72px + var(--px-wallet-w)); width:44px; height:32px; }
+.px-menu[data-layout="v2"] .px-speed[data-speed="2"] .px-btn-label, .px-menu[data-layout="v2"] .px-speed[data-speed="3"] .px-btn-label { color:#e9bd68; }
+.px-menu[data-layout="v2"] .px-goal { position:absolute; top:8px; left:300px; right:calc(124px + var(--px-wallet-w)); height:40px; min-width:0; margin:0; padding:3px 8px 3px 6px;
+  display:grid; grid-template-rows:16px 14px; gap:2px; text-align:left; color:#f2e9cf; background:#202c39; border:0; border-left:3px solid #e9bd68;
+  box-shadow:inset 0 0 0 1px #536276; font:12px/16px var(--game-font); cursor:pointer; image-rendering:pixelated; }
+.px-menu[data-layout="v2"] .px-goal[hidden] { display:none; }
+.px-menu[data-layout="v2"] .px-goal:hover { background:#293948; }
+.px-menu[data-layout="v2"] .px-goal:focus-visible { outline:1px solid #f2e9cf; outline-offset:-3px; }
+.px-goal-top, .px-goal-bottom { display:flex; align-items:center; gap:6px; min-width:0; white-space:nowrap; }
+.px-goal-top b { flex:none; color:#e9bd68; font-weight:400; }
+.px-goal-title { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.px-goal-bar { flex:1 1 40px; min-width:24px; height:6px; background:#151b27; box-shadow:0 0 0 1px #536276; }
+.px-goal-bar em { display:block; height:100%; background:#6bbfc9; }
+.px-goal-reward { flex:none; display:inline-flex; align-items:center; gap:3px; color:#ffe38c; font-size:11px; line-height:14px; }
+.px-goal-reward .px-icon { width:14px; height:14px; }
+.px-menu[data-layout="v2"] .management-header:has(.px-run[data-paused="true"]) .px-goal { left:440px; }
+/* 960: the title keeps only its icon so the goal has room; the paused label moves next to it. */
+.px-menu[data-layout="v2"][data-preset="960"] h1 { font-size:0; gap:0; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-goal { left:68px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-run[data-paused="true"] { left:64px; top:18px; }
+.px-menu[data-layout="v2"][data-preset="960"] .management-header:has(.px-run[data-paused="true"]) .px-goal { left:180px; }
+.guide-hint .guide-reward { display:block; margin:-4px 0 8px; color:#ffe38c; font:11px/14px var(--game-font); }
+.px-menu[data-layout="v2"] .px-reward-toast:not([hidden]) { position:absolute; z-index:41; top:64px; left:50%; transform:translateX(-50%); min-width:240px; max-width:420px; padding:8px 12px;
+  display:flex; flex-direction:column; gap:4px; color:#f2e9cf; background:#202c39; border:4px solid var(--px-gold,#e9bd68); box-shadow:inset 0 0 0 3px #735329,2px 2px 0 #101820;
+  font:12px/16px var(--game-font); image-rendering:pixelated; pointer-events:none; }
+.px-reward-toast b { color:#fff4bf; }
+.px-reward-toast ul { display:flex; flex-wrap:wrap; gap:4px 12px; margin:0; padding:0; list-style:none; }
+.px-reward-toast li { display:inline-flex; align-items:center; gap:4px; color:#ffe38c; }
+.px-reward-toast small { color:#b8c4cf; font-size:11px; }
+.reward-pop { animation: reward-pop-in 320ms steps(4,end); }
+@keyframes reward-pop-in { 0% { opacity:0; margin-top:8px; } 60% { opacity:1; margin-top:-2px; } 100% { opacity:1; margin-top:0; } }
+@media (prefers-reduced-motion: reduce) { .reward-pop { animation:none !important; } }
+.reward-pop[data-reduced-motion="true"], .px-menu[data-frozen="true"] .reward-pop { animation:none !important; }
+/* Compact lane */
+#compact-menu-bar button#compact-speed-button { width:calc(36px * var(--z)); }
+#compact-speed-button[data-speed="2"], #compact-speed-button[data-speed="3"] { color:#e9bd68; }
+body.native-shell #goal-chip { pointer-events:none; }
+#goal-chip:not([hidden]) { position:absolute; z-index:2; right:4px; bottom:4px; zoom:var(--px-z,1); max-width:min(320px, calc(100% - 12px)); height:18px; margin:0; padding:0 4px 0 3px;
+  display:flex; align-items:center; gap:4px; color:#f2e9cf; background:#282430; border:0; border-left:2px solid #e9bd68; font:12px/16px var(--game-font); white-space:nowrap; cursor:pointer; image-rendering:pixelated; }
+#goal-chip b { flex:none; color:#e9bd68; font-weight:400; }
+#goal-chip span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+#goal-chip img { flex:none; }
+#goal-chip:focus-visible { outline:1px solid #f2e9cf; outline-offset:-2px; }
+#reward-toast:not([hidden]) { position:absolute; z-index:3; top:32px; left:4px; zoom:var(--px-z,1); height:18px; display:flex; align-items:center; gap:6px; padding:0 6px 0 3px;
+  border-left:2px solid #e9bd68; background:#282430; color:#ffe38c; font:12px/16px var(--game-font); white-space:nowrap; pointer-events:none; image-rendering:pixelated; }
+#reward-toast b { color:#fff4bf; font-weight:400; }
+#reward-toast span { display:inline-flex; align-items:center; gap:3px; }

@@ -17,7 +17,7 @@ import { Renderer } from './renderer';
 import { presentationReducedMotionPreference, setPresentationReducedMotionPreference } from './pixel-ui';
 import type { GameDebug } from './debug';
 import type { HitRegion } from './renderer';
-import type { Action } from './core/model';
+import type { Action, GameState } from './core/model';
 import { startDesktop } from './platform/desktop/tauri';
 import { ManagementAuthority } from './management/authority';
 import { ManagementView } from './management/view';
@@ -31,6 +31,9 @@ import { addRune, equipRune } from './core/runes';
 import { beginEncounter } from './core/combat';
 import { consumeNewEvents } from './legendary-events';
 import { settleVisibleFrame, simulatedWallMs } from './frame-budget';
+import { nextGoal } from './core/goals';
+import { guideSteps } from './core/quests';
+import { gainIcon, gainLabel, rewardGains, walletGains, type Gain, type WalletView } from './reward-feedback';
 
 function element(id: string): HTMLElement {
   const value = document.getElementById(id); if (!value) throw new Error(`Missing UI element ${id}`); return value;
@@ -79,6 +82,62 @@ function setCompactSettings(next: CompactPrefs): void {
   window.dispatchEvent(new CustomEvent('compact-prefs-change', { detail: compactPrefs }));
 }
 const managementRoot = element('management'), compactMenu = element('compact-menu-bar');
+const speedButton = element('compact-speed-button') as HTMLButtonElement, goalChip = element('goal-chip') as HTMLButtonElement, rewardToast = element('reward-toast');
+let rewardToastTimer = 0, goalChipAt = 0, goalChipKey = '';
+let rewardBaseline: { state: GameState; step: number; wallet: WalletView } | null = null;
+const walletView = (value: GameState): WalletView => ({ gold: value.gold, tickets: value.tickets, eliteTickets: value.eliteTickets, shards: value.shards,
+  materials: { tomes: value.materials.tomes, rations: { ...value.materials.rations } }, roster: value.roster.map(hero => ({ id: hero.id, stones: hero.stones })) });
+/** Compact reward toast (top-left loot row): what was gained, with icons. Hidden while management is open. */
+function showRewardToast(heading: string, gains: Gain[]): void {
+  if (!managementRoot.hidden || !gains.length || !legendaryToast.hidden) return;
+  rewardToast.replaceChildren();
+  const title = document.createElement('b'); title.textContent = heading; rewardToast.append(title);
+  for (const gain of gains.slice(0, 3)) {
+    const line = document.createElement('span'), img = document.createElement('img');
+    img.src = `${import.meta.env.BASE_URL}ui/icon-${gainIcon[gain.key]}.png`; img.alt = ''; img.width = 16; img.height = 16;
+    line.append(img, gainLabel(gain)); rewardToast.append(line);
+  }
+  rewardToast.dataset.reducedMotion = String(renderer.ui.reducedMotion);
+  rewardToast.hidden = false; rewardToast.classList.remove('reward-pop'); void rewardToast.offsetWidth; rewardToast.classList.add('reward-pop');
+  window.clearTimeout(rewardToastTimer);
+  rewardToastTimer = window.setTimeout(() => { rewardToast.hidden = true; }, 3200);
+}
+/** Live feedback: a finished walkthrough step, or Rations found in battle (stage clears and chests). Offline gains use the welcome panel. */
+function trackRewards(): void {
+  if (rewardBaseline?.state !== state) { rewardBaseline = { state, step: state.quests.step, wallet: walletView(state) }; return; }
+  const before = rewardBaseline, after = walletView(state);
+  if (state.quests.step > before.step && before.step < guideSteps.length) {
+    const step = guideSteps[before.step]!;
+    showRewardToast(`Step ${before.step + 1}/${guideSteps.length} done · claim in Quests`, rewardGains(CONFIG.quests.newbie[step]));
+  } else {
+    const found = walletGains(before.wallet, after).filter(gain => gain.key === 'basic' || gain.key === 'fine' || gain.key === 'rich');
+    if (found.length && after.gold >= before.wallet.gold) showRewardToast('Found', found);
+  }
+  rewardBaseline = { state, step: state.quests.step, wallet: after };
+}
+/** Speed toggle label and the compact next-goal chip (refreshed at most twice a second). */
+function renderCompactHud(): void {
+  const label = `${state.speed}×`;
+  if (speedButton.textContent !== label) {
+    speedButton.textContent = label;
+    speedButton.setAttribute('aria-label', `Battle speed ${state.speed}x. Activate for ${state.speed === 3 ? 1 : state.speed + 1}x. Offline rewards are not affected.`);
+    speedButton.dataset.speed = String(state.speed); resize();
+  }
+  const now = performance.now(); if (now - goalChipAt < 500) return; goalChipAt = now;
+  const goal = nextGoal(state);
+  const key = goal ? `${goal.id}:${goal.value}/${goal.target}` : '';
+  if (key === goalChipKey) return; goalChipKey = key;
+  goalChip.hidden = !goal; if (!goal) return;
+  const reward = rewardGains(goal.reward)[0];
+  goalChip.replaceChildren();
+  const lead = document.createElement('b'); lead.textContent = goal.step ? `${goal.step.index}/${goal.step.total}` : 'Goal';
+  const text = document.createElement('span'); text.textContent = goal.title;
+  goalChip.append(lead, text);
+  if (reward) { const img = document.createElement('img'); img.src = `${import.meta.env.BASE_URL}ui/icon-${gainIcon[reward.key]}.png`; img.alt = ''; img.width = 16; img.height = 16; goalChip.append(img); }
+  goalChip.setAttribute('aria-label', `Next goal${goal.step ? `, step ${goal.step.index} of ${goal.step.total}` : ''}: ${goal.title}.${reward ? ` Reward ${gainLabel(reward)}.` : ''} Open management.`);
+}
+speedButton.addEventListener('click', () => { action({ type: 'setSpeed', speed: state.speed === 3 ? 1 : state.speed === 2 ? 3 : 2 }); audio.play('ui_click'); });
+goalChip.addEventListener('click', () => { if ('__TAURI_INTERNALS__' in window) return; void openManagement('home').then(() => managementView?.openGoal()); });
 let managementView: ManagementView | null = null, internalRequest = 0;
 let lastFrame = performance.now(), lastSave = lastFrame, noticeUntil = 0;
 let legendaryNoticeSeq = 0;
@@ -145,6 +204,7 @@ function domHitRegions(): HitRegion[] {
   const regions: HitRegion[] = [];
   const add = (node: Element, kind: HitRegion['kind'], id: string) => { const box = node.getBoundingClientRect(); if (box.width > 0 && box.height > 0) regions.push({ kind, id, x: box.left, y: box.top, width: box.width, height: box.height }); };
   for (const node of document.querySelectorAll('#compact-menu-bar:not([hidden]) button, #edit-overlay:not([hidden]) button')) if (!(node as HTMLElement).hidden) add(node, 'hud', node.id);
+  if (!goalChip.hidden && !('__TAURI_INTERNALS__' in window)) add(goalChip, 'hud', goalChip.id);
   if (!managementRoot.hidden) add(managementRoot, 'panel', 'management');
   return regions;
 }
@@ -227,7 +287,7 @@ function welcomeData(result: ReturnType<typeof applyOffline>, beforeSeq: number)
 /** Fold one visible frame into combat and the session debt. Debt is not cleared here. */
 function absorbVisibleFrame(elapsedMs: number): void {
   setQuestDay(state, utcDay(Date.now()));
-  const settled = settleVisibleFrame(state, { accumulatorMs, unsimulatedDebtMs }, elapsedMs, Date.now(), paused);
+  const settled = settleVisibleFrame(state, { accumulatorMs, unsimulatedDebtMs }, elapsedMs, Date.now(), paused, state.speed);
   accumulatorMs = settled.accumulatorMs;
   unsimulatedDebtMs = settled.unsimulatedDebtMs;
 }
@@ -286,6 +346,7 @@ function render(): void {
     }
   });
   renderer.render(state, paused);
+  trackRewards(); renderCompactHud();
   const status = statusText(state); if (liveStatus.textContent !== status) liveStatus.textContent = status;
   if (performance.now() > noticeUntil) notice.textContent = '';
   } finally { rendering = false; }

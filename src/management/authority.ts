@@ -1,4 +1,5 @@
 import { questRows, setQuestDay, utcDay } from '../core/quests';
+import { nextGoal, type Goal } from '../core/goals';
 import { altarReason, altarShelf, type AltarShelf } from '../core/shard-altar';
 import { skillRankReason } from '../core/skill-tomes';
 import { evolveReason, feedReason } from '../core/hero-progression';
@@ -34,6 +35,9 @@ export interface ManagementSnapshot {
   heroStats: Record<string, ReturnType<typeof heroStats>>; stats: GameState['stats']; balance: string; pityLegendary?: number; pityNewHero?: number; gearFortune?: number;
   eliteTickets: number;
   quests: { step: number; day: number; rows: ReturnType<typeof questRows> };
+  /** Next-goal banner. */
+  goal: Goal | null;
+  speed: GameState['speed'];
   recruit: { cost: number; normal: ReturnType<typeof recruitMeters>; elite: ReturnType<typeof recruitMeters>; beginnerRemaining: number };
   recentPulls: { seq: number; heroId: string; rarity: Rarity; duplicate: boolean; reward?: 'copy' | 'gold' | 'tome' | 'shards' | 'stone'; pity: string | boolean | null }[];
   lastEnhance?: Extract<GameState['events'][number]['data'], { type: 'enhanceAttempt' }>;
@@ -69,7 +73,7 @@ export class ManagementAuthority {
     const quests = { day: this.state.quests.day, step: this.state.quests.step, rows: questRows(this.state) };
     const recentPulls = this.state.events.filter(event => event.data.type === 'pull').slice(-10).map(event => event.data.type === 'pull' ? ({ seq: event.seq, heroId: event.data.heroId,
       rarity: event.data.rarity, duplicate: event.data.duplicate, reward: event.data.reward, pity: event.data.pity }) : null).filter((value): value is NonNullable<typeof value> => value !== null);
-    return structuredClone({ quests, eliteTickets: this.state.eliteTickets, shards: this.state.shards, altar: this.shelf(), revision: this.revision, paused: this.paused, tick, gold, tickets, pity, lockMax: activeSalvageRules().lockMax, combatRules, halls: this.state.halls, materials: this.state.materials, offline: offlineProjection(this.state), ...(partyPreset ? { partyPreset } : {}), progress, phase, highestCleared, roster, partyIds, deployedPartyIds: this.state.party.map(hero => hero.sourceId), inventory, runes: this.state.runes,
+    return structuredClone({ quests, goal: nextGoal(this.state), speed: this.state.speed, eliteTickets: this.state.eliteTickets, shards: this.state.shards, altar: this.shelf(), revision: this.revision, paused: this.paused, tick, gold, tickets, pity, lockMax: activeSalvageRules().lockMax, combatRules, halls: this.state.halls, materials: this.state.materials, offline: offlineProjection(this.state), ...(partyPreset ? { partyPreset } : {}), progress, phase, highestCleared, roster, partyIds, deployedPartyIds: this.state.party.map(hero => hero.sourceId), inventory, runes: this.state.runes,
       heroStats: derivedStats, recruit, recentPulls,
       lastEnhance: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'enhanceAttempt' }> => data.type === 'enhanceAttempt'),
       lastAutoEnhance: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'autoEnhance' }> => data.type === 'autoEnhance'),
