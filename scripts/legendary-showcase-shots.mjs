@@ -1,4 +1,3 @@
-/* global process, window, document, localStorage */
 import { mkdir, readdir, rm, writeFile, stat } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';

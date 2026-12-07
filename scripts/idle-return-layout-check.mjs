@@ -1,4 +1,3 @@
-/* global window, document, localStorage, process, console, CanvasRenderingContext2D, getComputedStyle */
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';

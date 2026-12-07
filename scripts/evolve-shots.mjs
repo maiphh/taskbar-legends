@@ -1,4 +1,3 @@
-/* global window, document, process, console, HTMLElement, getComputedStyle, localStorage, fetch, setTimeout */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';

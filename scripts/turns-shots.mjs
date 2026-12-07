@@ -1,4 +1,3 @@
-/* global process, window, document, localStorage */
 import { chromium } from 'playwright';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

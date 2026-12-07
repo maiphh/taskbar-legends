@@ -1,4 +1,3 @@
-/* global window, document, localStorage, process, console */
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';

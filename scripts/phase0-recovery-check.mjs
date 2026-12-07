@@ -1,4 +1,3 @@
-/* global process, sessionStorage, localStorage, window, document, Event, DOMException, Storage, console, URL */
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';

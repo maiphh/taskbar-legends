@@ -38,7 +38,7 @@ describe('current party save format', () => {
 });
 describe('save validation', () => {
   const good = (): Record<string, unknown> => JSON.parse(makeSave(referenceRun(4, 20 * 600), 1000)) as Record<string, unknown>;
-  const reject = (mutate: (save: Record<string, any>) => void): void => { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const reject = (mutate: (save: Record<string, any>) => void): void => {
     const save = good(); mutate(save); expect(() => decodeSave(save)).toThrow();
   };
   it('accepts the canonical encoding and rejects bad data', () => {
