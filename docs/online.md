@@ -59,7 +59,7 @@ The client flushes every 45 seconds, on `pagehide` / hidden, when Heroes items o
 
 Server-owned, and ignored if the client sends new values: `seed` and the RNG streams (`rng`, `enhanceRng`, `runeRng`, `runeEnhanceRng`, `elite.rng`), wallet (`gold`, `tickets`, `eliteTickets`, `shards`), materials (skill tomes and Basic / Fine / Rich Rations), each hero's Evolve rank (`evolve`), own Stones (`stones`), and skill rank (`skillRank`), the Shard Altar shelf (`altar`), gear and rune items and their serials (`inventory`, `runes`, `nextGearId`, `nextRuneId`), gacha pity (`pity`, `pityLegendary`, `pityNewHero`, `elite`), stage position (`highestCleared`, `progress`), gear fortune and farm-chest dry streak, offline accrual, pending chest choice, economy revision, and hall records. A snapshot cannot mint heroes, items, Stones, or evolve ranks. Stage advancement happens only through `stage_claim`. Stones are granted only by a server-side duplicate pull (one Stone of that exact hero, or that rarity's shards after E6) and by the one-time upgrade of a pre-1.17 save blob; they are spent only by `evolve_hero`.
 
-Client-owned, kept when the payload is valid: hero level, XP, party lock, equipment, and rune loadout for heroes the server already owns. Stars, banked stars, Anoint, Merge Acolytes, and Essence no longer exist (balance 1.17.0). Party ids are kept only when every id is on that roster. Quests, settings, formation choices, and the other non-server fields travel in the snapshot. Hall clear claims and quest currency claims are not server commands. Those client fields do not grant wallet balances. Known gap: live Hall clears (Ration and Tome drops) still run locally, so those drops are overwritten by the server on the next sync; offline Hall farming is credited server-side through `offline_claim`.
+Client-owned, kept when the payload is valid: hero level, XP, party lock, equipment, and rune loadout for heroes the server already owns. Stars, banked stars, Anoint, Merge Acolytes, and Essence no longer exist (balance 1.17.0). Party ids are kept only when every id is on that roster. Quests, settings, formation choices, and the other non-server fields travel in the snapshot. Quest claims go through `claim_quest`, so walkthrough and journal rewards (gold, tickets, shards, and Basic Rations) credit the server wallet and stay after the next sync. Quest *progress* still arrives in the snapshot (the same trust model as before). Known gap: live Hall clears (Ration and Tome drops) still run locally, so those drops are overwritten by the server on the next sync; offline Hall farming is credited server-side through `offline_claim`.
 
 Public responses redact the RNG streams (`rng`, `enhanceRng`, `runeRng`, `runeEnhanceRng`, `elite.rng` are zeroed). Do not use those fields to decide a confirmed roll. After every successful sync, treat the returned `state` as the cache.
 
@@ -148,6 +148,7 @@ Command results:
 | `altar_refresh` `{ day, refresh }` | `{ refresh }` |
 | `hero_release` `{ hero_id }` | `{ hero_id, shards, tomes }` |
 | `skill_rank` `{ hero_id, rank }` | `{ hero_id, rank }`. Spends a Skill Tome plus gold; skill rank is server-owned. |
+| `claim_quest` `{ id, day }` | `{ id, gold, tickets, elite, shards, basic }`. Credits the quest reward to the server wallet. Already claimed or not ready → `invalid_command`. |
 
 A snapshot sync with `commands: []` is valid and still increments the revision.
 
@@ -159,7 +160,7 @@ Shortcuts take `{ base_revision, idempotency_key, client_id, ...command fields e
 - `POST /stage/claim` with `stage`, `clears` (max 100), `gold`, `xp`
 - `POST /offline/claim` with no time field
 
-Level Up, Evolve, Skill Tome rank, and Shard Altar commands go through `POST /sync` only. A stage claim also rolls the live per-clear Basic Ration chance on the server.
+Level Up, Evolve, Skill Tome rank, Shard Altar, and quest-claim commands go through `POST /sync` only. A stage claim also rolls the live per-clear Basic Ration chance on the server.
 
 Example shortcut:
 
@@ -190,7 +191,7 @@ These are bounds, not a combat replay.
 - `offline_claim` uses server time since `last_server_ts`, refuses gaps under one second (`offline_required`), and `applyOffline` caps rewards at eight hours. Farm-proof seconds are clamped up to the same stage floor before that math runs, so a tiny client proof cannot inflate clears.
 - At most 32 commands per sync. Banned players are forbidden.
 
-Party power is not attested. Evolve, Level Up (`feed_rations`), Skill Tome ranks, and Shard Altar actions are server commands, but hero level and XP from snapshots, party lock, equipment and rune loadout, quests, and live Hall drops stay client-claimed. That is the known limit of the free-tier CPU budget.
+Party power is not attested. Evolve, Level Up (`feed_rations`), Skill Tome ranks, and Shard Altar actions are server commands, but hero level and XP from snapshots, party lock, equipment and rune loadout, and live Hall drops stay client-claimed. Quest progress still travels in the snapshot; only the claim itself is a server command. That is the known limit of the free-tier CPU budget.
 
 ## Free-tier fit
 

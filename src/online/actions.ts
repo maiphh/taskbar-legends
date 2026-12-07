@@ -16,9 +16,10 @@ const serverActionSchema = z.union([
   z.object({ type: z.literal('refreshAltar'), day: z.number().int().nonnegative(), refresh: z.number().int().nonnegative() }).strict(),
   z.object({ type: z.literal('releaseHero'), heroId: z.string().min(1) }).strict(),
   z.object({ type: z.literal('rankSkill'), heroId: z.string().min(1), rank: z.number().int().min(1).max(8) }).strict(),
+  z.object({ type: z.literal('claimQuest'), id: z.string().min(1), day: z.number().int().nonnegative() }).strict(),
 ]);
 
-/** Pulls, enhances, Level Up, Evolve, Skill Tome ranks and Shard Altar actions are server commands in online mode. Anything else stays on the local authority. */
+/** Pulls, enhances, Level Up, Evolve, Skill Tome ranks, Shard Altar actions and quest claims are server commands in online mode. Anything else stays on the local authority. */
 export function serverCommandsFor(action: unknown): Command[] | null {
   const parsed = serverActionSchema.safeParse(action);
   if (!parsed.success) return null;
@@ -34,6 +35,7 @@ export function serverCommandsFor(action: unknown): Command[] | null {
   if (value.type === 'buyAltar') return [{ type: 'altar_buy', day: value.day, refresh: value.refresh, offer: value.offer }];
   if (value.type === 'refreshAltar') return [{ type: 'altar_refresh', day: value.day, refresh: value.refresh }];
   if (value.type === 'rankSkill') return [{ type: 'skill_rank', hero_id: value.heroId, rank: value.rank }];
+  if (value.type === 'claimQuest') return [{ type: 'claim_quest', id: value.id, day: value.day }];
   return [{ type: 'hero_release', hero_id: value.heroId }];
 }
 

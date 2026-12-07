@@ -21,6 +21,7 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('altar_refresh'), day: integer, refresh: integer }).strict(),
   z.object({ type: z.literal('hero_release'), hero_id: z.string().min(1).max(64) }).strict(),
   z.object({ type: z.literal('skill_rank'), hero_id: z.string().min(1).max(64), rank: z.number().int().min(1).max(8) }).strict(),
+  z.object({ type: z.literal('claim_quest'), id: z.string().min(1).max(64), day: integer }).strict(),
 ]);
 export type Command = z.infer<typeof commandSchema>;
 export const syncRequestSchema = z.object({ base_revision: integer, idempotency_key: z.string().min(8).max(128), client_id: z.string().min(1).max(128), snapshot: stateSchema.optional(), commands: z.array(commandSchema).max(32) }).strict();
@@ -39,6 +40,7 @@ export const commandResultSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('altar_refresh'), result: z.object({ refresh: integer }).strict() }).strict(),
   z.object({ type: z.literal('hero_release'), result: z.object({ hero_id: z.string(), shards: integer, tomes: integer }).strict() }).strict(),
   z.object({ type: z.literal('skill_rank'), result: z.object({ hero_id: z.string(), rank: integer }).strict() }).strict(),
+  z.object({ type: z.literal('claim_quest'), result: z.object({ id: z.string(), gold: integer, tickets: integer, elite: integer, shards: integer, basic: integer }).strict() }).strict(),
 ]);
 export type CommandResult = z.infer<typeof commandResultSchema>;
 export const saveResponseSchema = z.object({ revision: integer, state: stateSchema, wallet: walletSchema, items: itemsSchema, server_time_ms: integer }).strict();

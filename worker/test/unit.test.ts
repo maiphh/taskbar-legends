@@ -156,6 +156,26 @@ describe('server economy', () => {
     }
     expect(account.sync(request([{ type: 'altar_buy', day: day + 5, refresh: 0, offer: 'tome' }], account.revision, 'unit-altar-late'), now)).toEqual({ error: 'invalid_command' });
   });
+  it('credits a walkthrough quest claim on the server and ignores a snapshot gold bump', () => {
+    const account = new MemoryAccount(12);
+    const startGold = account.state.gold, startBasic = account.state.materials.rations.basic;
+    account.state.stats.clears = 1; account.state.quests.step = 1;
+    const snapshot = structuredClone(account.state); snapshot.gold = startGold + 999; snapshot.materials.rations.basic = startBasic + 9;
+    expect(account.sync({ ...request([], 0, 'unit-quest-snap'), snapshot }, 1000)).not.toHaveProperty('error');
+    expect(account.state.gold).toBe(startGold);
+    expect(account.state.materials.rations.basic).toBe(startBasic);
+    const response = account.sync(request([{ type: 'claim_quest', id: 'battle', day: account.state.quests.day }], 1, 'unit-quest-01'), 2000);
+    expect(response).not.toHaveProperty('error');
+    expect(account.state.gold).toBe(startGold + 100);
+    expect(account.state.materials.rations.basic).toBe(startBasic + 2);
+    expect(account.state.quests.claimed).toContain('battle');
+    expect(account.ledger).toEqual(expect.arrayContaining([
+      { currency: 'gold', delta: 100 },
+      { currency: 'ration_basic', delta: 2 },
+    ]));
+    expect(account.sync(request([{ type: 'claim_quest', id: 'battle', day: account.state.quests.day }], 2, 'unit-quest-02'), 3000)).toEqual({ error: 'invalid_command' });
+  });
+
   it('ranks a skill on the server and ignores a snapshot skill rank', () => {
     const account = new MemoryAccount(11); const hero = account.state.roster[0]!;
     account.state.materials.tomes = CONFIG.skillTomes.tomesPerRank; account.state.gold = CONFIG.skillTomes.ranks[0]!.gold;

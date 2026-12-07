@@ -4,7 +4,7 @@ import { clearRuneDrop, autoEnhanceRune, enhanceRune, runeEnhanceCost } from '..
 import { applyOffline, expectedFarmRewards } from '../../src/core/save';
 import { applyEvolve, applyFeed, evolveCost, evolveReason, feedReason } from '../../src/core/hero-progression';
 import { altarReason, altarShelf, applyAltarAction, releasePayout, type AltarAction } from '../../src/core/shard-altar';
-import { utcDay } from '../../src/core/quests';
+import { claimQuest, utcDay } from '../../src/core/quests';
 import { applySkillRank, skillRankReason } from '../../src/core/skill-tomes';
 import type { GameState } from '../../src/core/model';
 import type { Command } from '../../src/online/protocol';
@@ -98,6 +98,18 @@ export function runCommand(state: GameState, command: Command, context: CommandC
       if (reason) throw new CommandError(/^Need /.test(reason) ? 'insufficient_funds' : 'invalid_command', reason);
       if (!applySkillRank(state, action)) throw new CommandError('invalid_command', 'Skill rank unavailable');
       return { hero_id: command.hero_id, rank: command.rank };
+    }
+    case 'claim_quest': {
+      const before = { gold: state.gold, tickets: state.tickets, elite: state.eliteTickets, shards: state.shards, basic: state.materials.rations.basic };
+      if (!claimQuest(state, command.id, command.day)) throw new CommandError('invalid_command', 'Quest is not ready to claim.');
+      return {
+        id: command.id,
+        gold: state.gold - before.gold,
+        tickets: state.tickets - before.tickets,
+        elite: state.eliteTickets - before.elite,
+        shards: state.shards - before.shards,
+        basic: state.materials.rations.basic - before.basic,
+      };
     }
     case 'altar_buy': case 'altar_refresh': case 'hero_release': {
       const action: AltarAction = command.type === 'altar_buy' ? { type: 'buyAltar', day: command.day, refresh: command.refresh, offer: command.offer }
