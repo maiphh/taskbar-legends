@@ -90,8 +90,10 @@ describe('Neon Worker integration', () => {
     expect((resolved.body as SyncResponse).revision).toBe(current.revision + 1);
     const ledger = await pool.query('SELECT currency, delta FROM wallet_ledger WHERE player_id=$1', [playerId]);
     expect(ledger.rows.filter(row => row.currency === 'tickets' && Number(row.delta) < 0)).toHaveLength(1);
-    const materials = await pool.query("SELECT currency,balance FROM wallets WHERE player_id=$1 AND currency LIKE 'acolyte%' OR player_id=$1 AND currency='tomes'", [playerId]);
-    expect(materials.rows).toHaveLength(7);
+    const materials = await pool.query("SELECT currency,balance FROM wallets WHERE player_id=$1 AND (currency LIKE 'ration_%' OR currency='tomes')", [playerId]);
+    expect(materials.rows.map(row => row.currency).sort()).toEqual(['ration_basic', 'ration_fine', 'ration_rich', 'tomes']);
+    const retired = await pool.query("SELECT count(*)::int AS n FROM wallets WHERE currency LIKE 'acolyte%'");
+    expect(retired.rows[0].n).toBe(0);
     expect(materials.rows.every(row => Number(row.balance) >= 0)).toBe(true);
   }, 180_000);
 });

@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { gearSchema, itemIdSchema, runeIdSchema, runeSchema, stateSchema, ticketTypeSchema } from '../core/model';
+import { altarOfferSchema } from '../config';
 import type { EventData } from '../core/model';
 import type { applyOffline } from '../core/save';
 
 const integer = z.number().int().nonnegative().safe();
-export const walletSchema = z.object({ gold: integer, tickets: integer, eliteTickets: integer, shards: integer, materials: z.object({ tomes: integer, acolytes: z.object({ 1: integer, 2: integer, 3: integer, 4: integer, 5: integer, 6: integer }).strict() }).strict() }).strict();
+export const walletSchema = z.object({ gold: integer, tickets: integer, eliteTickets: integer, shards: integer, materials: z.object({ tomes: integer, rations: z.object({ basic: integer, fine: integer, rich: integer }).strict() }).strict() }).strict();
 export type Wallet = z.infer<typeof walletSchema>;
 export const itemsSchema = z.object({ gear: z.array(gearSchema), runes: z.array(runeSchema) }).strict();
 export type Items = z.infer<typeof itemsSchema>;
@@ -14,6 +15,12 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('rune_enhance'), rune_id: runeIdSchema, target: z.union([z.literal(3), z.literal(6), z.literal(9), z.literal(12), z.literal(15)]).optional() }).strict(),
   z.object({ type: z.literal('stage_claim'), stage: z.number().int().positive(), clears: z.number().int().positive().max(100), gold: integer, xp: integer }).strict(),
   z.object({ type: z.literal('offline_claim') }).strict(),
+  z.object({ type: z.literal('evolve_hero'), hero_id: z.string().min(1).max(64), rank: z.number().int().min(1).max(6) }).strict(),
+  z.object({ type: z.literal('feed_rations'), hero_id: z.string().min(1).max(64), mode: z.enum(['one', 'next', 'cap']), size: z.enum(['basic', 'fine', 'rich']).optional() }).strict(),
+  z.object({ type: z.literal('altar_buy'), day: integer, refresh: integer, offer: altarOfferSchema }).strict(),
+  z.object({ type: z.literal('altar_refresh'), day: integer, refresh: integer }).strict(),
+  z.object({ type: z.literal('hero_release'), hero_id: z.string().min(1).max(64) }).strict(),
+  z.object({ type: z.literal('skill_rank'), hero_id: z.string().min(1).max(64), rank: z.number().int().min(1).max(8) }).strict(),
 ]);
 export type Command = z.infer<typeof commandSchema>;
 export const syncRequestSchema = z.object({ base_revision: integer, idempotency_key: z.string().min(8).max(128), client_id: z.string().min(1).max(128), snapshot: stateSchema.optional(), commands: z.array(commandSchema).max(32) }).strict();
@@ -26,6 +33,12 @@ export const commandResultSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('rune_enhance'), result: z.union([enhanceAttemptSchema, autoSummarySchema]) }).strict(),
   z.object({ type: z.literal('stage_claim'), result: z.object({ stage: integer, clears: integer, first: z.boolean(), gold: integer, xp: integer }).strict() }).strict(),
   z.object({ type: z.literal('offline_claim'), result: z.custom<ReturnType<typeof applyOffline>>() }).strict(),
+  z.object({ type: z.literal('evolve_hero'), result: z.object({ hero_id: z.string(), rank: integer, gold: integer, stones_left: integer }).strict() }).strict(),
+  z.object({ type: z.literal('feed_rations'), result: z.object({ hero_id: z.string(), level: integer, xp: integer, spent: z.object({ basic: integer, fine: integer, rich: integer }).strict() }).strict() }).strict(),
+  z.object({ type: z.literal('altar_buy'), result: z.object({ offer: altarOfferSchema }).strict() }).strict(),
+  z.object({ type: z.literal('altar_refresh'), result: z.object({ refresh: integer }).strict() }).strict(),
+  z.object({ type: z.literal('hero_release'), result: z.object({ hero_id: z.string(), shards: integer, tomes: integer }).strict() }).strict(),
+  z.object({ type: z.literal('skill_rank'), result: z.object({ hero_id: z.string(), rank: integer }).strict() }).strict(),
 ]);
 export type CommandResult = z.infer<typeof commandResultSchema>;
 export const saveResponseSchema = z.object({ revision: integer, state: stateSchema, wallet: walletSchema, items: itemsSchema, server_time_ms: integer }).strict();

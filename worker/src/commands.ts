@@ -2,6 +2,10 @@ import { CONFIG, stageConfig } from '../../src/config';
 import { autoEnhance, chest, enhance, farmChestRoll, grantXp, pull, upgradeCost } from '../../src/core/economy';
 import { clearRuneDrop, autoEnhanceRune, enhanceRune, runeEnhanceCost } from '../../src/core/runes';
 import { applyOffline, expectedFarmRewards } from '../../src/core/save';
+import { applyEvolve, applyFeed, evolveCost, evolveReason, feedReason } from '../../src/core/hero-progression';
+import { altarReason, altarShelf, applyAltarAction, releasePayout, type AltarAction } from '../../src/core/shard-altar';
+import { utcDay } from '../../src/core/quests';
+import { applySkillRank, skillRankReason } from '../../src/core/skill-tomes';
 import type { GameState } from '../../src/core/model';
 import type { Command } from '../../src/online/protocol';
 import { clampFarmProofs } from '../../src/online/state';
@@ -56,8 +60,57 @@ export function runCommand(state: GameState, command: Command, context: CommandC
       grantXp(state, reward.xp * clears, state.partyIds);
       state.stats.clears += clears;
       state.stats.goldEarned += reward.gold * clears;
-      for (let i = 0; i < clears; i++) { if (first && i === 0) chest(state, stage); else farmChestRoll(state, stage); clearRuneDrop(state, stage, first && i === 0); }
+      for (let i = 0; i < clears; i++) {
+        if (first && i === 0) chest(state, stage); else farmChestRoll(state, stage);
+        clearRuneDrop(state, stage, first && i === 0);
+        // Same per-clear Basic Ration chance as a live stage clear, rolled from server time so a client cannot pick the outcome.
+        const roll = (Math.imul(state.seed ^ stage, 0x9e3779b1) ^ Math.imul((Math.floor(context.now / 1000) + i) >>> 0, 0x85ebca6b)) >>> 0;
+        if (roll / 0x100000000 < CONFIG.heroProgression.stageBasicChance) state.materials.rations.basic++;
+      }
       return { stage, clears, first, gold: reward.gold * clears, xp: reward.xp * clears };
+    }
+    case 'evolve_hero': {
+      const action = { type: 'evolveHero' as const, heroId: command.hero_id, rank: command.rank };
+      const reason = evolveReason(state, action);
+      if (reason) {
+        const hero = state.roster.find(h => h.id === command.hero_id);
+        const cost = hero ? evolveCost(hero.evolve + 1) : undefined;
+        throw new CommandError(hero && cost && command.rank === hero.evolve + 1 && (state.gold < cost.gold || hero.stones < 1) ? 'insufficient_funds' : 'invalid_command', reason);
+      }
+      const gold = evolveCost(command.rank)!.gold;
+      if (!applyEvolve(state, action)) throw new CommandError('invalid_command', 'Evolve unavailable');
+      const hero = state.roster.find(h => h.id === command.hero_id)!;
+      return { hero_id: hero.id, rank: hero.evolve, gold, stones_left: hero.stones };
+    }
+    case 'feed_rations': {
+      const action = { type: 'feedRations' as const, heroId: command.hero_id, mode: command.mode, ...(command.size ? { size: command.size } : {}) };
+      const reason = feedReason(state, action);
+      if (reason) throw new CommandError(reason === 'Need Rations.' ? 'insufficient_funds' : 'invalid_command', reason);
+      const before = { ...state.materials.rations };
+      if (!applyFeed(state, action)) throw new CommandError('invalid_command', 'Level Up unavailable');
+      const hero = state.roster.find(h => h.id === command.hero_id)!;
+      const spent = { basic: before.basic - state.materials.rations.basic, fine: before.fine - state.materials.rations.fine, rich: before.rich - state.materials.rations.rich };
+      return { hero_id: hero.id, level: hero.level, xp: hero.xp, spent };
+    }
+    case 'skill_rank': {
+      const action = { type: 'rankSkill' as const, heroId: command.hero_id, rank: command.rank };
+      const reason = skillRankReason(state, action);
+      if (reason) throw new CommandError(/^Need /.test(reason) ? 'insufficient_funds' : 'invalid_command', reason);
+      if (!applySkillRank(state, action)) throw new CommandError('invalid_command', 'Skill rank unavailable');
+      return { hero_id: command.hero_id, rank: command.rank };
+    }
+    case 'altar_buy': case 'altar_refresh': case 'hero_release': {
+      const action: AltarAction = command.type === 'altar_buy' ? { type: 'buyAltar', day: command.day, refresh: command.refresh, offer: command.offer }
+        : command.type === 'altar_refresh' ? { type: 'refreshAltar', day: command.day, refresh: command.refresh } : { type: 'releaseHero', heroId: command.hero_id };
+      // The shelf day is a UTC day number; accept the client's day only within one day of server time.
+      if (action.type !== 'releaseHero' && Math.abs(action.day - utcDay(context.now)) > 1) throw new CommandError('invalid_command', 'Shop day is out of range');
+      const reason = altarReason(state, state.party.map(unit => unit.sourceId), altarShelf(state, action.type === 'releaseHero' ? 0 : action.day), action);
+      if (reason) throw new CommandError(/^Need /.test(reason) ? 'insufficient_funds' : 'invalid_command', reason);
+      const payout = action.type === 'releaseHero' ? releasePayout(action.heroId) : undefined;
+      if (!applyAltarAction(state, action)) throw new CommandError('invalid_command', 'Shard Altar action unavailable');
+      if (action.type === 'buyAltar') return { offer: action.offer };
+      if (action.type === 'refreshAltar') return { refresh: state.altar?.refresh ?? 0 };
+      return { hero_id: action.heroId, shards: payout!.shards, tomes: payout!.tomes };
     }
   }
 }

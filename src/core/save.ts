@@ -55,7 +55,7 @@ function dropEssence(raw: Record<string, unknown>): Record<string, unknown> {
   return { ...raw, shards, ...(materials ? { materials } : {}), ...(events ? { events } : {}) };
 }
 /** Upgrade retired progression fields before the strict v4 state parser runs. */
-function migrateProgression(raw: Record<string, unknown>): Record<string, unknown> {
+export function migrateProgression(raw: Record<string, unknown>): Record<string, unknown> {
   const cleaned = dropEssence(raw);
   const old = (cleaned.roster as Record<string, unknown>[]).some(hero => 'stars' in hero) || !!(cleaned.materials as Record<string, unknown>)?.acolytes;
   if (!old) return cleaned;

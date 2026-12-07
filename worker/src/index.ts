@@ -3,6 +3,7 @@ import { createLocalJWKSet, createRemoteJWKSet, jwtVerify, type JWK } from 'jose
 import { z } from 'zod';
 import { createState } from '../../src/core/game';
 import { parseState, type GameState } from '../../src/core/model';
+import { migrateProgression } from '../../src/core/save';
 import { mergeClientSnapshot, itemsOf, walletKeys, materialKeys, currencyBalance, setCurrencyBalance, walletOf } from '../../src/online/state';
 import { commandSchema, commandResultSchema, linkRequestSchema, syncRequestSchema, type Command, type ErrorCode, type SaveResponse, type SyncRequest, type SyncResponse } from '../../src/online/protocol';
 import { CommandError, runCommand } from './commands';
@@ -48,7 +49,9 @@ function rngOf(state: GameState) { return Object.fromEntries(rngFields.map(key =
 function publicState(state: GameState): GameState { const view = structuredClone(state); view.rng = 0; view.enhanceRng = 0; view.runeRng = 0; view.runeEnhanceRng = 0; view.elite.rng = 0; return view; }
 function publicSave(save: SaveResponse): SaveResponse { const state = publicState(save.state); return { revision: save.revision, state, wallet: walletOf(state), items: itemsOf(state), server_time_ms: save.server_time_ms }; }
 function loadRows(row: { blob: GameState; revision: string | number; last_server_ts: Date; }, wallets: { currency: string; balance: string }[], items: { kind: string; data: unknown }[], rng: { state: Record<string, unknown> }, progress: { best_stage: number }): GameState {
-  const state = { ...row.blob, ...rng.state, highestCleared: progress.best_stage, inventory: items.filter(item => item.kind === 'gear').map(item => item.data), runes: items.filter(item => item.kind === 'rune').map(item => item.data) } as GameState;
+  // Blobs written before 1.17.0 still carry stars/Anoint/Acolytes/Essence; upgrade them the same way a local save is upgraded.
+  const blob = { ...migrateProgression(row.blob as unknown as Record<string, unknown>), version: 4 } as unknown as GameState;
+  const state = { ...blob, ...rng.state, highestCleared: progress.best_stage, inventory: items.filter(item => item.kind === 'gear').map(item => item.data), runes: items.filter(item => item.kind === 'rune').map(item => item.data) } as GameState;
   for (const item of wallets) setCurrencyBalance(state, item.currency, Number(item.balance));
   return parseState(state);
 }

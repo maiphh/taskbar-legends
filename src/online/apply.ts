@@ -53,7 +53,7 @@ export function applyAuthoritative(local: GameState, remote: GameState, mode: 'm
         return id && next.runes.some(rune => rune.id === id && rune.slot === index + 1) ? id : null;
       });
       const runes = [worn[0] ?? null, worn[1] ?? null, worn[2] ?? null, worn[3] ?? null, worn[4] ?? null, worn[5] ?? null] as NonNullable<typeof hero.runes>;
-      return { ...hero, level: live.level, xp: live.xp, stars: live.stars, skillRank: live.skillRank, anointRank: live.anointRank, partyLocked: live.partyLocked, pendingStars: live.pendingStars, equipment, runes };
+      return { ...hero, level: live.level, xp: live.xp, partyLocked: live.partyLocked, equipment, runes };
     });
     if (local.partyIds.every(id => next.roster.some(hero => hero.id === id))) next.partyIds = [...local.partyIds];
   }

@@ -40,7 +40,7 @@ describe('online save store', () => {
     const routed = new RoutedSaveStore(engine, local, new OnlineSaveStore(engine, storage, 'online-cache'));
     const state = createState(2);
     await routed.save({ state, savedAtMs: 5, remainderMs: 1 });
-    expect(storage.getItem('local-save')).toContain('"version":3');
+    expect(storage.getItem('local-save')).toContain('"version":4');
     expect(storage.getItem('online-cache')).toBeNull();
     expect(engine.status().detail).toBe(UNCONFIGURED_DETAIL);
     expect((await routed.load())?.state.seed).toBe(state.seed);

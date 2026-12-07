@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { CONFIG } from '../../src/config';
 import { pull, enhance } from '../../src/core/economy';
-import { applyOffline } from '../../src/core/save';
+import { applyOffline, migrateProgression } from '../../src/core/save';
+import { utcDay } from '../../src/core/quests';
 import { captureEncounterFarmContext } from '../../src/core/farm-proof';
 import { clampFarmProofs, minimumClearSeconds } from '../../src/online/state';
 import { addRune, enhanceRune } from '../../src/core/runes';
@@ -92,6 +93,90 @@ describe('server economy', () => {
     expect(account.sync(request([{ type: 'stage_claim', stage: 1, clears: 1, gold: 999999, xp: 0 }]), 100000)).toEqual({ error: 'invalid_claim' });
     expect(account.sync(request([{ type: 'stage_claim', stage: 1, clears: 1, gold: 0, xp: 0 }]), 100000)).not.toHaveProperty('error');
     expect(account.state.highestCleared).toBe(1);
+  });
+  it('grants a duplicate pull as that hero\'s own Stone on the server, and a snapshot cannot add Stones or ranks', () => {
+    const account = new MemoryAccount(5); account.state.tickets = 200;
+    let stoneEvent: { heroId: string } | undefined;
+    for (let i = 0; i < 60 && !stoneEvent; i++) {
+      const response = account.sync(request([{ type: 'pull', ticket: 'normal' }], account.revision, `unit-pull-${String(i).padStart(4, '0')}`), 1000 + i);
+      expect(response).not.toHaveProperty('error');
+      const data = account.state.events.at(-1)?.data;
+      if (data?.type === 'pull' && data.reward === 'stone') stoneEvent = data;
+    }
+    expect(stoneEvent).toBeDefined();
+    const hero = account.state.roster.find(h => h.id === stoneEvent!.heroId)!;
+    expect(hero.stones).toBeGreaterThan(0);
+    const stones = hero.stones, evolve = hero.evolve;
+    const snapshot = structuredClone(account.state);
+    for (const owned of snapshot.roster) { owned.stones = 99; owned.evolve = 6; }
+    expect(account.sync({ ...request([], account.revision, 'unit-snap-0001'), snapshot }, 5000)).not.toHaveProperty('error');
+    const after = account.state.roster.find(h => h.id === hero.id)!;
+    expect(after.stones).toBe(stones); expect(after.evolve).toBe(evolve);
+  });
+  it('evolves on the server for one own Stone plus gold, and refuses without a Stone with no writes', () => {
+    const account = new MemoryAccount(6); const hero = account.state.roster[0]!;
+    account.state.gold = CONFIG.heroProgression.evolveGold[0]!; hero.stones = 0;
+    const before = structuredClone(account.state);
+    expect(account.sync(request([{ type: 'evolve_hero', hero_id: hero.id, rank: 1 }]), 1000)).toEqual({ error: 'insufficient_funds' });
+    expect(account.state).toEqual(before); expect(account.ledger).toHaveLength(0);
+    account.state.roster[0]!.stones = 1;
+    const response = account.sync(request([{ type: 'evolve_hero', hero_id: hero.id, rank: 1 }], 0, 'unit-evolve-01'), 2000);
+    expect(response).toMatchObject({ results: [{ type: 'evolve_hero', result: { hero_id: hero.id, rank: 1, gold: CONFIG.heroProgression.evolveGold[0], stones_left: 0 } }] });
+    expect(account.state.roster[0]!.evolve).toBe(1); expect(account.state.gold).toBe(0);
+    expect(account.ledger).toEqual([{ currency: 'gold', delta: -CONFIG.heroProgression.evolveGold[0]! }]);
+    expect(account.sync(request([{ type: 'evolve_hero', hero_id: hero.id, rank: 3 }], 1, 'unit-evolve-02'), 3000)).toEqual({ error: 'invalid_command' });
+  });
+  it('feeds Rations on the server and records them in the ration ledger', () => {
+    const account = new MemoryAccount(8); const hero = account.state.roster[0]!;
+    account.state.materials.rations = { basic: 3, fine: 0, rich: 0 };
+    const level = hero.level;
+    const response = account.sync(request([{ type: 'feed_rations', hero_id: hero.id, mode: 'one', size: 'basic' }]), 1000);
+    expect(response).not.toHaveProperty('error');
+    expect(account.state.materials.rations.basic).toBe(2);
+    expect(account.state.roster[0]!.level).toBeGreaterThanOrEqual(level);
+    expect(account.ledger).toEqual([{ currency: 'ration_basic', delta: -1 }]);
+    account.state.materials.rations = { basic: 0, fine: 0, rich: 0 };
+    expect(account.sync(request([{ type: 'feed_rations', hero_id: hero.id, mode: 'next' }], 1, 'unit-feed-02'), 2000)).toEqual({ error: 'insufficient_funds' });
+  });
+  it('sells Shard Altar ration packs on the server and keeps the shop state server-owned', () => {
+    const now = 20_000 * 86_400_000; const day = utcDay(now);
+    const account = new MemoryAccount(9); account.state.shards = 1000; account.state.gold = 1_000_000;
+    let offer: 'rationBasic' | 'rationFine' | undefined;
+    for (const id of ['rationBasic', 'rationFine'] as const) {
+      const response = account.sync(request([{ type: 'altar_buy', day, refresh: 0, offer: id }], account.revision, `unit-altar-${id}`), now);
+      if (!('error' in response)) { offer = id; break; }
+    }
+    expect(offer).toBeDefined();
+    if (offer) {
+      expect(account.state.materials.rations[offer === 'rationBasic' ? 'basic' : 'fine']).toBeGreaterThan(0);
+      expect(account.ledger.some(row => row.currency === (offer === 'rationBasic' ? 'ration_basic' : 'ration_fine') && row.delta > 0)).toBe(true);
+      const snapshot = structuredClone(account.state); snapshot.altar = { day, refresh: 0, sold: {} };
+      account.sync({ ...request([], account.revision, 'unit-altar-snap'), snapshot }, now);
+      expect(account.state.altar?.sold[offer]).toBe(1);
+    }
+    expect(account.sync(request([{ type: 'altar_buy', day: day + 5, refresh: 0, offer: 'tome' }], account.revision, 'unit-altar-late'), now)).toEqual({ error: 'invalid_command' });
+  });
+  it('ranks a skill on the server and ignores a snapshot skill rank', () => {
+    const account = new MemoryAccount(11); const hero = account.state.roster[0]!;
+    account.state.materials.tomes = CONFIG.skillTomes.tomesPerRank; account.state.gold = CONFIG.skillTomes.ranks[0]!.gold;
+    const snapshot = structuredClone(account.state); snapshot.roster[0]!.skillRank = 4;
+    expect(account.sync({ ...request([], 0, 'unit-skill-snap'), snapshot }, 1000)).not.toHaveProperty('error');
+    expect(account.state.roster[0]!.skillRank ?? 0).toBe(hero.skillRank ?? 0);
+    const response = account.sync(request([{ type: 'skill_rank', hero_id: hero.id, rank: (hero.skillRank ?? 0) + 1 }], 1, 'unit-skill-01'), 2000);
+    expect(response).not.toHaveProperty('error');
+    expect(account.state.roster[0]!.skillRank).toBe((hero.skillRank ?? 0) + 1);
+    expect(account.state.materials.tomes).toBe(0); expect(account.state.gold).toBe(0);
+  });
+  it('upgrades a pre-1.17 save blob: stars to evolve ranks, banked copies to Stones, Acolytes to Rations', () => {
+    const account = new MemoryAccount(10);
+    const raw = JSON.parse(JSON.stringify(account.state)) as Record<string, unknown> & { roster: Record<string, unknown>[] };
+    raw.version = 3;
+    raw.roster = raw.roster.map((hero, index) => { const { evolve: _e, stones: _s, ...rest } = hero; void _e; void _s; return { ...rest, stars: index === 0 ? 6 : 1, pendingStars: 2, ...(index === 0 ? { anointRank: 3 } : {}) }; });
+    raw.materials = { tomes: 1, acolytes: { 1: 1, 2: 1, 3: 1, 4: 0, 5: 0, 6: 2 }, essence: 7 };
+    const upgraded = migrateProgression(raw) as { roster: { evolve: number; stones: number }[]; materials: { rations: { basic: number; fine: number; rich: number } } };
+    expect(upgraded.roster[0]).toMatchObject({ evolve: 6, stones: 2 });
+    expect(upgraded.roster[1]).toMatchObject({ evolve: 0, stones: 2 });
+    expect(upgraded.materials.rations).toEqual({ basic: 4, fine: 1, rich: 2 });
   });
   it('verifies a local JWKS and resolves the same auth subject', async () => {
     const { publicKey, privateKey } = await generateKeyPair('RS256');
