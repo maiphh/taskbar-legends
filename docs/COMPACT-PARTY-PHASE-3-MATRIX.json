@@ -1,12 +1,12 @@
 {
   "generatedBy": "tests/party-encounter-matrix.test.ts",
   "enemyPressure": "2x stage-scaled HP and ATK; base DEF retained",
-  "budget": "same level, stars and three common gear slots per deployed hero; native hero rarity/modifiers remain inherent, so this is equal investment budget, not equal power",
+  "budget": "same level, evolve rank and three common gear slots per deployed hero; native hero rarity/modifiers remain inherent, so this is equal investment budget, not equal power",
   "bands": [
     {
       "name": "intro",
       "level": 1,
-      "stars": 1,
+      "evolve": 0,
       "gearAtk": 3,
       "gearHp": 20,
       "speed": 0.05
@@ -14,7 +14,7 @@
     {
       "name": "middle",
       "level": 10,
-      "stars": 2,
+      "evolve": 2,
       "gearAtk": 12,
       "gearHp": 70,
       "speed": 0.15
@@ -22,7 +22,7 @@
     {
       "name": "late",
       "level": 20,
-      "stars": 4,
+      "evolve": 4,
       "gearAtk": 24,
       "gearHp": 150,
       "speed": 0.25
@@ -2574,9 +2574,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 1091,
-            "atk": 67,
-            "def": 142,
+            "hp": 1128,
+            "atk": 69,
+            "def": 147,
             "spd": 94,
             "moveSpeed": 65,
             "range": 12,
@@ -2584,9 +2584,9 @@
           },
           {
             "id": "mh3",
-            "hp": 751,
-            "atk": 87,
-            "def": 74,
+            "hp": 775,
+            "atk": 90,
+            "def": 77,
             "spd": 117,
             "moveSpeed": 90,
             "range": 12,
@@ -2594,9 +2594,9 @@
           },
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -2619,7 +2619,7 @@
       },
       "result": {
         "ticks": 82,
-        "heroHp": 2253,
+        "heroHp": 2327,
         "enemyHp": 0,
         "hits": 5,
         "damage": 313,
@@ -2646,9 +2646,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 1091,
-            "atk": 67,
-            "def": 142,
+            "hp": 1128,
+            "atk": 69,
+            "def": 147,
             "spd": 94,
             "moveSpeed": 65,
             "range": 12,
@@ -2656,9 +2656,9 @@
           },
           {
             "id": "mh3",
-            "hp": 751,
-            "atk": 87,
-            "def": 74,
+            "hp": 775,
+            "atk": 90,
+            "def": 77,
             "spd": 117,
             "moveSpeed": 90,
             "range": 12,
@@ -2666,9 +2666,9 @@
           },
           {
             "id": "ew2",
-            "hp": 415,
-            "atk": 98,
-            "def": 20,
+            "hp": 427,
+            "atk": 101,
+            "def": 21,
             "spd": 113,
             "moveSpeed": 80,
             "range": 260,
@@ -2690,11 +2690,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 75,
-        "heroHp": 2231,
+        "ticks": 33,
+        "heroHp": 2330,
         "enemyHp": 0,
-        "hits": 4,
-        "damage": 313,
+        "hits": 2,
+        "damage": 287,
         "marks": 0
       },
       "outcome": "win"
@@ -2718,9 +2718,9 @@
         "party": [
           {
             "id": "mw2",
-            "hp": 708,
-            "atk": 42,
-            "def": 91,
+            "hp": 731,
+            "atk": 43,
+            "def": 94,
             "spd": 103,
             "moveSpeed": 65,
             "range": 12,
@@ -2728,9 +2728,9 @@
           },
           {
             "id": "hk1",
-            "hp": 706,
-            "atk": 56,
-            "def": 79,
+            "hp": 729,
+            "atk": 58,
+            "def": 82,
             "spd": 106,
             "moveSpeed": 65,
             "range": 12,
@@ -2738,9 +2738,9 @@
           },
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -2762,11 +2762,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 162,
-        "heroHp": 1828,
+        "ticks": 148,
+        "heroHp": 1840,
         "enemyHp": 0,
         "hits": 10,
-        "damage": 359,
+        "damage": 357,
         "marks": 0
       },
       "outcome": "win"
@@ -2790,9 +2790,9 @@
         "party": [
           {
             "id": "mw1",
-            "hp": 496,
-            "atk": 59,
-            "def": 49,
+            "hp": 511,
+            "atk": 60,
+            "def": 50,
             "spd": 113,
             "moveSpeed": 90,
             "range": 12,
@@ -2800,9 +2800,9 @@
           },
           {
             "id": "hu1",
-            "hp": 368,
-            "atk": 50,
-            "def": 27,
+            "hp": 379,
+            "atk": 52,
+            "def": 28,
             "spd": 126,
             "moveSpeed": 80,
             "range": 260,
@@ -2810,8 +2810,8 @@
           },
           {
             "id": "wiz",
-            "hp": 325,
-            "atk": 76,
+            "hp": 334,
+            "atk": 78,
             "def": 17,
             "spd": 120,
             "moveSpeed": 80,
@@ -2834,10 +2834,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 44,
-        "heroHp": 1189,
+        "ticks": 34,
+        "heroHp": 1224,
         "enemyHp": 0,
-        "hits": 4,
+        "hits": 3,
         "damage": 287,
         "marks": 0
       },
@@ -2862,9 +2862,9 @@
         "party": [
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -2872,9 +2872,9 @@
           },
           {
             "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
+            "hp": 561,
+            "atk": 54,
+            "def": 36,
             "spd": 133,
             "moveSpeed": 65,
             "range": 260,
@@ -2882,9 +2882,9 @@
           },
           {
             "id": "ew1",
-            "hp": 437,
-            "atk": 46,
-            "def": 30,
+            "hp": 450,
+            "atk": 47,
+            "def": 31,
             "spd": 129,
             "moveSpeed": 65,
             "range": 260,
@@ -2907,10 +2907,10 @@
       },
       "result": {
         "ticks": 230,
-        "heroHp": 1399,
+        "heroHp": 1450,
         "enemyHp": 0,
         "hits": 13,
-        "damage": 404,
+        "damage": 398,
         "marks": 0
       },
       "outcome": "win"
@@ -2934,9 +2934,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 706,
-            "atk": 56,
-            "def": 79,
+            "hp": 729,
+            "atk": 58,
+            "def": 82,
             "spd": 106,
             "moveSpeed": 65,
             "range": 12,
@@ -2944,9 +2944,9 @@
           },
           {
             "id": "ew1",
-            "hp": 437,
-            "atk": 46,
-            "def": 30,
+            "hp": 450,
+            "atk": 47,
+            "def": 31,
             "spd": 129,
             "moveSpeed": 65,
             "range": 260,
@@ -2954,9 +2954,9 @@
           },
           {
             "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
+            "hp": 561,
+            "atk": 54,
+            "def": 36,
             "spd": 133,
             "moveSpeed": 65,
             "range": 260,
@@ -2978,11 +2978,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 196,
-        "heroHp": 1600,
+        "ticks": 155,
+        "heroHp": 1686,
         "enemyHp": 0,
-        "hits": 11,
-        "damage": 374,
+        "hits": 9,
+        "damage": 341,
         "marks": 0
       },
       "outcome": "win"
@@ -3006,9 +3006,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 706,
-            "atk": 56,
-            "def": 79,
+            "hp": 729,
+            "atk": 58,
+            "def": 82,
             "spd": 106,
             "moveSpeed": 65,
             "range": 12,
@@ -3016,9 +3016,9 @@
           },
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -3026,9 +3026,9 @@
           },
           {
             "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
+            "hp": 561,
+            "atk": 54,
+            "def": 36,
             "spd": 133,
             "moveSpeed": 65,
             "range": 260,
@@ -3050,11 +3050,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 171,
-        "heroHp": 1664,
+        "ticks": 155,
+        "heroHp": 1670,
         "enemyHp": 0,
         "hits": 10,
-        "damage": 359,
+        "damage": 357,
         "marks": 0
       },
       "outcome": "win"
@@ -3078,9 +3078,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 1091,
-            "atk": 67,
-            "def": 142,
+            "hp": 1128,
+            "atk": 69,
+            "def": 147,
             "spd": 94,
             "moveSpeed": 65,
             "range": 12,
@@ -3088,9 +3088,9 @@
           },
           {
             "id": "mh3",
-            "hp": 751,
-            "atk": 87,
-            "def": 74,
+            "hp": 775,
+            "atk": 90,
+            "def": 77,
             "spd": 117,
             "moveSpeed": 90,
             "range": 12,
@@ -3098,9 +3098,9 @@
           },
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -3123,7 +3123,7 @@
       },
       "result": {
         "ticks": 29,
-        "heroHp": 2279,
+        "heroHp": 2353,
         "enemyHp": 0,
         "hits": 2,
         "damage": 179,
@@ -3150,9 +3150,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 1091,
-            "atk": 67,
-            "def": 142,
+            "hp": 1128,
+            "atk": 69,
+            "def": 147,
             "spd": 94,
             "moveSpeed": 65,
             "range": 12,
@@ -3160,9 +3160,9 @@
           },
           {
             "id": "mh3",
-            "hp": 751,
-            "atk": 87,
-            "def": 74,
+            "hp": 775,
+            "atk": 90,
+            "def": 77,
             "spd": 117,
             "moveSpeed": 90,
             "range": 12,
@@ -3170,9 +3170,9 @@
           },
           {
             "id": "ew2",
-            "hp": 415,
-            "atk": 98,
-            "def": 20,
+            "hp": 427,
+            "atk": 101,
+            "def": 21,
             "spd": 113,
             "moveSpeed": 80,
             "range": 260,
@@ -3194,10 +3194,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 33,
-        "heroHp": 2257,
+        "ticks": 21,
+        "heroHp": 2330,
         "enemyHp": 0,
-        "hits": 2,
+        "hits": 1,
         "damage": 179,
         "marks": 0
       },
@@ -3222,9 +3222,9 @@
         "party": [
           {
             "id": "mw2",
-            "hp": 708,
-            "atk": 42,
-            "def": 91,
+            "hp": 731,
+            "atk": 43,
+            "def": 94,
             "spd": 103,
             "moveSpeed": 65,
             "range": 12,
@@ -3232,9 +3232,9 @@
           },
           {
             "id": "hk1",
-            "hp": 706,
-            "atk": 56,
-            "def": 79,
+            "hp": 729,
+            "atk": 58,
+            "def": 82,
             "spd": 106,
             "moveSpeed": 65,
             "range": 12,
@@ -3242,9 +3242,9 @@
           },
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -3267,10 +3267,10 @@
       },
       "result": {
         "ticks": 80,
-        "heroHp": 1823,
+        "heroHp": 1883,
         "enemyHp": 0,
         "hits": 5,
-        "damage": 207,
+        "damage": 206,
         "marks": 0
       },
       "outcome": "win"
@@ -3294,9 +3294,9 @@
         "party": [
           {
             "id": "mw1",
-            "hp": 496,
-            "atk": 59,
-            "def": 49,
+            "hp": 511,
+            "atk": 60,
+            "def": 50,
             "spd": 113,
             "moveSpeed": 90,
             "range": 12,
@@ -3304,9 +3304,9 @@
           },
           {
             "id": "hu1",
-            "hp": 368,
-            "atk": 50,
-            "def": 27,
+            "hp": 379,
+            "atk": 52,
+            "def": 28,
             "spd": 126,
             "moveSpeed": 80,
             "range": 260,
@@ -3314,8 +3314,8 @@
           },
           {
             "id": "wiz",
-            "hp": 325,
-            "atk": 76,
+            "hp": 334,
+            "atk": 78,
             "def": 17,
             "spd": 120,
             "moveSpeed": 80,
@@ -3339,7 +3339,7 @@
       },
       "result": {
         "ticks": 25,
-        "heroHp": 1189,
+        "heroHp": 1224,
         "enemyHp": 0,
         "hits": 2,
         "damage": 179,
@@ -3366,9 +3366,9 @@
         "party": [
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -3376,9 +3376,9 @@
           },
           {
             "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
+            "hp": 561,
+            "atk": 54,
+            "def": 36,
             "spd": 133,
             "moveSpeed": 65,
             "range": 260,
@@ -3386,9 +3386,9 @@
           },
           {
             "id": "ew1",
-            "hp": 437,
-            "atk": 46,
-            "def": 30,
+            "hp": 450,
+            "atk": 47,
+            "def": 31,
             "spd": 129,
             "moveSpeed": 65,
             "range": 260,
@@ -3410,11 +3410,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 125,
-        "heroHp": 1405,
+        "ticks": 94,
+        "heroHp": 1432,
         "enemyHp": 0,
-        "hits": 8,
-        "damage": 241,
+        "hits": 6,
+        "damage": 208,
         "marks": 0
       },
       "outcome": "win"
@@ -3438,9 +3438,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 706,
-            "atk": 56,
-            "def": 79,
+            "hp": 729,
+            "atk": 58,
+            "def": 82,
             "spd": 106,
             "moveSpeed": 65,
             "range": 12,
@@ -3448,9 +3448,9 @@
           },
           {
             "id": "ew1",
-            "hp": 437,
-            "atk": 46,
-            "def": 30,
+            "hp": 450,
+            "atk": 47,
+            "def": 31,
             "spd": 129,
             "moveSpeed": 65,
             "range": 260,
@@ -3458,9 +3458,9 @@
           },
           {
             "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
+            "hp": 561,
+            "atk": 54,
+            "def": 36,
             "spd": 133,
             "moveSpeed": 65,
             "range": 260,
@@ -3483,10 +3483,10 @@
       },
       "result": {
         "ticks": 88,
-        "heroHp": 1665,
+        "heroHp": 1719,
         "enemyHp": 0,
         "hits": 5,
-        "damage": 201,
+        "damage": 200,
         "marks": 0
       },
       "outcome": "win"
@@ -3510,9 +3510,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 706,
-            "atk": 56,
-            "def": 79,
+            "hp": 729,
+            "atk": 58,
+            "def": 82,
             "spd": 106,
             "moveSpeed": 65,
             "range": 12,
@@ -3520,9 +3520,9 @@
           },
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -3530,9 +3530,9 @@
           },
           {
             "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
+            "hp": 561,
+            "atk": 54,
+            "def": 36,
             "spd": 133,
             "moveSpeed": 65,
             "range": 260,
@@ -3555,10 +3555,10 @@
       },
       "result": {
         "ticks": 88,
-        "heroHp": 1659,
+        "heroHp": 1713,
         "enemyHp": 0,
         "hits": 6,
-        "damage": 207,
+        "damage": 206,
         "marks": 0
       },
       "outcome": "win"
@@ -3582,9 +3582,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 1091,
-            "atk": 67,
-            "def": 142,
+            "hp": 1128,
+            "atk": 69,
+            "def": 147,
             "spd": 94,
             "moveSpeed": 65,
             "range": 12,
@@ -3592,9 +3592,9 @@
           },
           {
             "id": "mh3",
-            "hp": 751,
-            "atk": 87,
-            "def": 74,
+            "hp": 775,
+            "atk": 90,
+            "def": 77,
             "spd": 117,
             "moveSpeed": 90,
             "range": 12,
@@ -3602,9 +3602,9 @@
           },
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -3626,11 +3626,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 124,
-        "heroHp": 2168,
+        "ticks": 100,
+        "heroHp": 2247,
         "enemyHp": 0,
-        "hits": 6,
-        "damage": 482,
+        "hits": 5,
+        "damage": 478,
         "marks": 1
       },
       "outcome": "win"
@@ -3654,9 +3654,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 1091,
-            "atk": 67,
-            "def": 142,
+            "hp": 1128,
+            "atk": 69,
+            "def": 147,
             "spd": 94,
             "moveSpeed": 65,
             "range": 12,
@@ -3664,9 +3664,9 @@
           },
           {
             "id": "mh3",
-            "hp": 751,
-            "atk": 87,
-            "def": 74,
+            "hp": 775,
+            "atk": 90,
+            "def": 77,
             "spd": 117,
             "moveSpeed": 90,
             "range": 12,
@@ -3674,9 +3674,9 @@
           },
           {
             "id": "ew2",
-            "hp": 415,
-            "atk": 98,
-            "def": 20,
+            "hp": 427,
+            "atk": 101,
+            "def": 21,
             "spd": 113,
             "moveSpeed": 80,
             "range": 260,
@@ -3698,12 +3698,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 89,
-        "heroHp": 2097,
+        "ticks": 33,
+        "heroHp": 2330,
         "enemyHp": 0,
-        "hits": 5,
-        "damage": 482,
-        "marks": 1
+        "hits": 2,
+        "damage": 322,
+        "marks": 0
       },
       "outcome": "win"
     },
@@ -3726,9 +3726,9 @@
         "party": [
           {
             "id": "mw2",
-            "hp": 708,
-            "atk": 42,
-            "def": 91,
+            "hp": 731,
+            "atk": 43,
+            "def": 94,
             "spd": 103,
             "moveSpeed": 65,
             "range": 12,
@@ -3736,9 +3736,9 @@
           },
           {
             "id": "hk1",
-            "hp": 706,
-            "atk": 56,
-            "def": 79,
+            "hp": 729,
+            "atk": 58,
+            "def": 82,
             "spd": 106,
             "moveSpeed": 65,
             "range": 12,
@@ -3746,9 +3746,9 @@
           },
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -3771,10 +3771,10 @@
       },
       "result": {
         "ticks": 303,
-        "heroHp": 1587,
+        "heroHp": 1678,
         "enemyHp": 0,
         "hits": 14,
-        "damage": 856,
+        "damage": 845,
         "marks": 2
       },
       "outcome": "win"
@@ -3798,9 +3798,9 @@
         "party": [
           {
             "id": "mw1",
-            "hp": 496,
-            "atk": 59,
-            "def": 49,
+            "hp": 511,
+            "atk": 60,
+            "def": 50,
             "spd": 113,
             "moveSpeed": 90,
             "range": 12,
@@ -3808,9 +3808,9 @@
           },
           {
             "id": "hu1",
-            "hp": 368,
-            "atk": 50,
-            "def": 27,
+            "hp": 379,
+            "atk": 52,
+            "def": 28,
             "spd": 126,
             "moveSpeed": 80,
             "range": 260,
@@ -3818,8 +3818,8 @@
           },
           {
             "id": "wiz",
-            "hp": 325,
-            "atk": 76,
+            "hp": 334,
+            "atk": 78,
             "def": 17,
             "spd": 120,
             "moveSpeed": 80,
@@ -3842,12 +3842,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 85,
-        "heroHp": 954,
+        "ticks": 34,
+        "heroHp": 1224,
         "enemyHp": 0,
-        "hits": 7,
-        "damage": 557,
-        "marks": 1
+        "hits": 3,
+        "damage": 322,
+        "marks": 0
       },
       "outcome": "win"
     },
@@ -3870,9 +3870,9 @@
         "party": [
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -3880,9 +3880,9 @@
           },
           {
             "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
+            "hp": 561,
+            "atk": 54,
+            "def": 36,
             "spd": 133,
             "moveSpeed": 65,
             "range": 260,
@@ -3890,9 +3890,9 @@
           },
           {
             "id": "ew1",
-            "hp": 437,
-            "atk": 46,
-            "def": 30,
+            "hp": 450,
+            "atk": 47,
+            "def": 31,
             "spd": 129,
             "moveSpeed": 65,
             "range": 260,
@@ -3915,10 +3915,10 @@
       },
       "result": {
         "ticks": 322,
-        "heroHp": 1023,
+        "heroHp": 1136,
         "enemyHp": 0,
         "hits": 17,
-        "damage": 1012,
+        "damage": 979,
         "marks": 2
       },
       "outcome": "win"
@@ -3942,9 +3942,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 706,
-            "atk": 56,
-            "def": 79,
+            "hp": 729,
+            "atk": 58,
+            "def": 82,
             "spd": 106,
             "moveSpeed": 65,
             "range": 12,
@@ -3952,9 +3952,9 @@
           },
           {
             "id": "ew1",
-            "hp": 437,
-            "atk": 46,
-            "def": 30,
+            "hp": 450,
+            "atk": 47,
+            "def": 31,
             "spd": 129,
             "moveSpeed": 65,
             "range": 260,
@@ -3962,9 +3962,9 @@
           },
           {
             "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
+            "hp": 561,
+            "atk": 54,
+            "def": 36,
             "spd": 133,
             "moveSpeed": 65,
             "range": 260,
@@ -3987,10 +3987,10 @@
       },
       "result": {
         "ticks": 202,
-        "heroHp": 1354,
+        "heroHp": 1425,
         "enemyHp": 0,
         "hits": 12,
-        "damage": 655,
+        "damage": 637,
         "marks": 1
       },
       "outcome": "win"
@@ -4014,9 +4014,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 706,
-            "atk": 56,
-            "def": 79,
+            "hp": 729,
+            "atk": 58,
+            "def": 82,
             "spd": 106,
             "moveSpeed": 65,
             "range": 12,
@@ -4024,9 +4024,9 @@
           },
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -4034,9 +4034,9 @@
           },
           {
             "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
+            "hp": 561,
+            "atk": 54,
+            "def": 36,
             "spd": 133,
             "moveSpeed": 65,
             "range": 260,
@@ -4059,10 +4059,10 @@
       },
       "result": {
         "ticks": 219,
-        "heroHp": 1465,
+        "heroHp": 1544,
         "enemyHp": 0,
         "hits": 12,
-        "damage": 716,
+        "damage": 709,
         "marks": 1
       },
       "outcome": "win"
@@ -4086,9 +4086,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 1091,
-            "atk": 67,
-            "def": 142,
+            "hp": 1128,
+            "atk": 69,
+            "def": 147,
             "spd": 94,
             "moveSpeed": 65,
             "range": 12,
@@ -4096,9 +4096,9 @@
           },
           {
             "id": "mh3",
-            "hp": 751,
-            "atk": 87,
-            "def": 74,
+            "hp": 775,
+            "atk": 90,
+            "def": 77,
             "spd": 117,
             "moveSpeed": 90,
             "range": 12,
@@ -4106,9 +4106,9 @@
           },
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -4130,12 +4130,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 77,
-        "heroHp": 2114,
+        "ticks": 29,
+        "heroHp": 2353,
         "enemyHp": 0,
-        "hits": 4,
-        "damage": 398,
-        "marks": 1
+        "hits": 2,
+        "damage": 233,
+        "marks": 0
       },
       "outcome": "win"
     },
@@ -4158,9 +4158,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 1091,
-            "atk": 67,
-            "def": 142,
+            "hp": 1128,
+            "atk": 69,
+            "def": 147,
             "spd": 94,
             "moveSpeed": 65,
             "range": 12,
@@ -4168,9 +4168,9 @@
           },
           {
             "id": "mh3",
-            "hp": 751,
-            "atk": 87,
-            "def": 74,
+            "hp": 775,
+            "atk": 90,
+            "def": 77,
             "spd": 117,
             "moveSpeed": 90,
             "range": 12,
@@ -4178,9 +4178,9 @@
           },
           {
             "id": "ew2",
-            "hp": 415,
-            "atk": 98,
-            "def": 20,
+            "hp": 427,
+            "atk": 101,
+            "def": 21,
             "spd": 113,
             "moveSpeed": 80,
             "range": 260,
@@ -4203,7 +4203,7 @@
       },
       "result": {
         "ticks": 33,
-        "heroHp": 2257,
+        "heroHp": 2330,
         "enemyHp": 0,
         "hits": 2,
         "damage": 233,
@@ -4230,9 +4230,9 @@
         "party": [
           {
             "id": "mw2",
-            "hp": 708,
-            "atk": 42,
-            "def": 91,
+            "hp": 731,
+            "atk": 43,
+            "def": 94,
             "spd": 103,
             "moveSpeed": 65,
             "range": 12,
@@ -4240,9 +4240,9 @@
           },
           {
             "id": "hk1",
-            "hp": 706,
-            "atk": 56,
-            "def": 79,
+            "hp": 729,
+            "atk": 58,
+            "def": 82,
             "spd": 106,
             "moveSpeed": 65,
             "range": 12,
@@ -4250,9 +4250,9 @@
           },
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -4275,10 +4275,10 @@
       },
       "result": {
         "ticks": 224,
-        "heroHp": 1461,
+        "heroHp": 1539,
         "enemyHp": 0,
         "hits": 11,
-        "damage": 746,
+        "damage": 745,
         "marks": 3
       },
       "outcome": "win"
@@ -4302,9 +4302,9 @@
         "party": [
           {
             "id": "mw1",
-            "hp": 496,
-            "atk": 59,
-            "def": 49,
+            "hp": 511,
+            "atk": 60,
+            "def": 50,
             "spd": 113,
             "moveSpeed": 90,
             "range": 12,
@@ -4312,9 +4312,9 @@
           },
           {
             "id": "hu1",
-            "hp": 368,
-            "atk": 50,
-            "def": 27,
+            "hp": 379,
+            "atk": 52,
+            "def": 28,
             "spd": 126,
             "moveSpeed": 80,
             "range": 260,
@@ -4322,8 +4322,8 @@
           },
           {
             "id": "wiz",
-            "hp": 325,
-            "atk": 76,
+            "hp": 334,
+            "atk": 78,
             "def": 17,
             "spd": 120,
             "moveSpeed": 80,
@@ -4347,7 +4347,7 @@
       },
       "result": {
         "ticks": 34,
-        "heroHp": 1189,
+        "heroHp": 1224,
         "enemyHp": 0,
         "hits": 3,
         "damage": 233,
@@ -4374,9 +4374,9 @@
         "party": [
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -4384,9 +4384,9 @@
           },
           {
             "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
+            "hp": 561,
+            "atk": 54,
+            "def": 36,
             "spd": 133,
             "moveSpeed": 65,
             "range": 260,
@@ -4394,9 +4394,9 @@
           },
           {
             "id": "ew1",
-            "hp": 437,
-            "atk": 46,
-            "def": 30,
+            "hp": 450,
+            "atk": 47,
+            "def": 31,
             "spd": 129,
             "moveSpeed": 65,
             "range": 260,
@@ -4419,10 +4419,10 @@
       },
       "result": {
         "ticks": 314,
-        "heroHp": 981,
+        "heroHp": 1150,
         "enemyHp": 0,
-        "hits": 14,
-        "damage": 842,
+        "hits": 13,
+        "damage": 826,
         "marks": 4
       },
       "outcome": "win"
@@ -4446,9 +4446,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 706,
-            "atk": 56,
-            "def": 79,
+            "hp": 729,
+            "atk": 58,
+            "def": 82,
             "spd": 106,
             "moveSpeed": 65,
             "range": 12,
@@ -4456,9 +4456,9 @@
           },
           {
             "id": "ew1",
-            "hp": 437,
-            "atk": 46,
-            "def": 30,
+            "hp": 450,
+            "atk": 47,
+            "def": 31,
             "spd": 129,
             "moveSpeed": 65,
             "range": 260,
@@ -4466,9 +4466,9 @@
           },
           {
             "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
+            "hp": 561,
+            "atk": 54,
+            "def": 36,
             "spd": 133,
             "moveSpeed": 65,
             "range": 260,
@@ -4491,10 +4491,10 @@
       },
       "result": {
         "ticks": 173,
-        "heroHp": 1367,
+        "heroHp": 1433,
         "enemyHp": 0,
         "hits": 10,
-        "damage": 553,
+        "damage": 540,
         "marks": 2
       },
       "outcome": "win"
@@ -4518,9 +4518,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 706,
-            "atk": 56,
-            "def": 79,
+            "hp": 729,
+            "atk": 58,
+            "def": 82,
             "spd": 106,
             "moveSpeed": 65,
             "range": 12,
@@ -4528,9 +4528,9 @@
           },
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -4538,9 +4538,9 @@
           },
           {
             "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
+            "hp": 561,
+            "atk": 54,
+            "def": 36,
             "spd": 133,
             "moveSpeed": 65,
             "range": 260,
@@ -4562,12 +4562,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 231,
-        "heroHp": 1283,
+        "ticks": 160,
+        "heroHp": 1487,
         "enemyHp": 0,
-        "hits": 12,
-        "damage": 760,
-        "marks": 3
+        "hits": 9,
+        "damage": 577,
+        "marks": 2
       },
       "outcome": "win"
     },
@@ -4590,9 +4590,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 1091,
-            "atk": 67,
-            "def": 142,
+            "hp": 1128,
+            "atk": 69,
+            "def": 147,
             "spd": 94,
             "moveSpeed": 65,
             "range": 12,
@@ -4600,9 +4600,9 @@
           },
           {
             "id": "mh3",
-            "hp": 751,
-            "atk": 87,
-            "def": 74,
+            "hp": 775,
+            "atk": 90,
+            "def": 77,
             "spd": 117,
             "moveSpeed": 90,
             "range": 12,
@@ -4610,9 +4610,9 @@
           },
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -4634,12 +4634,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 433,
-        "heroHp": 2009,
+        "ticks": 335,
+        "heroHp": 2162,
         "enemyHp": 0,
-        "hits": 25,
-        "damage": 1517,
-        "marks": 2
+        "hits": 21,
+        "damage": 1357,
+        "marks": 1
       },
       "outcome": "win"
     },
@@ -4662,9 +4662,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 1091,
-            "atk": 67,
-            "def": 142,
+            "hp": 1128,
+            "atk": 69,
+            "def": 147,
             "spd": 94,
             "moveSpeed": 65,
             "range": 12,
@@ -4672,9 +4672,9 @@
           },
           {
             "id": "mh3",
-            "hp": 751,
-            "atk": 87,
-            "def": 74,
+            "hp": 775,
+            "atk": 90,
+            "def": 77,
             "spd": 117,
             "moveSpeed": 90,
             "range": 12,
@@ -4682,9 +4682,9 @@
           },
           {
             "id": "ew2",
-            "hp": 415,
-            "atk": 98,
-            "def": 20,
+            "hp": 427,
+            "atk": 101,
+            "def": 21,
             "spd": 113,
             "moveSpeed": 80,
             "range": 260,
@@ -4706,11 +4706,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 309,
-        "heroHp": 1945,
+        "ticks": 272,
+        "heroHp": 2079,
         "enemyHp": 0,
-        "hits": 19,
-        "damage": 1387,
+        "hits": 17,
+        "damage": 1326,
         "marks": 1
       },
       "outcome": "win"
@@ -4734,9 +4734,9 @@
         "party": [
           {
             "id": "mw2",
-            "hp": 708,
-            "atk": 42,
-            "def": 91,
+            "hp": 731,
+            "atk": 43,
+            "def": 94,
             "spd": 103,
             "moveSpeed": 65,
             "range": 12,
@@ -4744,9 +4744,9 @@
           },
           {
             "id": "hk1",
-            "hp": 706,
-            "atk": 56,
-            "def": 79,
+            "hp": 729,
+            "atk": 58,
+            "def": 82,
             "spd": 106,
             "moveSpeed": 65,
             "range": 12,
@@ -4754,9 +4754,9 @@
           },
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -4778,11 +4778,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 767,
-        "heroHp": 1543,
+        "ticks": 762,
+        "heroHp": 1575,
         "enemyHp": 0,
         "hits": 42,
-        "damage": 1947,
+        "damage": 2042,
         "marks": 3
       },
       "outcome": "win"
@@ -4806,9 +4806,9 @@
         "party": [
           {
             "id": "mw1",
-            "hp": 496,
-            "atk": 59,
-            "def": 49,
+            "hp": 511,
+            "atk": 60,
+            "def": 50,
             "spd": 113,
             "moveSpeed": 90,
             "range": 12,
@@ -4816,9 +4816,9 @@
           },
           {
             "id": "hu1",
-            "hp": 368,
-            "atk": 50,
-            "def": 27,
+            "hp": 379,
+            "atk": 52,
+            "def": 28,
             "spd": 126,
             "moveSpeed": 80,
             "range": 260,
@@ -4826,8 +4826,8 @@
           },
           {
             "id": "wiz",
-            "hp": 325,
-            "atk": 76,
+            "hp": 334,
+            "atk": 78,
             "def": 17,
             "spd": 120,
             "moveSpeed": 80,
@@ -4850,11 +4850,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 255,
-        "heroHp": 791,
+        "ticks": 225,
+        "heroHp": 827,
         "enemyHp": 0,
-        "hits": 24,
-        "damage": 1473,
+        "hits": 22,
+        "damage": 1472,
         "marks": 1
       },
       "outcome": "win"
@@ -4878,9 +4878,9 @@
         "party": [
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -4888,9 +4888,9 @@
           },
           {
             "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
+            "hp": 561,
+            "atk": 54,
+            "def": 36,
             "spd": 133,
             "moveSpeed": 65,
             "range": 260,
@@ -4898,9 +4898,9 @@
           },
           {
             "id": "ew1",
-            "hp": 437,
-            "atk": 46,
-            "def": 30,
+            "hp": 450,
+            "atk": 47,
+            "def": 31,
             "spd": 129,
             "moveSpeed": 65,
             "range": 260,
@@ -4922,12 +4922,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 1093,
-        "heroHp": 982,
+        "ticks": 995,
+        "heroHp": 1122,
         "enemyHp": 0,
-        "hits": 55,
-        "damage": 2567,
-        "marks": 4
+        "hits": 51,
+        "damage": 2387,
+        "marks": 3
       },
       "outcome": "win"
     },
@@ -4950,9 +4950,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 706,
-            "atk": 56,
-            "def": 79,
+            "hp": 729,
+            "atk": 58,
+            "def": 82,
             "spd": 106,
             "moveSpeed": 65,
             "range": 12,
@@ -4960,9 +4960,9 @@
           },
           {
             "id": "ew1",
-            "hp": 437,
-            "atk": 46,
-            "def": 30,
+            "hp": 450,
+            "atk": 47,
+            "def": 31,
             "spd": 129,
             "moveSpeed": 65,
             "range": 260,
@@ -4970,9 +4970,9 @@
           },
           {
             "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
+            "hp": 561,
+            "atk": 54,
+            "def": 36,
             "spd": 133,
             "moveSpeed": 65,
             "range": 260,
@@ -4994,11 +4994,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 687,
-        "heroHp": 1286,
+        "ticks": 614,
+        "heroHp": 1244,
         "enemyHp": 0,
-        "hits": 42,
-        "damage": 1793,
+        "hits": 39,
+        "damage": 1774,
         "marks": 2
       },
       "outcome": "win"
@@ -5022,9 +5022,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 706,
-            "atk": 56,
-            "def": 79,
+            "hp": 729,
+            "atk": 58,
+            "def": 82,
             "spd": 106,
             "moveSpeed": 65,
             "range": 12,
@@ -5032,9 +5032,9 @@
           },
           {
             "id": "priest",
-            "hp": 437,
-            "atk": 41,
-            "def": 30,
+            "hp": 450,
+            "atk": 42,
+            "def": 31,
             "spd": 132,
             "moveSpeed": 65,
             "range": 260,
@@ -5042,9 +5042,9 @@
           },
           {
             "id": "mk1",
-            "hp": 544,
-            "atk": 52,
-            "def": 35,
+            "hp": 561,
+            "atk": 54,
+            "def": 36,
             "spd": 133,
             "moveSpeed": 65,
             "range": 260,
@@ -5066,12 +5066,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 773,
-        "heroHp": 1253,
+        "ticks": 708,
+        "heroHp": 1458,
         "enemyHp": 0,
-        "hits": 43,
-        "damage": 2122,
-        "marks": 3
+        "hits": 40,
+        "damage": 1898,
+        "marks": 2
       },
       "outcome": "win"
     },
@@ -5094,9 +5094,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 2043,
-            "atk": 126,
-            "def": 265,
+            "hp": 2099,
+            "atk": 129,
+            "def": 273,
             "spd": 103,
             "moveSpeed": 65,
             "range": 12,
@@ -5104,9 +5104,9 @@
           },
           {
             "id": "mh3",
-            "hp": 1412,
-            "atk": 163,
-            "def": 139,
+            "hp": 1449,
+            "atk": 167,
+            "def": 143,
             "spd": 128,
             "moveSpeed": 90,
             "range": 12,
@@ -5114,9 +5114,9 @@
           },
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -5138,11 +5138,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 72,
-        "heroHp": 4257,
+        "ticks": 42,
+        "heroHp": 4398,
         "enemyHp": 0,
-        "hits": 5,
-        "damage": 485,
+        "hits": 3,
+        "damage": 457,
         "marks": 0
       },
       "outcome": "win"
@@ -5166,9 +5166,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 2043,
-            "atk": 126,
-            "def": 265,
+            "hp": 2099,
+            "atk": 129,
+            "def": 273,
             "spd": 103,
             "moveSpeed": 65,
             "range": 12,
@@ -5176,9 +5176,9 @@
           },
           {
             "id": "mh3",
-            "hp": 1412,
-            "atk": 163,
-            "def": 139,
+            "hp": 1449,
+            "atk": 167,
+            "def": 143,
             "spd": 128,
             "moveSpeed": 90,
             "range": 12,
@@ -5186,8 +5186,8 @@
           },
           {
             "id": "ew2",
-            "hp": 789,
-            "atk": 184,
+            "hp": 808,
+            "atk": 188,
             "def": 40,
             "spd": 123,
             "moveSpeed": 80,
@@ -5210,10 +5210,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 42,
-        "heroHp": 4244,
+        "ticks": 31,
+        "heroHp": 4356,
         "enemyHp": 0,
-        "hits": 3,
+        "hits": 2,
         "damage": 457,
         "marks": 0
       },
@@ -5238,9 +5238,9 @@
         "party": [
           {
             "id": "mw2",
-            "hp": 1333,
-            "atk": 79,
-            "def": 171,
+            "hp": 1368,
+            "atk": 81,
+            "def": 175,
             "spd": 113,
             "moveSpeed": 65,
             "range": 12,
@@ -5248,9 +5248,9 @@
           },
           {
             "id": "hk1",
-            "hp": 1329,
-            "atk": 106,
-            "def": 149,
+            "hp": 1364,
+            "atk": 108,
+            "def": 153,
             "spd": 115,
             "moveSpeed": 65,
             "range": 12,
@@ -5258,9 +5258,9 @@
           },
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -5282,10 +5282,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 147,
-        "heroHp": 3410,
+        "ticks": 129,
+        "heroHp": 3500,
         "enemyHp": 0,
-        "hits": 10,
+        "hits": 9,
         "damage": 539,
         "marks": 0
       },
@@ -5310,9 +5310,9 @@
         "party": [
           {
             "id": "mw1",
-            "hp": 939,
-            "atk": 111,
-            "def": 92,
+            "hp": 962,
+            "atk": 113,
+            "def": 94,
             "spd": 123,
             "moveSpeed": 90,
             "range": 12,
@@ -5320,9 +5320,9 @@
           },
           {
             "id": "hu1",
-            "hp": 702,
-            "atk": 95,
-            "def": 52,
+            "hp": 718,
+            "atk": 97,
+            "def": 54,
             "spd": 138,
             "moveSpeed": 80,
             "range": 260,
@@ -5330,8 +5330,8 @@
           },
           {
             "id": "wiz",
-            "hp": 623,
-            "atk": 142,
+            "hp": 637,
+            "atk": 146,
             "def": 33,
             "spd": 130,
             "moveSpeed": 80,
@@ -5354,11 +5354,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 63,
-        "heroHp": 2210,
+        "ticks": 32,
+        "heroHp": 2317,
         "enemyHp": 0,
-        "hits": 6,
-        "damage": 511,
+        "hits": 3,
+        "damage": 457,
         "marks": 0
       },
       "outcome": "win"
@@ -5382,9 +5382,9 @@
         "party": [
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -5392,9 +5392,9 @@
           },
           {
             "id": "mk1",
-            "hp": 1029,
-            "atk": 99,
-            "def": 66,
+            "hp": 1054,
+            "atk": 101,
+            "def": 68,
             "spd": 145,
             "moveSpeed": 65,
             "range": 260,
@@ -5402,9 +5402,9 @@
           },
           {
             "id": "ew1",
-            "hp": 830,
-            "atk": 87,
-            "def": 58,
+            "hp": 850,
+            "atk": 89,
+            "def": 60,
             "spd": 140,
             "moveSpeed": 65,
             "range": 260,
@@ -5426,11 +5426,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 207,
-        "heroHp": 2627,
+        "ticks": 178,
+        "heroHp": 2752,
         "enemyHp": 0,
-        "hits": 12,
-        "damage": 613,
+        "hits": 10,
+        "damage": 555,
         "marks": 0
       },
       "outcome": "win"
@@ -5454,9 +5454,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 1329,
-            "atk": 106,
-            "def": 149,
+            "hp": 1364,
+            "atk": 108,
+            "def": 153,
             "spd": 115,
             "moveSpeed": 65,
             "range": 12,
@@ -5464,9 +5464,9 @@
           },
           {
             "id": "ew1",
-            "hp": 830,
-            "atk": 87,
-            "def": 58,
+            "hp": 850,
+            "atk": 89,
+            "def": 60,
             "spd": 140,
             "moveSpeed": 65,
             "range": 260,
@@ -5474,9 +5474,9 @@
           },
           {
             "id": "mk1",
-            "hp": 1029,
-            "atk": 99,
-            "def": 66,
+            "hp": 1054,
+            "atk": 101,
+            "def": 68,
             "spd": 145,
             "moveSpeed": 65,
             "range": 260,
@@ -5499,10 +5499,10 @@
       },
       "result": {
         "ticks": 152,
-        "heroHp": 3122,
+        "heroHp": 3206,
         "enemyHp": 0,
         "hits": 9,
-        "damage": 523,
+        "damage": 519,
         "marks": 0
       },
       "outcome": "win"
@@ -5526,9 +5526,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 1329,
-            "atk": 106,
-            "def": 149,
+            "hp": 1364,
+            "atk": 108,
+            "def": 153,
             "spd": 115,
             "moveSpeed": 65,
             "range": 12,
@@ -5536,9 +5536,9 @@
           },
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -5546,9 +5546,9 @@
           },
           {
             "id": "mk1",
-            "hp": 1029,
-            "atk": 99,
-            "def": 66,
+            "hp": 1054,
+            "atk": 101,
+            "def": 68,
             "spd": 145,
             "moveSpeed": 65,
             "range": 260,
@@ -5571,7 +5571,7 @@
       },
       "result": {
         "ticks": 152,
-        "heroHp": 3106,
+        "heroHp": 3186,
         "enemyHp": 0,
         "hits": 10,
         "damage": 539,
@@ -5598,9 +5598,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 2043,
-            "atk": 126,
-            "def": 265,
+            "hp": 2099,
+            "atk": 129,
+            "def": 273,
             "spd": 103,
             "moveSpeed": 65,
             "range": 12,
@@ -5608,9 +5608,9 @@
           },
           {
             "id": "mh3",
-            "hp": 1412,
-            "atk": 163,
-            "def": 139,
+            "hp": 1449,
+            "atk": 167,
+            "def": 143,
             "spd": 128,
             "moveSpeed": 90,
             "range": 12,
@@ -5618,9 +5618,9 @@
           },
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -5643,7 +5643,7 @@
       },
       "result": {
         "ticks": 27,
-        "heroHp": 4285,
+        "heroHp": 4398,
         "enemyHp": 0,
         "hits": 2,
         "damage": 285,
@@ -5670,9 +5670,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 2043,
-            "atk": 126,
-            "def": 265,
+            "hp": 2099,
+            "atk": 129,
+            "def": 273,
             "spd": 103,
             "moveSpeed": 65,
             "range": 12,
@@ -5680,9 +5680,9 @@
           },
           {
             "id": "mh3",
-            "hp": 1412,
-            "atk": 163,
-            "def": 139,
+            "hp": 1449,
+            "atk": 167,
+            "def": 143,
             "spd": 128,
             "moveSpeed": 90,
             "range": 12,
@@ -5690,8 +5690,8 @@
           },
           {
             "id": "ew2",
-            "hp": 789,
-            "atk": 184,
+            "hp": 808,
+            "atk": 188,
             "def": 40,
             "spd": 123,
             "moveSpeed": 80,
@@ -5715,7 +5715,7 @@
       },
       "result": {
         "ticks": 19,
-        "heroHp": 4244,
+        "heroHp": 4356,
         "enemyHp": 0,
         "hits": 1,
         "damage": 285,
@@ -5742,9 +5742,9 @@
         "party": [
           {
             "id": "mw2",
-            "hp": 1333,
-            "atk": 79,
-            "def": 171,
+            "hp": 1368,
+            "atk": 81,
+            "def": 175,
             "spd": 113,
             "moveSpeed": 65,
             "range": 12,
@@ -5752,9 +5752,9 @@
           },
           {
             "id": "hk1",
-            "hp": 1329,
-            "atk": 106,
-            "def": 149,
+            "hp": 1364,
+            "atk": 108,
+            "def": 153,
             "spd": 115,
             "moveSpeed": 65,
             "range": 12,
@@ -5762,9 +5762,9 @@
           },
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -5786,10 +5786,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 90,
-        "heroHp": 3460,
+        "ticks": 78,
+        "heroHp": 3550,
         "enemyHp": 0,
-        "hits": 6,
+        "hits": 5,
         "damage": 317,
         "marks": 0
       },
@@ -5814,9 +5814,9 @@
         "party": [
           {
             "id": "mw1",
-            "hp": 939,
-            "atk": 111,
-            "def": 92,
+            "hp": 962,
+            "atk": 113,
+            "def": 94,
             "spd": 123,
             "moveSpeed": 90,
             "range": 12,
@@ -5824,9 +5824,9 @@
           },
           {
             "id": "hu1",
-            "hp": 702,
-            "atk": 95,
-            "def": 52,
+            "hp": 718,
+            "atk": 97,
+            "def": 54,
             "spd": 138,
             "moveSpeed": 80,
             "range": 260,
@@ -5834,8 +5834,8 @@
           },
           {
             "id": "wiz",
-            "hp": 623,
-            "atk": 142,
+            "hp": 637,
+            "atk": 146,
             "def": 33,
             "spd": 130,
             "moveSpeed": 80,
@@ -5859,7 +5859,7 @@
       },
       "result": {
         "ticks": 23,
-        "heroHp": 2264,
+        "heroHp": 2317,
         "enemyHp": 0,
         "hits": 2,
         "damage": 285,
@@ -5886,9 +5886,9 @@
         "party": [
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -5896,9 +5896,9 @@
           },
           {
             "id": "mk1",
-            "hp": 1029,
-            "atk": 99,
-            "def": 66,
+            "hp": 1054,
+            "atk": 101,
+            "def": 68,
             "spd": 145,
             "moveSpeed": 65,
             "range": 260,
@@ -5906,9 +5906,9 @@
           },
           {
             "id": "ew1",
-            "hp": 830,
-            "atk": 87,
-            "def": 58,
+            "hp": 850,
+            "atk": 89,
+            "def": 60,
             "spd": 140,
             "moveSpeed": 65,
             "range": 260,
@@ -5931,10 +5931,10 @@
       },
       "result": {
         "ticks": 91,
-        "heroHp": 2648,
+        "heroHp": 2716,
         "enemyHp": 0,
         "hits": 6,
-        "damage": 326,
+        "damage": 323,
         "marks": 0
       },
       "outcome": "win"
@@ -5958,9 +5958,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 1329,
-            "atk": 106,
-            "def": 149,
+            "hp": 1364,
+            "atk": 108,
+            "def": 153,
             "spd": 115,
             "moveSpeed": 65,
             "range": 12,
@@ -5968,9 +5968,9 @@
           },
           {
             "id": "ew1",
-            "hp": 830,
-            "atk": 87,
-            "def": 58,
+            "hp": 850,
+            "atk": 89,
+            "def": 60,
             "spd": 140,
             "moveSpeed": 65,
             "range": 260,
@@ -5978,9 +5978,9 @@
           },
           {
             "id": "mk1",
-            "hp": 1029,
-            "atk": 99,
-            "def": 66,
+            "hp": 1054,
+            "atk": 101,
+            "def": 68,
             "spd": 145,
             "moveSpeed": 65,
             "range": 260,
@@ -6003,10 +6003,10 @@
       },
       "result": {
         "ticks": 86,
-        "heroHp": 3162,
+        "heroHp": 3244,
         "enemyHp": 0,
         "hits": 5,
-        "damage": 311,
+        "damage": 309,
         "marks": 0
       },
       "outcome": "win"
@@ -6030,9 +6030,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 1329,
-            "atk": 106,
-            "def": 149,
+            "hp": 1364,
+            "atk": 108,
+            "def": 153,
             "spd": 115,
             "moveSpeed": 65,
             "range": 12,
@@ -6040,9 +6040,9 @@
           },
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -6050,9 +6050,9 @@
           },
           {
             "id": "mk1",
-            "hp": 1029,
-            "atk": 99,
-            "def": 66,
+            "hp": 1054,
+            "atk": 101,
+            "def": 68,
             "spd": 145,
             "moveSpeed": 65,
             "range": 260,
@@ -6075,7 +6075,7 @@
       },
       "result": {
         "ticks": 86,
-        "heroHp": 3156,
+        "heroHp": 3236,
         "enemyHp": 0,
         "hits": 6,
         "damage": 317,
@@ -6102,9 +6102,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 2043,
-            "atk": 126,
-            "def": 265,
+            "hp": 2099,
+            "atk": 129,
+            "def": 273,
             "spd": 103,
             "moveSpeed": 65,
             "range": 12,
@@ -6112,9 +6112,9 @@
           },
           {
             "id": "mh3",
-            "hp": 1412,
-            "atk": 163,
-            "def": 139,
+            "hp": 1449,
+            "atk": 167,
+            "def": 143,
             "spd": 128,
             "moveSpeed": 90,
             "range": 12,
@@ -6122,9 +6122,9 @@
           },
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -6146,11 +6146,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 97,
-        "heroHp": 4177,
+        "ticks": 83,
+        "heroHp": 4292,
         "enemyHp": 0,
-        "hits": 5,
-        "damage": 622,
+        "hits": 4,
+        "damage": 620,
         "marks": 1
       },
       "outcome": "win"
@@ -6174,9 +6174,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 2043,
-            "atk": 126,
-            "def": 265,
+            "hp": 2099,
+            "atk": 129,
+            "def": 273,
             "spd": 103,
             "moveSpeed": 65,
             "range": 12,
@@ -6184,9 +6184,9 @@
           },
           {
             "id": "mh3",
-            "hp": 1412,
-            "atk": 163,
-            "def": 139,
+            "hp": 1449,
+            "atk": 167,
+            "def": 143,
             "spd": 128,
             "moveSpeed": 90,
             "range": 12,
@@ -6194,8 +6194,8 @@
           },
           {
             "id": "ew2",
-            "hp": 789,
-            "atk": 184,
+            "hp": 808,
+            "atk": 188,
             "def": 40,
             "spd": 123,
             "moveSpeed": 80,
@@ -6218,12 +6218,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 87,
-        "heroHp": 4136,
+        "ticks": 31,
+        "heroHp": 4356,
         "enemyHp": 0,
-        "hits": 4,
-        "damage": 622,
-        "marks": 1
+        "hits": 2,
+        "damage": 514,
+        "marks": 0
       },
       "outcome": "win"
     },
@@ -6246,9 +6246,9 @@
         "party": [
           {
             "id": "mw2",
-            "hp": 1333,
-            "atk": 79,
-            "def": 171,
+            "hp": 1368,
+            "atk": 81,
+            "def": 175,
             "spd": 113,
             "moveSpeed": 65,
             "range": 12,
@@ -6256,9 +6256,9 @@
           },
           {
             "id": "hk1",
-            "hp": 1329,
-            "atk": 106,
-            "def": 149,
+            "hp": 1364,
+            "atk": 108,
+            "def": 153,
             "spd": 115,
             "moveSpeed": 65,
             "range": 12,
@@ -6266,9 +6266,9 @@
           },
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -6291,10 +6291,10 @@
       },
       "result": {
         "ticks": 176,
-        "heroHp": 3380,
+        "heroHp": 3474,
         "enemyHp": 0,
         "hits": 10,
-        "damage": 720,
+        "damage": 718,
         "marks": 1
       },
       "outcome": "win"
@@ -6318,9 +6318,9 @@
         "party": [
           {
             "id": "mw1",
-            "hp": 939,
-            "atk": 111,
-            "def": 92,
+            "hp": 962,
+            "atk": 113,
+            "def": 94,
             "spd": 123,
             "moveSpeed": 90,
             "range": 12,
@@ -6328,9 +6328,9 @@
           },
           {
             "id": "hu1",
-            "hp": 702,
-            "atk": 95,
-            "def": 52,
+            "hp": 718,
+            "atk": 97,
+            "def": 54,
             "spd": 138,
             "moveSpeed": 80,
             "range": 260,
@@ -6338,8 +6338,8 @@
           },
           {
             "id": "wiz",
-            "hp": 623,
-            "atk": 142,
+            "hp": 637,
+            "atk": 146,
             "def": 33,
             "spd": 130,
             "moveSpeed": 80,
@@ -6362,12 +6362,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 80,
-        "heroHp": 1961,
+        "ticks": 32,
+        "heroHp": 2317,
         "enemyHp": 0,
-        "hits": 7,
-        "damage": 817,
-        "marks": 1
+        "hits": 3,
+        "damage": 514,
+        "marks": 0
       },
       "outcome": "win"
     },
@@ -6390,9 +6390,9 @@
         "party": [
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -6400,9 +6400,9 @@
           },
           {
             "id": "mk1",
-            "hp": 1029,
-            "atk": 99,
-            "def": 66,
+            "hp": 1054,
+            "atk": 101,
+            "def": 68,
             "spd": 145,
             "moveSpeed": 65,
             "range": 260,
@@ -6410,9 +6410,9 @@
           },
           {
             "id": "ew1",
-            "hp": 830,
-            "atk": 87,
-            "def": 58,
+            "hp": 850,
+            "atk": 89,
+            "def": 60,
             "spd": 140,
             "moveSpeed": 65,
             "range": 260,
@@ -6434,12 +6434,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 274,
-        "heroHp": 2296,
+        "ticks": 219,
+        "heroHp": 2560,
         "enemyHp": 0,
-        "hits": 15,
-        "damage": 1329,
-        "marks": 2
+        "hits": 12,
+        "damage": 996,
+        "marks": 1
       },
       "outcome": "win"
     },
@@ -6462,9 +6462,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 1329,
-            "atk": 106,
-            "def": 149,
+            "hp": 1364,
+            "atk": 108,
+            "def": 153,
             "spd": 115,
             "moveSpeed": 65,
             "range": 12,
@@ -6472,9 +6472,9 @@
           },
           {
             "id": "ew1",
-            "hp": 830,
-            "atk": 87,
-            "def": 58,
+            "hp": 850,
+            "atk": 89,
+            "def": 60,
             "spd": 140,
             "moveSpeed": 65,
             "range": 260,
@@ -6482,9 +6482,9 @@
           },
           {
             "id": "mk1",
-            "hp": 1029,
-            "atk": 99,
-            "def": 66,
+            "hp": 1054,
+            "atk": 101,
+            "def": 68,
             "spd": 145,
             "moveSpeed": 65,
             "range": 260,
@@ -6507,10 +6507,10 @@
       },
       "result": {
         "ticks": 165,
-        "heroHp": 2892,
+        "heroHp": 2992,
         "enemyHp": 0,
         "hits": 10,
-        "damage": 810,
+        "damage": 790,
         "marks": 1
       },
       "outcome": "win"
@@ -6534,9 +6534,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 1329,
-            "atk": 106,
-            "def": 149,
+            "hp": 1364,
+            "atk": 108,
+            "def": 153,
             "spd": 115,
             "moveSpeed": 65,
             "range": 12,
@@ -6544,9 +6544,9 @@
           },
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -6554,9 +6554,9 @@
           },
           {
             "id": "mk1",
-            "hp": 1029,
-            "atk": 99,
-            "def": 66,
+            "hp": 1054,
+            "atk": 101,
+            "def": 68,
             "spd": 145,
             "moveSpeed": 65,
             "range": 260,
@@ -6579,10 +6579,10 @@
       },
       "result": {
         "ticks": 179,
-        "heroHp": 3007,
+        "heroHp": 3095,
         "enemyHp": 0,
         "hits": 10,
-        "damage": 883,
+        "damage": 879,
         "marks": 1
       },
       "outcome": "win"
@@ -6606,9 +6606,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 2043,
-            "atk": 126,
-            "def": 265,
+            "hp": 2099,
+            "atk": 129,
+            "def": 273,
             "spd": 103,
             "moveSpeed": 65,
             "range": 12,
@@ -6616,9 +6616,9 @@
           },
           {
             "id": "mh3",
-            "hp": 1412,
-            "atk": 163,
-            "def": 139,
+            "hp": 1449,
+            "atk": 167,
+            "def": 143,
             "spd": 128,
             "moveSpeed": 90,
             "range": 12,
@@ -6626,9 +6626,9 @@
           },
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -6650,12 +6650,12 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 75,
-        "heroHp": 4068,
+        "ticks": 27,
+        "heroHp": 4398,
         "enemyHp": 0,
-        "hits": 4,
-        "damage": 588,
-        "marks": 1
+        "hits": 2,
+        "damage": 371,
+        "marks": 0
       },
       "outcome": "win"
     },
@@ -6678,9 +6678,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 2043,
-            "atk": 126,
-            "def": 265,
+            "hp": 2099,
+            "atk": 129,
+            "def": 273,
             "spd": 103,
             "moveSpeed": 65,
             "range": 12,
@@ -6688,9 +6688,9 @@
           },
           {
             "id": "mh3",
-            "hp": 1412,
-            "atk": 163,
-            "def": 139,
+            "hp": 1449,
+            "atk": 167,
+            "def": 143,
             "spd": 128,
             "moveSpeed": 90,
             "range": 12,
@@ -6698,8 +6698,8 @@
           },
           {
             "id": "ew2",
-            "hp": 789,
-            "atk": 184,
+            "hp": 808,
+            "atk": 188,
             "def": 40,
             "spd": 123,
             "moveSpeed": 80,
@@ -6722,10 +6722,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 31,
-        "heroHp": 4244,
+        "ticks": 19,
+        "heroHp": 4356,
         "enemyHp": 0,
-        "hits": 2,
+        "hits": 1,
         "damage": 371,
         "marks": 0
       },
@@ -6750,9 +6750,9 @@
         "party": [
           {
             "id": "mw2",
-            "hp": 1333,
-            "atk": 79,
-            "def": 171,
+            "hp": 1368,
+            "atk": 81,
+            "def": 175,
             "spd": 113,
             "moveSpeed": 65,
             "range": 12,
@@ -6760,9 +6760,9 @@
           },
           {
             "id": "hk1",
-            "hp": 1329,
-            "atk": 106,
-            "def": 149,
+            "hp": 1364,
+            "atk": 108,
+            "def": 153,
             "spd": 115,
             "moveSpeed": 65,
             "range": 12,
@@ -6770,9 +6770,9 @@
           },
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -6795,10 +6795,10 @@
       },
       "result": {
         "ticks": 120,
-        "heroHp": 3382,
+        "heroHp": 3527,
         "enemyHp": 0,
         "hits": 7,
-        "damage": 621,
+        "damage": 619,
         "marks": 1
       },
       "outcome": "win"
@@ -6822,9 +6822,9 @@
         "party": [
           {
             "id": "mw1",
-            "hp": 939,
-            "atk": 111,
-            "def": 92,
+            "hp": 962,
+            "atk": 113,
+            "def": 94,
             "spd": 123,
             "moveSpeed": 90,
             "range": 12,
@@ -6832,9 +6832,9 @@
           },
           {
             "id": "hu1",
-            "hp": 702,
-            "atk": 95,
-            "def": 52,
+            "hp": 718,
+            "atk": 97,
+            "def": 54,
             "spd": 138,
             "moveSpeed": 80,
             "range": 260,
@@ -6842,8 +6842,8 @@
           },
           {
             "id": "wiz",
-            "hp": 623,
-            "atk": 142,
+            "hp": 637,
+            "atk": 146,
             "def": 33,
             "spd": 130,
             "moveSpeed": 80,
@@ -6866,10 +6866,10 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 32,
-        "heroHp": 2264,
+        "ticks": 23,
+        "heroHp": 2317,
         "enemyHp": 0,
-        "hits": 3,
+        "hits": 2,
         "damage": 371,
         "marks": 0
       },
@@ -6894,9 +6894,9 @@
         "party": [
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -6904,9 +6904,9 @@
           },
           {
             "id": "mk1",
-            "hp": 1029,
-            "atk": 99,
-            "def": 66,
+            "hp": 1054,
+            "atk": 101,
+            "def": 68,
             "spd": 145,
             "moveSpeed": 65,
             "range": 260,
@@ -6914,9 +6914,9 @@
           },
           {
             "id": "ew1",
-            "hp": 830,
-            "atk": 87,
-            "def": 58,
+            "hp": 850,
+            "atk": 89,
+            "def": 60,
             "spd": 140,
             "moveSpeed": 65,
             "range": 260,
@@ -6939,10 +6939,10 @@
       },
       "result": {
         "ticks": 251,
-        "heroHp": 2353,
+        "heroHp": 2531,
         "enemyHp": 0,
         "hits": 11,
-        "damage": 1035,
+        "damage": 979,
         "marks": 3
       },
       "outcome": "win"
@@ -6966,9 +6966,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 1329,
-            "atk": 106,
-            "def": 149,
+            "hp": 1364,
+            "atk": 108,
+            "def": 153,
             "spd": 115,
             "moveSpeed": 65,
             "range": 12,
@@ -6976,9 +6976,9 @@
           },
           {
             "id": "ew1",
-            "hp": 830,
-            "atk": 87,
-            "def": 58,
+            "hp": 850,
+            "atk": 89,
+            "def": 60,
             "spd": 140,
             "moveSpeed": 65,
             "range": 260,
@@ -6986,9 +6986,9 @@
           },
           {
             "id": "mk1",
-            "hp": 1029,
-            "atk": 99,
-            "def": 66,
+            "hp": 1054,
+            "atk": 101,
+            "def": 68,
             "spd": 145,
             "moveSpeed": 65,
             "range": 260,
@@ -7011,10 +7011,10 @@
       },
       "result": {
         "ticks": 122,
-        "heroHp": 2941,
+        "heroHp": 3029,
         "enemyHp": 0,
         "hits": 8,
-        "damage": 618,
+        "damage": 610,
         "marks": 1
       },
       "outcome": "win"
@@ -7038,9 +7038,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 1329,
-            "atk": 106,
-            "def": 149,
+            "hp": 1364,
+            "atk": 108,
+            "def": 153,
             "spd": 115,
             "moveSpeed": 65,
             "range": 12,
@@ -7048,9 +7048,9 @@
           },
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -7058,9 +7058,9 @@
           },
           {
             "id": "mk1",
-            "hp": 1029,
-            "atk": 99,
-            "def": 66,
+            "hp": 1054,
+            "atk": 101,
+            "def": 68,
             "spd": 145,
             "moveSpeed": 65,
             "range": 260,
@@ -7083,10 +7083,10 @@
       },
       "result": {
         "ticks": 122,
-        "heroHp": 3080,
+        "heroHp": 3215,
         "enemyHp": 0,
         "hits": 7,
-        "damage": 619,
+        "damage": 617,
         "marks": 1
       },
       "outcome": "win"
@@ -7110,9 +7110,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 2043,
-            "atk": 126,
-            "def": 265,
+            "hp": 2099,
+            "atk": 129,
+            "def": 273,
             "spd": 103,
             "moveSpeed": 65,
             "range": 12,
@@ -7120,9 +7120,9 @@
           },
           {
             "id": "mh3",
-            "hp": 1412,
-            "atk": 163,
-            "def": 139,
+            "hp": 1449,
+            "atk": 167,
+            "def": 143,
             "spd": 128,
             "moveSpeed": 90,
             "range": 12,
@@ -7130,9 +7130,9 @@
           },
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -7154,11 +7154,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 342,
-        "heroHp": 4027,
+        "ticks": 287,
+        "heroHp": 4207,
         "enemyHp": 0,
-        "hits": 22,
-        "damage": 2065,
+        "hits": 18,
+        "damage": 2000,
         "marks": 1
       },
       "outcome": "win"
@@ -7182,9 +7182,9 @@
         "party": [
           {
             "id": "mk2",
-            "hp": 2043,
-            "atk": 126,
-            "def": 265,
+            "hp": 2099,
+            "atk": 129,
+            "def": 273,
             "spd": 103,
             "moveSpeed": 65,
             "range": 12,
@@ -7192,9 +7192,9 @@
           },
           {
             "id": "mh3",
-            "hp": 1412,
-            "atk": 163,
-            "def": 139,
+            "hp": 1449,
+            "atk": 167,
+            "def": 143,
             "spd": 128,
             "moveSpeed": 90,
             "range": 12,
@@ -7202,8 +7202,8 @@
           },
           {
             "id": "ew2",
-            "hp": 789,
-            "atk": 184,
+            "hp": 808,
+            "atk": 188,
             "def": 40,
             "spd": 123,
             "moveSpeed": 80,
@@ -7226,11 +7226,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 249,
-        "heroHp": 3989,
+        "ticks": 237,
+        "heroHp": 4103,
         "enemyHp": 0,
-        "hits": 16,
-        "damage": 1968,
+        "hits": 15,
+        "damage": 1966,
         "marks": 1
       },
       "outcome": "win"
@@ -7254,9 +7254,9 @@
         "party": [
           {
             "id": "mw2",
-            "hp": 1333,
-            "atk": 79,
-            "def": 171,
+            "hp": 1368,
+            "atk": 81,
+            "def": 175,
             "spd": 113,
             "moveSpeed": 65,
             "range": 12,
@@ -7264,9 +7264,9 @@
           },
           {
             "id": "hk1",
-            "hp": 1329,
-            "atk": 106,
-            "def": 149,
+            "hp": 1364,
+            "atk": 108,
+            "def": 153,
             "spd": 115,
             "moveSpeed": 65,
             "range": 12,
@@ -7274,9 +7274,9 @@
           },
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -7298,11 +7298,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 639,
-        "heroHp": 3157,
+        "ticks": 611,
+        "heroHp": 3359,
         "enemyHp": 0,
-        "hits": 40,
-        "damage": 2612,
+        "hits": 38,
+        "damage": 2512,
         "marks": 2
       },
       "outcome": "win"
@@ -7326,9 +7326,9 @@
         "party": [
           {
             "id": "mw1",
-            "hp": 939,
-            "atk": 111,
-            "def": 92,
+            "hp": 962,
+            "atk": 113,
+            "def": 94,
             "spd": 123,
             "moveSpeed": 90,
             "range": 12,
@@ -7336,9 +7336,9 @@
           },
           {
             "id": "hu1",
-            "hp": 702,
-            "atk": 95,
-            "def": 52,
+            "hp": 718,
+            "atk": 97,
+            "def": 54,
             "spd": 138,
             "moveSpeed": 80,
             "range": 260,
@@ -7346,8 +7346,8 @@
           },
           {
             "id": "wiz",
-            "hp": 623,
-            "atk": 142,
+            "hp": 637,
+            "atk": 146,
             "def": 33,
             "spd": 130,
             "moveSpeed": 80,
@@ -7370,11 +7370,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 210,
-        "heroHp": 2110,
+        "ticks": 179,
+        "heroHp": 2165,
         "enemyHp": 0,
-        "hits": 20,
-        "damage": 1867,
+        "hits": 17,
+        "damage": 1865,
         "marks": 0
       },
       "outcome": "win"
@@ -7398,9 +7398,9 @@
         "party": [
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -7408,9 +7408,9 @@
           },
           {
             "id": "mk1",
-            "hp": 1029,
-            "atk": 99,
-            "def": 66,
+            "hp": 1054,
+            "atk": 101,
+            "def": 68,
             "spd": 145,
             "moveSpeed": 65,
             "range": 260,
@@ -7418,9 +7418,9 @@
           },
           {
             "id": "ew1",
-            "hp": 830,
-            "atk": 87,
-            "def": 58,
+            "hp": 850,
+            "atk": 89,
+            "def": 60,
             "spd": 140,
             "moveSpeed": 65,
             "range": 260,
@@ -7442,11 +7442,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 849,
-        "heroHp": 2345,
+        "ticks": 784,
+        "heroHp": 2441,
         "enemyHp": 0,
-        "hits": 49,
-        "damage": 3180,
+        "hits": 45,
+        "damage": 2973,
         "marks": 3
       },
       "outcome": "win"
@@ -7470,9 +7470,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 1329,
-            "atk": 106,
-            "def": 149,
+            "hp": 1364,
+            "atk": 108,
+            "def": 153,
             "spd": 115,
             "moveSpeed": 65,
             "range": 12,
@@ -7480,9 +7480,9 @@
           },
           {
             "id": "ew1",
-            "hp": 830,
-            "atk": 87,
-            "def": 58,
+            "hp": 850,
+            "atk": 89,
+            "def": 60,
             "spd": 140,
             "moveSpeed": 65,
             "range": 260,
@@ -7490,9 +7490,9 @@
           },
           {
             "id": "mk1",
-            "hp": 1029,
-            "atk": 99,
-            "def": 66,
+            "hp": 1054,
+            "atk": 101,
+            "def": 68,
             "spd": 145,
             "moveSpeed": 65,
             "range": 260,
@@ -7514,11 +7514,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 564,
-        "heroHp": 2394,
+        "ticks": 517,
+        "heroHp": 2578,
         "enemyHp": 0,
-        "hits": 37,
-        "damage": 2507,
+        "hits": 34,
+        "damage": 2403,
         "marks": 2
       },
       "outcome": "win"
@@ -7542,9 +7542,9 @@
         "party": [
           {
             "id": "hk1",
-            "hp": 1329,
-            "atk": 106,
-            "def": 149,
+            "hp": 1364,
+            "atk": 108,
+            "def": 153,
             "spd": 115,
             "moveSpeed": 65,
             "range": 12,
@@ -7552,9 +7552,9 @@
           },
           {
             "id": "priest",
-            "hp": 830,
-            "atk": 78,
-            "def": 58,
+            "hp": 850,
+            "atk": 80,
+            "def": 60,
             "spd": 144,
             "moveSpeed": 65,
             "range": 260,
@@ -7562,9 +7562,9 @@
           },
           {
             "id": "mk1",
-            "hp": 1029,
-            "atk": 99,
-            "def": 66,
+            "hp": 1054,
+            "atk": 101,
+            "def": 68,
             "spd": 145,
             "moveSpeed": 65,
             "range": 260,
@@ -7586,11 +7586,11 @@
         "pressureMultiplier": 2
       },
       "result": {
-        "ticks": 631,
-        "heroHp": 2888,
+        "ticks": 592,
+        "heroHp": 3045,
         "enemyHp": 0,
-        "hits": 39,
-        "damage": 2671,
+        "hits": 37,
+        "damage": 2609,
         "marks": 2
       },
       "outcome": "win"
@@ -7605,10 +7605,10 @@
     "inputLimitTicks": 2400,
     "result": {
       "ticks": 2400,
-      "heroHp": 3342,
-      "enemyHp": 10363,
+      "heroHp": 3423,
+      "enemyHp": 10274,
       "hits": 143,
-      "damage": 9173,
+      "damage": 9223,
       "marks": 6
     },
     "interpretation": "A helper-capped stress run only; not an engine timeout."
@@ -7777,15 +7777,15 @@
       },
       "result": {
         "ticks": 1200,
-        "heroHp": 1667,
-        "enemyHp": 999197,
+        "heroHp": 1720,
+        "enemyHp": 999134,
         "hits": 74,
-        "damage": 823,
+        "damage": 886,
         "marks": 3
       },
-      "hpDamage": 803,
+      "hpDamage": 866,
       "bossHits": 54,
-      "damagePerBossHit": 14.87037037037037
+      "damagePerBossHit": 16.037037037037038
     },
     {
       "team": "healingBruiser",
@@ -7804,15 +7804,15 @@
       },
       "result": {
         "ticks": 1200,
-        "heroHp": 1667,
-        "enemyHp": 999262,
+        "heroHp": 1720,
+        "enemyHp": 999223,
         "hits": 82,
-        "damage": 758,
+        "damage": 797,
         "marks": 3
       },
-      "hpDamage": 738,
+      "hpDamage": 777,
       "bossHits": 62,
-      "damagePerBossHit": 11.903225806451612
+      "damagePerBossHit": 12.53225806451613
     }
   ]
 }

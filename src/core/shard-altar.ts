@@ -71,8 +71,8 @@ export function applyAltarAction(state: GameState, action: AltarAction): boolean
   state.shards -= rules.prices[id].shards;
   goldChange(state, -rules.prices[id].gold, 'altarPurchase');
   switch (id) {
-    case 'acolyte3': state.materials.acolytes[3]++; break;
-    case 'acolyte4': state.materials.acolytes[4]++; break;
+    case 'rationBasic': state.materials.rations.basic += 10; break;
+    case 'rationFine': state.materials.rations.fine += 5; break;
     case 'tome': state.materials.tomes++; break;
     case 'ticket': state.tickets++; break;
   }

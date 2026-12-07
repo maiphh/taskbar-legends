@@ -16,8 +16,8 @@ function makeCase(seed: number, stage: 1 | 9 | 11): GameState {
   // Fixed progressed test roster: configured level cap and star cap, no hand-tuned combat stats.
   for (const heroDefinition of CONFIG.heroes) {
     let hero = state.roster.find(value => value.id === heroDefinition.id);
-    if (!hero) { hero = { id: heroDefinition.id, level: CONFIG.growth.levelCap, xp: 0, stars: CONFIG.growth.starMax, equipment: { weapon: null, armor: null, charm: null } }; state.roster.push(hero); }
-    hero.level = CONFIG.growth.levelCap; hero.xp = 0; hero.stars = CONFIG.growth.starMax;
+    if (!hero) { hero = { id: heroDefinition.id, level: CONFIG.growth.levelCap, xp: 0, evolve: 6, stones: 0, equipment: { weapon: null, armor: null, charm: null } }; state.roster.push(hero); }
+    hero.level = CONFIG.growth.levelCap; hero.xp = 0; hero.evolve = 6;
   }
   state.partyIds = [...trainedFormation];
   state.highestCleared = stage === 1 ? 0 : stage === 9 ? 9 : 10;
@@ -95,7 +95,7 @@ for (const stage of [1, 9, 11] as const) for (const seed of [1, 2, 3]) {
   scenarios.push(first);
 }
 const report = { date: '2026-11-16', source: { configVersion: CONFIG.version, rulesSignature: scenarios[0]?.signature,
-  team: trainedFormation, weakTeam: fallbackFormation, allKnownHeroesLevel: CONFIG.growth.levelCap, allKnownHeroesStars: CONFIG.growth.starMax,
+  team: trainedFormation, weakTeam: fallbackFormation, allKnownHeroesLevel: CONFIG.growth.levelCap, allKnownHeroesStars: 6,
   offlineIntervalHours: 1, realCombatStepLimitTicks: 20_000, cases: 'three deterministic seeds × push stage 1, boss-gate repeat stage 9, special-enemy push stage 11' }, scenarios };
 await mkdir('artifacts', { recursive: true });
 await writeFile('artifacts/farm-proof-check.json', `${JSON.stringify(report, null, 2)}\n`);

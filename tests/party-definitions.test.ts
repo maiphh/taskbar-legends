@@ -29,10 +29,10 @@ describe('versioned party hero definitions', () => {
     const current = createState(12);
     const hero = current.roster.find(value => value.id === 'wiz')!;
     const original = heroConfig('wiz'), currentStats = heroStats(current, hero);
-    const growth = CONFIG.rarity.statMult[original.rarity] * (1 + CONFIG.growth.perLevel * (hero.level - 1)) * (1 + CONFIG.growth.perStar * (hero.stars - 1));
+    const growth = CONFIG.rarity.statMult[original.rarity] * (1 + CONFIG.growth.perLevel * (hero.level - 1)) * (1 + (CONFIG.heroProgression.evolveMult[hero.evolve] ?? 1) - 1);
     const profile = getPartyHeroDefinition('wiz').familyStats;
     expect(currentStats).toMatchObject({ maxHp: Math.round(profile.hp * (original.mod.hp ?? 1) * growth), atk: Math.round(profile.atk * (original.mod.atk ?? 1) * growth), def: Math.round(profile.def * (original.mod.def ?? 1) * growth), spd: 104, range: 260 });
-    expect(heroStats(current, { id: 'hu2', level: 1, xp: 0, stars: 1, equipment: { weapon: null, armor: null, charm: null } }).range).toBe(320);
+    expect(heroStats(current, { id: 'hu2', level: 1, xp: 0, evolve: 0, stones: 0, equipment: { weapon: null, armor: null, charm: null } }).range).toBe(320);
   });
 
   it('round-trips the current party preset and lock fields', () => {

@@ -1,4 +1,4 @@
-import { rankedActive, rankPotency } from './skill-tomes';
+import { evolveStatusMagnitude, rankedActive, rankPotency } from './skill-tomes';
 import { activeHall } from './halls';
 import { CONFIG, heroConfig, ticksForSeconds } from '../config';
 import { grantXp } from './economy';
@@ -431,16 +431,16 @@ function runeSkillPotency(state: GameState, source: Unit): number {
 function commitAbility(state: GameState, impact: Impact, now: number): boolean {
   const source = impact.source, def = partyDef(source), id = impact.abilityId;
   if (!def || !id || id === def.basic.id) return false;
-  const ability = rankedActive(source.sourceId, source.skillRank); if (ability.id !== id) return false;
+  const ability = rankedActive(source.sourceId, source.skillRank, source.evolve); if (ability.id !== id) return false;
   const target = impact.target;
   switch (ability.kind) {
     case 'shield': applyPartyShield(state, source, source, source.maxHp * (ability.shieldFraction ?? 0) * (1 + runeSkillPotency(state, source)), ability.durationTurns ?? 0, now); break;
     case 'buff':
-      if (statusSystemOn()) applyHeroSupportStatuses(state, source, target, ability.id, now, { potency: rankPotency(source.skillRank) });
+      if (statusSystemOn()) applyHeroSupportStatuses(state, source, target, ability.id, now, { potency: rankPotency(source.skillRank, source.evolve), magnitudeBonus: evolveStatusMagnitude(source.sourceId, source.evolve) });
       else applyEffect(state, source, target, { group: 'party-atk-buff', kind: 'atkBonus', magnitude: ability.atkBonus ?? 0, durationTurns: ability.durationTurns ?? 0 }, now);
       break;
     case 'weaken':
-      if (statusSystemOn()) applyHeroSupportStatuses(state, source, target, ability.id, now, { potency: rankPotency(source.skillRank) });
+      if (statusSystemOn()) applyHeroSupportStatuses(state, source, target, ability.id, now, { potency: rankPotency(source.skillRank, source.evolve), magnitudeBonus: evolveStatusMagnitude(source.sourceId, source.evolve) });
       else {
         applyEffect(state, source, target, { group: 'enemy-atk-weaken', kind: 'atkReduction', magnitude: ability.atkReduction ?? 0, durationTurns: ability.durationTurns ?? 0 }, now);
         applyEffect(state, source, target, { group: 'enemy-def-weaken', kind: 'defReduction', magnitude: ability.defReduction ?? 0, durationTurns: ability.durationTurns ?? 0 }, now);
@@ -526,7 +526,7 @@ function successfulBasic(result: DamageResult): void {
 }
 function prepareAttack(state: GameState, impact: Impact, now: number, damage: DamageIntent[], heals: PendingHeal[]): void {
   const source = impact.source, target = impact.target, def = partyDef(source), active = def?.active, id = impact.abilityId ?? def?.basic.id ?? 'enemy-basic';
-  const ability = active?.id === id ? rankedActive(source.sourceId, source.skillRank) : undefined, basic = !ability;
+  const ability = active?.id === id ? rankedActive(source.sourceId, source.skillRank, source.evolve) : undefined, basic = !ability;
   const baseCoefficient = basic ? (def?.basic.style === 'heal' ? def?.basic.fallbackCoefficient ?? 0.7 : def?.basic.coefficient ?? 1) : ability?.coefficient ?? 1;
   if (ability?.kind === 'selfSustain') heals.push({ source, target: source, amount: source.maxHp * (ability.healCoefficient ?? 0), requiresHit: { sourceId: source.id, targetId: target.id } });
   const add = (victim: Unit, coefficient: number, primary: boolean, interceptable = true): void => {
@@ -672,7 +672,7 @@ function resolveDueImpacts(state: GameState, startUnits: Unit[], now: number, sp
     if (statusCommitted.has(impact)) continue;
     if (impact.kind === 'heal') {
       const def = partyDef(impact.source), basic = !impact.abilityId || impact.abilityId === def?.basic.id;
-      const ability = def && !basic && def.active.id === impact.abilityId ? rankedActive(impact.source.sourceId, impact.source.skillRank) : undefined;
+      const ability = def && !basic && def.active.id === impact.abilityId ? rankedActive(impact.source.sourceId, impact.source.skillRank, impact.source.evolve) : undefined;
       if (basic) {
         const coefficient = def?.basic.coefficient ?? 1.2;
         heals.push({ source: impact.source, target: impact.target, amount: effectiveAttack(state, impact.source) * coefficient, impact, basic: true });

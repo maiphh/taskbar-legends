@@ -395,6 +395,9 @@ if (import.meta.env.DEV) window.__management = {
   openRunes: async (step: 'tab' | 'drawer' | 'detail' | 'enhance' | 'picker' | 'result', heroId?: string, slot?: 1|2|3|4|5|6, runeId?: string) => {
     await openManagement('heroes'); managementView?.debugOpenRunes(step, heroId, slot, runeId);
   },
+  openProgression: async (tab: 'levelUp' | 'evolve' | 'roster', heroId?: string, confirm = false) => {
+    await openManagement('heroes'); managementView?.debugOpenProgression(tab, heroId, confirm);
+  },
   freezeAnimation: (frozen: boolean) => { renderer.ui.animationFrozen = frozen; managementView?.freezeAnimation(frozen); render(); },
 };
 void startDesktop({ flushSave: () => { if (!hidden) save(); }, setQuit: handler => renderer.ui.setQuitHandler(handler),
@@ -412,4 +415,4 @@ function frame(now: number): void {
 }
 requestAnimationFrame(frame);
 
-declare global { interface Window { __management?: { snapshot(): ReturnType<typeof managementAuthority.snapshot>; execute(value: unknown): ReturnType<typeof managementAuthority.execute>; compare(heroId: string, gearId: string): ReturnType<typeof managementAuthority.compareGear>; openGear(step: 'items' | 'drawer' | 'detail' | 'enhance' | 'picker' | 'result', heroId?: string, slot?: 'weapon' | 'armor' | 'charm', gearId?: string): Promise<void>; openRunes(step: 'tab' | 'drawer' | 'detail' | 'enhance' | 'picker' | 'result', heroId?: string, slot?: 1|2|3|4|5|6, runeId?: string): Promise<void>; freezeAnimation(frozen: boolean): void } } }
+declare global { interface Window { __management?: { snapshot(): ReturnType<typeof managementAuthority.snapshot>; execute(value: unknown): ReturnType<typeof managementAuthority.execute>; compare(heroId: string, gearId: string): ReturnType<typeof managementAuthority.compareGear>; openGear(step: 'items' | 'drawer' | 'detail' | 'enhance' | 'picker' | 'result', heroId?: string, slot?: 'weapon' | 'armor' | 'charm', gearId?: string): Promise<void>; openRunes(step: 'tab' | 'drawer' | 'detail' | 'enhance' | 'picker' | 'result', heroId?: string, slot?: 1|2|3|4|5|6, runeId?: string): Promise<void>; openProgression(tab: 'levelUp' | 'evolve' | 'roster', heroId?: string, confirm?: boolean): Promise<void>; freezeAnimation(frozen: boolean): void } } }

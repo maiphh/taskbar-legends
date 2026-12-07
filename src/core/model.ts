@@ -20,15 +20,16 @@ const farmRulesSignatureSchema = z.string().min(1).max(128);
 export const hallIdSchema = z.enum(['embers', 'hexes']);
 export type HallId = z.infer<typeof hallIdSchema>;
 const floorNumber = positive.max(CONFIG.halls.gold.length);
-const starCounts = (value: typeof natural) => z.object({ 1: value, 2: value, 3: value, 4: value, 5: value, 6: value }).strict();
-export const emptyMaterials = () => ({ acolytes: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 }, tomes: 0 });
-const materialsSchema = z.object({ acolytes: starCounts(natural), tomes: natural }).strict();
+export const emptyRations = () => ({ basic: 0, fine: 0, rich: 0 });
+export const emptyMaterials = () => ({ rations: emptyRations(), tomes: 0 });
 const fraction = finite.nonnegative().lt(1);
+const rationCounts = (value: typeof natural | typeof fraction) => z.object({ basic: value, fine: value, rich: value }).strict();
+const materialsSchema = z.object({ rations: rationCounts(natural), tomes: natural }).strict();
 const hallRecords = z.array(finite.positive()).max(CONFIG.halls.gold.length);
 const hallsSchema = z.object({
   best: z.object({ embers: hallRecords, hexes: hallRecords }).strict(),
   rng: natural.max(0xffffffff).optional(),
-  fractions: z.object({ acolytes: starCounts(fraction), tomes: fraction }).strict().optional(),
+  fractions: z.object({ rations: rationCounts(fraction), tomes: fraction }).strict().optional(),
 }).strict();
 const encounterFarmContextSchema = z.object({ encounter: positive, stage: stageNumber, hall: hallIdSchema.optional(), startedTick: natural,
   rulesSignature: farmRulesSignatureSchema, heroes: farmHeroesSchema }).strict();
@@ -53,8 +54,8 @@ export const runeSchema = z.object({ id: runeIdSchema, set: runeSetSchema, slot:
   if (stats.includes(rune.main.stat) || new Set(stats).size !== stats.length || stats.some(stat => !CONFIG.runes.subRoll[stat])) context.addIssue({ code:'custom',message:'Duplicate or invalid rune substat' });
 });
 export type Rune = z.infer<typeof runeSchema>;
-export const ownedHeroSchema = z.object({ id: z.string(), level: positive.max(CONFIG.growth.levelCap), xp: natural, stars: positive.max(CONFIG.growth.starMax), equipment: equipmentSchema,
-  runes: runeSlotsSchema.optional(), skillRank, pendingStars: natural.optional(), anointRank: natural.max(CONFIG.heroProgression.anointGold.length).optional(), partyLocked: z.boolean().optional() }).strict();
+export const ownedHeroSchema = z.object({ id: z.string(), level: positive.max(CONFIG.growth.levelCap), xp: natural, evolve: natural.max(6), stones: natural, equipment: equipmentSchema,
+  runes: runeSlotsSchema.optional(), skillRank, partyLocked: z.boolean().optional() }).strict();
 export type OwnedHero = z.infer<typeof ownedHeroSchema>;
 const gearFields = { slot: slotSchema, rarity: raritySchema, dropStage: stageNumber,
   level: natural.max(CONFIG.gear.upgrade.maxLevel), spent: natural, stats: statsSchema };
@@ -73,7 +74,7 @@ const unitSchema = z.object({
   shield: natural, shieldUntilTick: natural, shieldProviderId: z.string().optional(), bornTick: natural, nativeBornTick: natural.optional(),
   radius: finite.nonnegative().optional(), speed: finite.nonnegative().optional(), facing: z.union([z.literal(-1), z.literal(1)]).optional(),
   targetId: z.string().nullable().optional(), moving: z.boolean().optional(),
-  skillRank, gauge: natural.optional(),
+  skillRank, evolve: natural.max(6).optional(), gauge: natural.optional(),
   openTurn: z.literal(true).optional(), shieldTurns: natural.optional(), shieldAppliedAtTick: natural.optional(),
   cooldowns: z.record(z.string(), natural).optional(),
   mana: natural.max(100).optional(),
@@ -120,18 +121,16 @@ const progressSchema = z.union([campaignSchema, z.object({
   activeFloor: natural.max(CONFIG.halls.gold.length), campaign: campaignSchema,
 }).strict()]);
 export type Progress = z.infer<typeof progressSchema>;
-export const heroRiteSchema = z.object({
-  type: z.literal('heroRite'), rite: z.enum(['copy', 'food', 'merge', 'anoint']),
-  // Current ingredient star for promotions/merges, requested next rank for Anoint.
-  step: positive, heroId: z.string().optional(), acolytes: natural, heroFood: z.array(z.string()).max(CONFIG.heroes.length),
-}).strict();
-export type HeroRite = z.infer<typeof heroRiteSchema>;
+export const feedRationsSchema = z.object({ type: z.literal('feedRations'), heroId: z.string(), mode: z.enum(['one','next','cap']), size: z.enum(['basic','fine','rich']).optional() }).strict();
+export type FeedRations = z.infer<typeof feedRationsSchema>;
+export const evolveHeroSchema = z.object({ type: z.literal('evolveHero'), heroId: z.string(), rank: positive.max(6) }).strict();
+export type EvolveHero = z.infer<typeof evolveHeroSchema>;
 const rankSkillSchema = z.object({ type: z.literal('rankSkill'), heroId: z.string(), rank: positive.max(CONFIG.skillTomes.ranks.length) }).strict();
 export type RankSkill = z.infer<typeof rankSkillSchema>;
 export const ticketTypeSchema = z.enum(['normal', 'elite']);
 export type TicketType = z.infer<typeof ticketTypeSchema>;
 export const actionSchema = z.discriminatedUnion('type', [
-  heroRiteSchema, rankSkillSchema,
+  feedRationsSchema, evolveHeroSchema, rankSkillSchema,
   z.object({ type: z.literal('claimQuest'), id: z.string(), day: natural }).strict(),
   z.object({ type: z.literal('openQuests') }).strict(),
   z.object({ type: z.literal('skipGuide'), step: natural, all: z.boolean() }).strict(),
@@ -195,7 +194,7 @@ const eventDataSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('pinHall'), hall: hallIdSchema, floor: floorNumber }).strict(),
   z.object({ type: z.literal('unpinHall') }).strict(),
   z.object({ type: z.literal('retry'), stage: stageNumber, manual: z.boolean() }),
-  z.object({ type: z.literal('pull'), ticket: ticketTypeSchema.optional(), heroId: z.string(), rarity: raritySchema, duplicate: z.boolean(), reward: z.enum(['copy', 'gold', 'tome', 'shards']).optional(), pity: z.union([z.boolean(), z.enum(['legend', 'epic', 'newHero']), z.null()]) }),
+  z.object({ type: z.literal('pull'), ticket: ticketTypeSchema.optional(), heroId: z.string(), rarity: raritySchema, duplicate: z.boolean(), reward: z.enum(['copy', 'gold', 'tome', 'shards', 'stone']).optional(), pity: z.union([z.boolean(), z.enum(['legend', 'epic', 'newHero']), z.null()]) }),
   z.object({ type: z.literal('gear'), gearId: itemIdSchema, slot: slotSchema, rarity: raritySchema }),
   z.object({ type: z.literal('rune'), runeId: runeIdSchema, slot: runeSlotSchema, rarity: raritySchema }),
   z.object({ type: z.literal('runeSalvage'), runeId: runeIdSchema, gold: natural, reason: z.enum(['manual', 'overflow']) }),
@@ -222,7 +221,7 @@ const eventSchema = z.object({ seq: positive, tick: natural, combatTick: natural
 export type GameEvent = z.infer<typeof eventSchema>;
 export const stateSchema = z.object({
   // Saves from earlier balance passes load under the current config (same rule as balance-v1.2).
-  version: z.literal(3), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0'), z.literal('1.8.0'), z.literal('1.9.0'), z.literal('1.10.0'), z.literal('1.11.0'), z.literal('1.12.0'), z.literal('1.13.0'), z.literal('1.14.0'), z.literal('1.14.1')]).transform(() => CONFIG.version), tick: natural,
+  version: z.literal(4), balance: z.union([z.literal(CONFIG.version), z.literal('1.1.0'), z.literal('1.2.0'), z.literal('1.3.0'), z.literal('1.4.0'), z.literal('1.4.1'), z.literal('1.4.2'), z.literal('1.4.3'), z.literal('1.4.4'), z.literal('1.5.0'), z.literal('1.6.0'), z.literal('1.7.0'), z.literal('1.8.0'), z.literal('1.9.0'), z.literal('1.10.0'), z.literal('1.11.0'), z.literal('1.12.0'), z.literal('1.13.0'), z.literal('1.14.0'), z.literal('1.14.1'), z.literal('1.15.0'), z.literal('1.16.0')]).transform(() => CONFIG.version), tick: natural,
   combatRules: z.literal('party-v2'),
   partyPreset: z.enum(['balanced', 'fastFarm', 'bossSustain']).optional(),
   rng: natural.max(0xffffffff), seed: natural.max(0xffffffff), enhanceRng: natural.max(0xffffffff).optional(), runeRng: natural.max(0xffffffff).optional(), runeEnhanceRng: natural.max(0xffffffff).optional(),
@@ -275,13 +274,11 @@ export const stateSchema = z.object({
   farmProofs: z.array(farmProofSchema).max(CONFIG.stages.length + 2 * CONFIG.halls.gold.length).optional(),
   // Continuous idle production survives short visits. Absent is treated as all-zero for prior saves.
   offlineAccrual: z.object({ goldFraction: finite.nonnegative().lt(1), xpFraction: finite.nonnegative().lt(1), clearFraction: finite.nonnegative().lt(1),
-    normalChestFraction: finite.nonnegative().lt(1), expeditionChestFraction: finite.nonnegative().lt(1), secondsFraction: finite.nonnegative().lt(1) }).strict().optional(),
+    normalChestFraction: finite.nonnegative().lt(1), expeditionChestFraction: finite.nonnegative().lt(1), stageRationFraction: finite.nonnegative().lt(1).optional(), secondsFraction: finite.nonnegative().lt(1) }).strict().optional(),
   eventSeq: natural, eventCounts: z.record(z.string(), natural), events: z.array(eventSchema).max(CONFIG.runtime.eventLogLimit),
 }).strict().superRefine((state, context) => {
   const invalid = (message: string): void => context.addIssue({ code: 'custom', message });
   const owned = new Set(state.roster.map(hero => hero.id));
-  if (state.roster.some(hero => hero.stars + (hero.pendingStars ?? 0) > CONFIG.growth.starMax
-    || (hero.anointRank && hero.stars !== CONFIG.growth.starMax))) invalid('Invalid hero progression');
   if (owned.size !== state.roster.length || state.roster.some(hero => !CONFIG.heroes.some(def => def.id === hero.id))) invalid('Invalid roster');
   if (new Set(state.partyIds).size !== CONFIG.sim.partySize || state.partyIds.some(id => !owned.has(id))) invalid('Invalid party');
   if (state.party.some(unit => unit.side !== 'hero') || state.enemies.some(unit => unit.side !== 'enemy')) invalid('Invalid unit side');
@@ -382,8 +379,7 @@ export function parseState(value: unknown): GameState {
   }
   for (const unit of state.enemies) unit.spd ??= getPartyEnemyDefinition(unit.sourceId).spd;
   if (value && typeof value === 'object' && !('quests' in value)) {
-    state.quests.bestStars = Math.max(...state.roster.map(hero => hero.stars));
-    state.quests.bestAnoint = Math.max(...state.roster.map(hero => hero.anointRank ?? 0));
+    state.quests.bestEvolve = Math.max(0, ...state.roster.map(hero => hero.evolve));
   }
   return state;
 }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { adjacentTab, selectedEntry, sortedHeroes } from '../src/management/hero-model';
+import { adjacentTab, isHeroTab, selectedEntry, sortedHeroes } from '../src/management/hero-model';
 
 it('puts formation heroes first in slot order, then everyone by Power with the displayed name breaking ties', () => {
   const roster = [
@@ -20,7 +20,13 @@ it('puts formation heroes first in slot order, then everyone by Power with the d
 it('moves between Items, Runes, Skills and Stats using the tablist keys', () => {
   expect(adjacentTab('items', 'ArrowRight')).toBe('runes');
   expect(adjacentTab('runes', 'ArrowRight')).toBe('skills');
+  expect(adjacentTab('skills', 'ArrowRight')).toBe('levelUp');
+  expect(adjacentTab('levelUp', 'ArrowRight')).toBe('evolve');
+  expect(adjacentTab('evolve', 'ArrowRight')).toBe('stats');
   expect(adjacentTab('items', 'ArrowLeft')).toBe('stats');
   expect(adjacentTab('skills', 'End')).toBe('stats');
   expect(adjacentTab('skills', 'Home')).toBe('items');
+  expect(isHeroTab('levelUp')).toBe(true);
+  expect(isHeroTab('evolve')).toBe(true);
+  expect(isHeroTab('stars')).toBe(false);
 });

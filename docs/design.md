@@ -1,6 +1,6 @@
 # Taskbar Legends: v1.1 design spec
 
-All numbers live in `../config.json`. This doc explains the rules and the checks; if the two disagree, the config wins and this doc gets fixed. Every rule below has a check the headless sim can run (marked **Test**). Balance version: **1.1.0**. Section 10 contains measured results, not a claim that every target passes. The authoritative file is `/workspace/game-assets/idle-battler/design/config.json`; the runtime copy is `/workspace/taskbar-legends/src/design-config.json` (byte-identical). The original v1 rules are archived in `docs/design-v1.md`. Formation combat uses the [1.14.1 speed and skill rules](turns.md).
+All numbers live in `src/design-config.json`. This doc explains the rules and the checks; if the two disagree, the config wins and this doc gets fixed. Every rule below has a check the headless sim can run (marked **Test**). Balance version: **1.17.0**. Hero Level Up and Evolve replace stars, Anoint, and Acolytes; the current rules are in [Level Up and Evolve](progression.md). Section 10 contains measured results from earlier balances, not a claim that every target passes. The original v1 rules are archived in `docs/design-v1.md`. Formation combat uses the [1.14.1 speed and skill rules](turns.md).
 
 ## 1. Core loop
 The party of 3 fights waves automatically. Kills and clears pay gold and XP; clears sometimes drop a gear chest or a summon ticket. The player pulls heroes with tickets, equips and upgrades gear with gold, then the party pushes the next stage. Chapter bosses wait for the player.
@@ -18,45 +18,26 @@ A single wave uses the campaign enemy stat multiplier (1.06 per stage) and a 34-
 
 Clearing 2-10 pins the deepest hall floor already cleared. Hexes wins a tie and opens at floor one when both ladders are new. **Unpin** resumes the saved campaign frontier, or farms 2-10 after completion. Older completed saves receive their initial pin on load.
 
-| Floor | Gold per clear | Embers Acolyte odds (1★ / 2★ / 3★ / 4★ / 5★) | Hexes Tome odds |
+| Floor | Gold per clear | Embers Ration odds (Basic / Fine / Rich) | Hexes Tome odds |
 |---:|---:|---|---:|
-| 1 | 300 | 40% / 5% / 0 / 0 / 0 | 3% |
-| 2 | 425 | 35% / 10% / 0 / 0 / 0 | 4% |
-| 3 | 550 | 30% / 15% / 5% / 0 / 0 | 6% |
-| 4 | 675 | 25% / 20% / 10% / 3% / 0 | 8% |
-| 5 | 800 | 0 / 15% / 22% / 8.3% / 0 | 10% |
-| 6–7 | 920 / 1,040 | 0 / 15% / 23% / 8.3% / 0 | 11% |
-| 8 | 1,160 | 0 / 15% / 24% / 8.3% / 1% | 12% |
-| 9 | 1,280 | 0 / 15% / 24% / 8.3% / 1.5% | 12% |
-| 10 | 1,400 | 0 / 15% / 25% / 8.3% / 2% | 12.5% |
+| 1–2 | 300 / 425 | 45% / 0 / 0 | 3% / 4% |
+| 3 | 550 | 45% / 5% / 0 | 6% |
+| 4 | 675 | 45% / 13% / 0 | 8% |
+| 5 | 800 | 15% / 30.3% / 0 | 10% |
+| 6–7 | 920 / 1,040 | 15% / 31.3% / 0 | 11% |
+| 8 | 1,160 | 15% / 32.3% / 1% | 12% |
+| 9 | 1,280 | 15% / 32.3% / 1.5% | 12% |
+| 10 | 1,400 | 15% / 33.3% / 2% | 12.5% |
 
-Gold pays once on clear. Enemies and clears award XP at the floor's equivalent campaign stage. An online clear can grant one material and independently has a 0.5% ticket chance. A separate saved loot stream drives both rolls. The inventory tracks Acolytes from 1★ through 6★ and a count of Skill Tomes.
+Gold pays once on clear. Enemies and clears award XP at the floor's equivalent campaign stage. An online clear can grant one Ration (Embers) or one Skill Tome (Hexes) and independently has a 0.5% ticket chance. A separate saved loot stream drives both rolls. Exact chances are `halls.rationChances` and `halls.tomeChances`. The inventory tracks Basic, Fine, and Rich Rations, and Skill Tomes.
 
 Offline production uses the average settled wall time on the highest compatible cleared floor at or below the active target in the pinned hall. Until the formation has earned one, campaign offline rules apply. Credit caps at eight hours and carries fractions for every material across absences. Offline tickets use the existing half-rate and expedition chests follow the existing time-based schedule. Only online clears unlock floors.
 
-### Hero stars and Anoint · balance 1.7.0
+### Level Up and Evolve · balance 1.17.0
 
-Open **Heroes → hero details → Star-up / Anoint**. Every same-hero copy reserves the next star, up to 6★ including banked steps. Recruit charges the ticket immediately. Confirm a banked star here when you can pay its half-price fee. Each copy covers one step without food. When all remaining stars are reserved or the hero is already 6★, another copy grants one Skill Tome until Anoint III. Fully Anointed copies pay rarity shards.
+Open **Heroes → hero details → Level Up** or **Evolve**. Stars, Anoint, banked copies, Merge Acolytes, and hero food are retired. Rations feed XP. Copies of an owned hero become that hero's own Stone (for example Priest Stone), or that rarity's shards after E6. Rank fees, the 1.00–1.84 HP/ATK/DEF curve, the E2 potency rule, every E4 effect, and the save migration are in [Level Up and Evolve](progression.md).
 
-Without a banked copy, a hero can gain a star by consuming matching-star food. **Merge Acolytes** combines two matching ingredients into one Acolyte of the next star. Both screens start with Acolytes selected. Picking a spare explicitly replaces one Acolyte. Review shows the exact gold, materials and hero names before the purchase.
-
-| Current → next | Food for a hero | Food-path gold | Banked-copy gold | Gold to merge two food |
-|---|---:|---:|---:|---:|
-| 1★ → 2★ | 1 | 1,000 | 500 | 200 |
-| 2★ → 3★ | 2 | 4,000 | 2,000 | 800 |
-| 3★ → 4★ | 3 | 12,000 | 6,000 | 3,000 |
-| 4★ → 5★ | 4 | 40,000 | 20,000 | 10,000 |
-| 5★ → 6★ | 5 | 120,000 | 60,000 | 30,000 |
-
-Only unequipped Common and Rare bench heroes can serve as food. Formation members, heroes still fighting the current encounter, and preset-locked heroes are protected. Confirming a release removes that roster entry, its levels, skill ranks, and banked copies. Recruiting that hero again starts a fresh entry.
-
-| Anoint rank | 6★ Acolytes | Gold | Base HP, ATK and DEF multiplier at 6★ |
-|---|---:|---:|---:|
-| I | 5 | 250,000 | 1.68× |
-| II | 8 | 600,000 | 1.76× |
-| III | 12 | 1,500,000 | 1.84× |
-
-Anoint opens at 6★ and takes Acolytes only. Each rank adds eight percentage points to the 1.60× star multiplier before equipment. The hero card and details show the earned rank. Three heroes through rank III consume 75 high-star Acolytes and 7,050,000 gold in Anoint fees, plus the cost of preparing their food. Earlier saves retain their stars and begin with zero banked steps and zero Anoint ranks.
+Only unequipped bench heroes can be released. Formation members, heroes still fighting the current encounter, and preset-locked heroes are protected. Confirming a release removes that roster entry. Recruiting that hero again starts a fresh E0 entry.
 
 ### Skill Tomes · balance 1.8.0
 
@@ -72,31 +53,31 @@ Open **Heroes → hero details → Skills**. Choose the hero, review the before-
 
 Potency scales the signature’s existing hit, splash, heal, shield, or ATK/DEF modifier. Blood Strike at rank 2 deals 144% ATK and restores 9.6% max HP on hit. Rank 3 raises those values to 156% and 10.4%. Basics, passives, targeting, turn cooldowns and on-hit status chances use their existing rules.
 
-Hexes floors 5–10 drop one Tome on 10–12.5% of online clears and credit the corresponding expected number offline. Once a hero owns or has banked every star through 6★, each further copy grants one Tome until Anoint III. Recruit displays that reward on each result card, including multi-pulls. Deliberate Epic and Legendary bench releases also supply Tomes at the Shard Altar.
+Hexes floors 5–10 drop one Tome on 10–12.5% of online clears and credit the corresponding expected number offline. Duplicate copies no longer grant Tomes. Recruit shows +1 of that hero's Stone (for example +1 Priest Stone), or that rarity's shards once the hero is E6. Deliberate Epic and Legendary bench releases still supply Tomes at the Shard Altar.
 
 Three heroes at rank 4 cost 12 Tomes and 594,000 gold in total.
 
 ### Shard Altar · balance 1.9.0
 
-Open **Recruit → Shard Altar**. Filter the bench by rarity, select a hero and review the payout before confirming permanent release. Equipped, preset-locked, in-formation and currently deployed heroes are protected. A release removes all progress and banked copies on that hero. Recruiting the hero again starts a fresh entry.
+Open **Recruit → Shard Altar**. Filter the bench by rarity, select a hero and review the payout before confirming permanent release. Equipped, preset-locked, in-formation and currently deployed heroes are protected. A release removes that hero and all of their progress. Recruiting the hero again starts a fresh E0 entry.
 
-| Rarity | Shards per release or max-Anoint copy | Bonus Tomes per bench release |
-|---|---:|---:|
-| Common | 10 | 0 |
-| Rare | 25 | 0 |
-| Epic | 50 | 1 |
-| Legendary | 80 | 2 |
+| Rarity | Shards per release | Bonus Tomes per bench release | Extra copy at E6 |
+|---|---:|---:|---|
+| Common | 10 | 0 | 10 shards |
+| Rare | 25 | 0 | 25 shards |
+| Epic | 50 | 1 | 50 shards |
+| Legendary | 80 | 2 | 80 shards |
 
-At 6★ and Anoint III, a further copy automatically awards the listed shards and leaves the owned hero intact. The currency strip shows the saved shard balance. Older accounts start with zero shards and a fresh shelf.
+A further copy of an E6 hero awards that rarity's shards and leaves the owned hero intact. Below E6 the copy is one of that hero's Stones (for example Priest Stone). The currency strip shows the saved shard balance. Older accounts start with zero shards and a fresh shelf. A leftover Essence balance on an older save converts 1:1 into shards.
 
 **Daily shop** displays three distinct offers with one unit each. The account seed and UTC day determine the selection independently of combat and recruit rolls. The shelf restocks at midnight UTC. A manual refresh costs **5,000 gold**, brings in a different offer and restocks all three slots. Purchases and refreshes require confirmation. Stock and refresh progress survive a reload.
 
-| Offer (one unit) | Shards | Gold |
-|---|---:|---:|
-| 3★ Acolyte | 30 | 2,000 |
-| 4★ Acolyte | 80 | 8,000 |
-| Skill Tome | 80 | 15,000 |
-| Summon ticket | 120 | 20,000 |
+| Offer (one unit) | Shards | Gold | Contents |
+|---|---:|---:|---|
+| Basic Ration pack | 30 | 2,000 | 10 Basic |
+| Fine Ration pack | 80 | 8,000 | 5 Fine |
+| Skill Tome | 80 | 15,000 | 1 Tome |
+| Summon ticket | 120 | 20,000 | 1 Normal |
 
 Tickets pay exclusively for Recruit pulls.
 
@@ -109,7 +90,7 @@ Tickets pay exclusively for Recruit pulls.
 | Full batch, fresh account | 15,075,724 | 12,163,451 | 2,912,273 | 80.7% |
 | Full batch, post-campaign start | 17,889,495 | 11,262,651 | 6,626,844 | 63.0% |
 
-The full-batch runs use six open hours a day and six capped eight-hour offline returns. The fresh account spent 7,050,000 on Anoint, 3,687,800 on merges and 594,000 on skill ranks. The altar accounted for 4,000 in purchases and one 5,000-gold refresh. The controlled start spent 58,000 on purchases and 5,000 on a refresh. For policy details and reproduction commands, see the [item 4 economy report](../.grok-run/endgame/item-4/econ.md).
+The full-batch runs use six open hours a day and six capped eight-hour offline returns. Those runs used the retired star and Anoint sinks: the fresh account spent 7,050,000 on Anoint, 3,687,800 on merges and 594,000 on skill ranks. The altar accounted for 4,000 in purchases and one 5,000-gold refresh. The controlled start spent 58,000 on purchases and 5,000 on a refresh. Current Level Up and Evolve gold is compared in [Level Up and Evolve](progression.md). For the historical policy, see the [item 4 economy report](../.grok-run/endgame/item-4/econ.md).
 
 ## 2. Simulation basics
 - Fixed step of 20 ticks per second. Campaign drops, gear rolls and gacha share a seeded mulberry32 stream. Hall materials and hall tickets use a second saved stream. Gear enhancement uses its own saved stream derived from the account seed. Combat is deterministic.
@@ -126,8 +107,7 @@ Roster: 18 heroes. Common (6): Medieval Warrior 1, 2, 3, Huntress 1, Martial Her
 
 Starter party: Medieval Warrior 2 (tank), Huntress 1, Wizard. The player starts with 10 tickets.
 
-Stat formula: `roleBase x rarityMult x heroMod x (1 + 0.10 x (level - 1)) x (1 + 0.12 x (stars - 1))`, then flat gear is added and percent gear multiplies. Rarity multipliers are 1.0 / 1.15 / 1.35 / 1.6. Level cap 60. XP to next level is `round(1400 x L^1.6)`. Only living party heroes earn XP, each in full. A newly pulled hero joins at `max(1, floor(average party level) - 5)`.
-- **Test:** a level 10, 3-star Epic Warrior has max HP `round(200 x 1.35 x 1.9 x 1.24)` = 636 with no gear.
+Stat formula: `familyBase × rarityMult × heroMod × (1 + 0.10 × (level − 1)) × evolveMult[rank]`, then flat gear is added and percent gear multiplies. `evolveMult` is 1.00 at E0 through 1.84 at E6 and applies to HP, ATK, and DEF only. Rarity multipliers are 1.0 / 1.15 / 1.35 / 1.6. Level cap 50. XP to next level is `round(4000 × L^1.3)`. Only living party heroes earn XP, each in full. A newly pulled hero joins at `max(1, floor(average party level) - 5)` and E0. The retired 3-star HP check used an older curve and is not the current formula.
 
 ## 4. Combat rules
 - Damage is `max(1, round(atk x 100 / (100 + def)))`.
@@ -163,12 +143,12 @@ Campaign states include PUSHING, FARMING, BOSS_READY, BOSS_FIGHT and COMPLETE. A
 - The first clear of a stage gives a chest and stage-specific tickets. Repeat farm clears have a 7.5% chest chance below stage 9; from stage 9, the chance is 3% with a chest on the seventh dry clear. Farm ticket chance is 0.5%. Drop checks use the seeded RNG.
 - A chest contains 1 gear item: 60% Common, 30% Rare, 9% Epic, 1% Legendary. Gear rarity multipliers are 1.0 / 1.1 / 1.2 / 1.3.
 - Slots: Weapon (ATK 16), Armor (HP 80 + DEF 10), and Charm (one of ATK%, HP%, SPD%, crit chance or crit damage). Weapon and armor main stats are `round(base x 1.06^(dropStage - 1) x rarityMult)`, and charm rolls are multiplied by rarity.
-- Enhancement adds +10% of rolled stats per successful level, up to +15. Attempts from +6 onward can fail, spending gold without changing the level. Attempt cost is `round(95 x 1.06^(dropStage - 1) x rarityMult x targetLevel^1.4)`. See [Gear UI and enhancement](gear-ui.md) for rates and save migration.
+- Enhancement adds +10% of rolled stats per successful level, up to +15. Attempts from +6 onward can fail, spending gold without changing the level. Attempt cost is `round(65 x 1.06^(dropStage - 1) x rarityMult x targetLevel^1.4)`. See [Gear UI and enhancement](gear-ui.md) for rates and save migration.
 - Inventory holds 50 items; overflow auto-salvages to gold.
 
 ## 8. Recruiting and quests
 
-A pull costs one Normal or Elite ticket. Normal stops at Epic. Elite has a 16% Legendary base chance and guarantees a Legendary within the first ten Elite pulls. A duplicate reserves one half-price star-up through 6★. Once all steps are owned or reserved, a duplicate grants one Skill Tome through Anoint II and rarity shards at Anoint III.
+A pull costs one Normal or Elite ticket. Normal stops at Epic. Elite has a 16% Legendary base chance and guarantees a Legendary within the first ten Elite pulls. A duplicate of a hero below E6 grants one of that hero's Stones. At E6, every rarity grants that rarity's shard rate.
 
 The Quests journal offers seven walkthrough steps, four daily tasks and six milestones. Completing or skipping the guide unlocks a one-time manual claim for ten Elite tickets. See the full odds, pity rules, reward tables and seven-day comparison in [Quests and summon tickets](quests.md).
 

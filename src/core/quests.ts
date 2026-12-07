@@ -16,21 +16,21 @@ export interface QuestRow {
 }
 const natural = z.number().int().nonnegative();
 const dailyKeys = ['clears', 'halls', 'upgrades', 'summons'] as const;
-const milestoneKeys = ['chapter', 'campaign', 'anoint', 'stars', 'floor', 'pulls'] as const;
+const milestoneKeys = ['chapter', 'campaign', 'evolve2', 'evolve6', 'floor', 'pulls'] as const;
 const questTitles = {
   battle: 'Clear your first battle', formation: 'Set your formation', summon: 'Summon a hero', equip: 'Equip a piece of gear',
   upgrade: 'Upgrade a piece of gear', journal: 'Open the quest journal', claim: 'Claim a quest reward', graduate: 'Complete the walkthrough',
   clears: 'Clear campaign stages', halls: 'Clear a Reliquary Hall', upgrades: 'Upgrade gear', summons: 'Summon a hero',
-  chapter: 'Clear chapter one', campaign: 'Complete the campaign', anoint: 'Anoint a hero', stars: 'Raise a hero to six stars',
+  chapter: 'Clear chapter one', campaign: 'Complete the campaign', evolve2: 'Reach E2', evolve6: 'Reach E6',
   floor: 'Climb either hall', pulls: 'Recruit from either pool',
 };
 export function newQuestState(migrated = false) {
   return { step: migrated ? guideSteps.length : 0, skipped: migrated ? [...guideSteps] : [] as GuideStep[],
-    claimed: [] as string[], day: 0, daily: { clears: 0, halls: 0, upgrades: 0, summons: 0 }, bestStars: 0, bestAnoint: 0 };
+    claimed: [] as string[], day: 0, daily: { clears: 0, halls: 0, upgrades: 0, summons: 0 }, bestEvolve: 0 };
 }
 export const questStateSchema = z.object({
   step: natural.max(guideSteps.length), skipped: z.array(z.enum(guideSteps)), claimed: z.array(z.string()),
-  day: natural, daily: z.record(z.enum(dailyKeys), natural), bestStars: natural, bestAnoint: natural,
+  day: natural, daily: z.record(z.enum(dailyKeys), natural), bestEvolve: natural,
 }).strict().default(() => newQuestState(true));
 
 export const utcDay = (milliseconds: number) => Math.floor(milliseconds / 86_400_000);
@@ -58,8 +58,8 @@ export function questRows(state: GameState): QuestRow[] {
   const progress: Record<Milestone, number> = {
     chapter: state.highestCleared, campaign: state.highestCleared, pulls: state.stats.pulls,
     floor: Math.max(state.halls.best.embers.length, state.halls.best.hexes.length),
-    stars: Math.max(q.bestStars, ...state.roster.map(hero => hero.stars)),
-    anoint: Math.max(q.bestAnoint, ...state.roster.map(hero => hero.anointRank ?? 0)),
+    evolve2: Math.max(q.bestEvolve, ...state.roster.map(hero => hero.evolve)),
+    evolve6: Math.max(q.bestEvolve, ...state.roster.map(hero => hero.evolve)),
   };
   function row(group: QuestGroup, id: keyof typeof questTitles, value: number, target: number, reward: Reward, skipped = false): QuestRow {
     const status = q.claimed.includes(id) ? 'Claimed' : skipped ? 'Skipped' : value >= target ? 'Claim' : 'In progress';

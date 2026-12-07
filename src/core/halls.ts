@@ -3,7 +3,7 @@ import type { GameState, HallId, Progress } from './model';
 import { random } from './rng';
 
 export const hallIds = ['embers', 'hexes'] as const;
-export const stars = [1, 2, 3, 4, 5, 6] as const;
+export const rationSizes = ['basic', 'fine', 'rich'] as const;
 type HallProgress = Extract<Progress, { kind: 'HALL' }>;
 type HallAccount = Pick<GameState, 'highestCleared' | 'halls'>;
 
@@ -34,8 +34,8 @@ export function activeHall(progress: Progress): HallProgress | undefined {
 }
 export function hallDrops(hall: HallId, floor: number) {
   return hall === 'embers'
-    ? { acolytes: CONFIG.halls.acolyteChances[floor - 1]!, tomes: 0 }
-    : { acolytes: [], tomes: CONFIG.halls.tomeChances[floor - 1]! };
+    ? { rations: CONFIG.halls.rationChances[floor - 1]!, tomes: 0 }
+    : { rations: [], tomes: CONFIG.halls.tomeChances[floor - 1]! };
 }
 
 /** A hall material and ticket each use a draw from the saved, independent loot stream. */
@@ -46,9 +46,9 @@ export function rollHallLoot(state: GameState, hall: HallId, floor: number): boo
   if (hall === 'hexes') {
     if (roll < odds.tomes) state.materials.tomes++;
   } else {
-    for (const star of stars) {
-      roll -= odds.acolytes[star - 1] ?? 0;
-      if (roll < 0) { state.materials.acolytes[star]++; break; }
+    for (const [index, size] of rationSizes.entries()) {
+      roll -= odds.rations[index] ?? 0;
+      if (roll < 0) { state.materials.rations[size]++; break; }
     }
   }
   const ticket = random(stream) < CONFIG.rewards.farmTicketChance;

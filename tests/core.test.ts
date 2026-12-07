@@ -163,7 +163,7 @@ describe('progression, retry and boss gates', () => {
     CONFIG.progression.powerGainRetryMinSec = 0;
     try {
       const state = failedFrontier();
-      for (const hero of state.roster) hero.stars = 2;
+      for (const hero of state.roster) hero.evolve = 2;
       const gainedAt = state.tick;
       input(state, { type: 'autoEquip' });
       expect(state.stats.retries).toBe(1); expect(state.progress.kind).toBe('PUSHING');
@@ -202,12 +202,12 @@ describe('progression, retry and boss gates', () => {
 });
 
 describe('economy and policy', () => {
-  it('uses the configured level/star/rarity stat formula before gear', () => {
-    expect(Math.round(200 * 1.35 * 1.9 * 1.24)).toBe(636);
+  it('uses the configured level/evolution/rarity stat formula before gear', () => {
+    expect(Math.round(200 * 1.35 * 1.9 * 1.16)).toBe(595);
     const state = fixtureState();
-    const hero = { id: 'fw', level: 10, stars: 3, xp: 0, equipment: blankEquipment() };
+    const hero = { id: 'fw', level: 10, evolve: 2, stones: 0, xp: 0, equipment: blankEquipment() };
     const definition = heroConfig(hero.id);
-    expect(heroStats(state, hero).maxHp).toBe(Math.round(getPartyHeroDefinition(hero.id).familyStats.hp * CONFIG.rarity.statMult.epic * 1.9 * 1.24 * (definition.mod.hp ?? 1)));
+    expect(heroStats(state, hero).maxHp).toBe(Math.round(getPartyHeroDefinition(hero.id).familyStats.hp * CONFIG.rarity.statMult.epic * 1.9 * 1.16 * (definition.mod.hp ?? 1)));
   });
   it('only living combat heroes earn XP in full, level cap is respected', () => {
     const state = fixtureState(); const dead = state.party[0]; if (!dead) throw new Error('Fixture'); dead.hp = 0;
