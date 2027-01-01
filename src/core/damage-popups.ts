@@ -28,6 +28,7 @@ export type LaidOutPopup = {
   crit: boolean;
   heal: boolean;
   dot: boolean;
+  shield: boolean;
   side?: 'hero' | 'enemy';
   amount: number;
   label: string;
@@ -149,7 +150,9 @@ export function layoutCombatPopups(input: LayoutCombatPopupsInput): LaidOutPopup
     const life = group.crit ? critLife : input.normalLifetime;
     const ageMs = age * input.tickMs;
     const kind = combatLabelKind(group);
-    const label = `${group.heal ? '+' : '-'}${group.amount}${group.crit ? input.critSuffix : ''}`;
+    const label = group.shield
+      ? `BLK ${group.amount}`
+      : `${group.heal ? '+' : '-'}${group.amount}${group.crit ? input.critSuffix : ''}`;
     const size = group.crit ? input.critFontPx : input.bodyPx;
     const width = Math.max(1, input.measure(label, size, true));
     const scale = group.crit ? critScale(ageMs, input.reducedMotion) : 1;
@@ -180,7 +183,7 @@ export function layoutCombatPopups(input: LayoutCombatPopupsInput): LaidOutPopup
     const flash = group.crit && !input.reducedMotion ? Math.max(0, 1 - ageMs / CRIT_FLASH_MS) : 0;
     const bounds = popupBounds(x + shakeX, y, width, size, scale, outline, shadow);
     laid.push({
-      key: `${group.key}:${kind}`, targetId: group.targetId, crit: group.crit, heal: group.heal, dot: group.dot,
+      key: `${group.key}:${kind}`, targetId: group.targetId, crit: group.crit, heal: group.heal, dot: group.dot, shield: group.shield,
       ...(group.side ? { side: group.side } : {}), amount: group.amount, label, x: x + shakeX, y, width, size,
       scale, alpha: alphaFor(age, life, early), flash, shakeX, outline, shadow, bounds,
     });

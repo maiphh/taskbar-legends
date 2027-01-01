@@ -1,4 +1,4 @@
-type Kind = 'hit' | 'crit' | 'heal' | 'death' | 'gear';
+type Kind = 'hit' | 'crit' | 'heal' | 'death' | 'gear' | 'shield';
 type Burst = { kind: Kind; x: number; y: number; tick: number; direction: number };
 
 /** Bounded presentation-only pool. Every offset is an integer function of the event's age. */
@@ -44,10 +44,14 @@ export class DungeonEffects {
       }
       for (let i = 0; i < 4; i++) {
         const dx = x + (i % 2 ? 1 : -1) * (3 + age * (1 + i % 3));
-        const dy = y + (i < 2 ? -age : age) - (kind === 'hit' ? 0 : age * 2);
+        const dy = y + (i < 2 ? -age : age) - (kind === 'hit' || kind === 'shield' ? 0 : age * 2);
         if (kind === 'heal') {
           ctx.fillStyle = i % 2 ? '#98dcc2' : '#e2f8cf';
           ctx.fillRect(dx - 2, dy, 5, 1); ctx.fillRect(dx, dy - 2, 1, 5);
+        } else if (kind === 'shield') {
+          const sx = x - direction * (4 + age * (1 + (i % 2))) + (i % 2 ? 2 : -2);
+          ctx.fillStyle = i % 2 ? '#7fd4ff' : '#e2f7ff';
+          ctx.fillRect(sx, dy, 3, 2);
         } else if (kind === 'crit') {
           ctx.fillStyle = i % 2 ? '#ffc14a' : '#fff3c2';
           ctx.fillRect(dx, dy, 3 + (i % 2), 2);
@@ -60,6 +64,14 @@ export class DungeonEffects {
           ctx.fillStyle = kind === 'death' ? (i % 2 ? '#aaa4ab' : '#6c667a') : (i % 2 ? '#ffcf75' : '#fff5cf');
           ctx.fillRect(dx, dy, kind === 'death' ? 5 - Math.floor(age / 2) : 3, 2);
         }
+      }
+      if (kind === 'shield' && age < 3) {
+        const gx = x - direction * 14;
+        ctx.fillStyle = '#7fd4ff';
+        ctx.fillRect(gx - 1, y - 10 + age, 3, 20 - age * 2);
+        ctx.fillStyle = '#e2f7ff';
+        ctx.fillRect(gx, y - 8 + age, 1, 16 - age * 2);
+        if (age === 0) ctx.fillRect(gx - 3, y - 1, 7, 2);
       }
       if ((kind === 'hit' || kind === 'crit') && age < 3) {
         ctx.fillStyle = kind === 'crit' ? '#ffd77e' : '#fff5d3';

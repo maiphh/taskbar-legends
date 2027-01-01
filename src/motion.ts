@@ -1,4 +1,6 @@
-import { CONFIG } from './config';
+import { CONFIG, stageConfig } from './config';
+import type { GameState } from './core/model';
+import { stageCue } from './core/selectors';
 
 /** Pure timing for core-loop feedback (ui.md §10, ui-tokens coreLoopFeedback). Timings are specified on a 40 ms clock. */
 const spec = CONFIG.ui.coreLoopFeedback;
@@ -17,6 +19,30 @@ export function bannerFrame(ms: number, reducedMotion = false): { y: number; alp
   if (ms >= banner.hideAtMs) return null;
   if (reducedMotion) return { y: banner.windowY, alpha: 1 };
   return { y: Math.max(banner.windowY, banner.enterFromY - steps(ms) * banner.enterStepPx), alpha: stepAlpha(ms, banner.fadeStepsMs, banner.fadeAlpha) };
+}
+export interface StageBannerLayout {
+  label: string;
+  boss: boolean;
+  y: number;
+  alpha: number;
+}
+/** Pure stage-clear / boss-ready banner layout anchored in the lane ceiling cleanly below the 32 px top HUD rail. */
+export function stageBannerLayout(state: GameState, coreY: number, reducedMotion = false): StageBannerLayout | null {
+  const cue = stageCue(state);
+  if (!cue) return null;
+  const ms = Math.max(0, cue.age * CONFIG.view.stageCueSeconds * 1000);
+  const frame = bannerFrame(ms, reducedMotion);
+  if (!frame) return null;
+  const bannerSpec = spec.stageBanner;
+  const boss = cue.kind === 'boss';
+  const stageId = stageConfig(cue.stage).id;
+  const template = boss ? bannerSpec.boss.label : bannerSpec.stage.label;
+  return {
+    label: template.replace('{id}', stageId),
+    boss,
+    y: coreY - 48 + 4 + (frame.y - bannerSpec.windowY),
+    alpha: frame.alpha,
+  };
 }
 /** Upgrade popup rise (px above its start) and alpha; `risePx`/`riseMs` = 16 px over 640 ms for the strip, 12 px for the panel chip. */
 export function popupFrame(ms: number, chip: boolean, reducedMotion = false): { rise: number; alpha: number } | null {

@@ -2,9 +2,9 @@ import { activeHall } from './core/halls';
 import { CONFIG, TICK_MS, heroConfig, isBossEnemyId, statusEffectsConfig, ticksForSeconds } from './config';
 import { AtlasLibrary } from './atlas';
 import type { AnimationName } from './atlas';
-import { PixelUI, roundHalfEven } from './pixel-ui';
+import { PixelUI, corridorBiome, roundHalfEven } from './pixel-ui';
 import { BODY, loadFonts } from './font';
-import { popupFrame } from './motion';
+import { popupFrame, stageBannerLayout } from './motion';
 import { itemId } from './core/model';
 import { groupCombatLabels } from './core/damage-labels';
 import { CRIT_HOLD_MULTIPLIER, layoutCombatPopups } from './core/damage-popups';
@@ -292,12 +292,12 @@ export class Renderer {
       triggerLegendaryEvent(event, state.party, state.enemies, value => this.legendaryEffects.trigger(value.kind, performance.now(), value.label, value));
       const data = event.data;
       if (still || state.tick - event.tick >= 8) return;
-      if (data.type !== 'hit' && data.type !== 'death' && data.type !== 'heal' && data.type !== 'gear') return;
+      if (data.type !== 'hit' && data.type !== 'death' && data.type !== 'heal' && data.type !== 'gear' && data.type !== 'shieldAbsorb') return;
       const targetId = data.type === 'gear' ? state.party[0]?.id : data.type === 'death' ? data.unitId : data.targetId;
       const unit = state.party.find(u => u.id === targetId) ?? state.enemies.find(u => u.id === targetId);
       if (unit) {
         const bossHit = data.type === 'hit' && (unit.boss || state.enemies.some(u => u.boss && u.id === data.attackerId));
-        const kind = data.type === 'hit' && data.crit ? 'crit' : data.type;
+        const kind = data.type === 'shieldAbsorb' ? 'shield' : data.type === 'hit' && data.crit ? 'crit' : data.type;
         this.bursts.add(kind, this.position(unit, state), baselineY - (data.type === 'death' ? 8 : 24),
           event.tick, unit.side === 'hero' ? -1 : 1, Boolean(bossHit));
       }
@@ -316,7 +316,7 @@ export class Renderer {
     const field = this.field();
     ctx.save(); ctx.beginPath(); ctx.rect(field.x, 0, field.width, height); ctx.clip();
     ctx.translate(still ? 0 : this.bursts.shake(state.tick), 0);
-    this.ui.drawCorridor(ctx, this.width, baselineY - 4, this.marchOffset, still ? 0 : state.tick);
+    this.ui.drawCorridor(ctx, this.width, baselineY - 4, this.marchOffset, still ? 0 : state.tick, corridorBiome(state.progress), still);
     const bossBar = bossHpBar(state);
     const arena = { top: coreY - 32, bottom: height - (bossBar ? 18 : 0) };
     const unitHpBaseY = coreY + CONFIG.ui.unitHpBars.coreLocalY;
@@ -352,6 +352,12 @@ export class Renderer {
       const lastHit = this.latest(state, event => event.data.type === 'hit' && event.data.targetId === unit.id);
       const lastHitAge = lastHit && lastHit.combatEncounter === state.encounter ? this.lanePresentationTime(state) - (lastHit.combatTick ?? lastHit.tick) : null;
       const flash = !still && lastHit !== undefined && lastHitAge !== null && lastHitAge >= 0 && lastHitAge * TICK_MS < view.hitFlashMs;
+      const lastShieldAbsorb = this.latest(state, event => event.data.type === 'shieldAbsorb' && event.data.targetId === unit.id);
+      const shieldClock = this.framePaused ? presentationCombatTime(state) : this.lanePresentationTime(state);
+      const lastShieldAge = lastShieldAbsorb && lastShieldAbsorb.combatEncounter === state.encounter
+        ? shieldClock - (lastShieldAbsorb.combatTick ?? lastShieldAbsorb.tick)
+        : null;
+      const shieldFlash = !still && lastShieldAbsorb !== undefined && lastShieldAge !== null && lastShieldAge >= 0 && lastShieldAge * TICK_MS < view.hitFlashMs;
       const flip = anim.returning ? unit.side === 'hero' : unit.facing === -1;
       const bossScale = unit.boss && enemyDef?.scale ? Math.max(1, Math.round(enemyDef.scale)) : 1;
       const isLaneBoss = !!(unit.boss && isBossEnemyId(unit.sourceId));
@@ -383,7 +389,16 @@ export class Renderer {
           ctx.fillStyle = '#29362e'; ctx.fillRect(x - hpWidth / 2 + 1, hpY - 3, hpWidth - 2, 2);
           ctx.fillStyle = palette.gold; ctx.fillRect(x - hpWidth / 2 + 1, hpY - 3, Math.round((hpWidth - 2) * gaugeRatio(unit.gauge)), 2);
         }
-        if (unit.shield > 0) { ctx.strokeStyle = palette.blue; ctx.strokeRect(x - 17.5, unitBaseline - 49.5, 35, 50); }
+        if (unit.shield > 0 || shieldFlash) {
+          if (shieldFlash) {
+            ctx.strokeStyle = '#d8f6ff';
+            ctx.strokeRect(x - 18.5, unitBaseline - 50.5, 37, 52);
+          }
+          if (unit.shield > 0) {
+            ctx.strokeStyle = shieldFlash ? '#87dcff' : palette.blue;
+            ctx.strokeRect(x - 17.5, unitBaseline - 49.5, 35, 50);
+          }
+        }
       }
       if (!isLaneBoss) this.drawStatusRow(ctx, state, unit, x, hpY);
     }
@@ -475,7 +490,7 @@ export class Renderer {
     const liveLabels = [];
     for (const event of state.events) {
       const data = event.data;
-      if (data.type !== 'hit' && data.type !== 'heal') continue;
+      if (data.type !== 'hit' && data.type !== 'heal' && data.type !== 'shieldAbsorb') continue;
       const ageTicks = event.combatEncounter === state.encounter ? labelClock - (event.combatTick ?? event.tick) : null;
       const isCrit = data.type === 'hit' && Boolean(data.crit);
       if (ageTicks === null || ageTicks > (isCrit ? critLifetime : lifetime)) continue;
@@ -483,6 +498,7 @@ export class Renderer {
       liveLabels.push({
         targetId: data.targetId, tick: eventTick, amount: data.type === 'hit' ? data.damage : data.amount,
         heal: data.type === 'heal', dot: data.type === 'hit' && Boolean(data.dot), crit: isCrit,
+        shield: data.type === 'shieldAbsorb',
         ...(data.type === 'hit' ? { side: data.side } : {}),
       });
     }
@@ -509,8 +525,9 @@ export class Renderer {
       if (popup.alpha <= 0) continue;
       const baseColor = popup.crit
         ? (popup.side === 'hero' ? critPopup.enemyColor : critPopup.color)
-        : popup.heal ? (statusDisplay?.hotNumber ?? palette.green)
-          : popup.dot ? (statusDisplay?.dotNumber ?? '#de7c80') : palette.gold;
+        : popup.shield ? '#87dcff'
+          : popup.heal ? (statusDisplay?.hotNumber ?? palette.green)
+            : popup.dot ? (statusDisplay?.dotNumber ?? '#de7c80') : palette.gold;
       const color = popup.flash > 0
         ? mixHex(baseColor, '#fff7e6', popup.flash)
         : baseColor;
@@ -817,6 +834,15 @@ export class Renderer {
    */
   private drawFeedback(ctx: CanvasRenderingContext2D, state: GameState, units: Unit[], coreY: number): void {
     const spec = CONFIG.ui.coreLoopFeedback, still = this.ui.reducedMotion, chip = this.ui.panel !== null;
+    if (this.ui.panel === null && this.ui.welcome === null) {
+      const banner = stageBannerLayout(state, coreY, still);
+      if (banner) {
+        ctx.save();
+        ctx.globalAlpha = banner.alpha;
+        this.ui.drawBanner(ctx, banner.label, banner.boss, this.width / 2, banner.y);
+        ctx.restore();
+      }
+    }
     const popups = upgradePopups(state).sort((a, b) => b.seq - a.seq).slice(0, chip ? spec.upgradePopup.panelChip.maxVisible : spec.upgradePopup.maxStacked);
     for (const [index, popup] of popups.entries()) {
       const frame = popupFrame(popup.age * CONFIG.view.upgradePopupSeconds * 1000, chip, still), segments = popup.delta.segments;
