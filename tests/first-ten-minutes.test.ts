@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG, TICK_MS } from '../src/config';
 import { createState, input, load, snapshot, step } from '../src/core/game';
-import { nextGoal } from '../src/core/goals';
-import { actionSchema, cloneState, parseState } from '../src/core/model';
+import { compactMenuAlerts, nextGoal, questJump } from '../src/core/goals';
+import { actionSchema, cloneState, gearTemplateId, itemId, parseState } from '../src/core/model';
 import { claimQuest, guideSteps, migrateGuide, questRows, questStateSchema, skipGuide } from '../src/core/quests';
 import { applyOffline, decodeSave, makeSave } from '../src/core/save';
 import { frameBudget, settleVisibleFrame } from '../src/frame-budget';
@@ -111,6 +111,100 @@ describe('next goal', () => {
   it('is read-only', () => {
     const s = createState(9), before = snapshot(s);
     nextGoal(s);
+    expect(snapshot(s)).toBe(before);
+  });
+});
+
+describe('quest jumps', () => {
+  it('maps all 19 quest IDs and handles dynamic graduate steps and null targets', () => {
+    const s = createState(1);
+    const ids = questRows(s).map(row => row.id);
+    expect(ids).toHaveLength(19);
+    // Newbie
+    expect(questJump('battle', 0)).toEqual({ tab: 'home' });
+    expect(questJump('formation', 1)).toEqual({ tab: 'formation' });
+    expect(questJump('summon', 2)).toEqual({ tab: 'recruit' });
+    expect(questJump('equip', 3)).toEqual({ tab: 'heroes', heroTab: 'items' });
+    expect(questJump('journal', 4)).toBeNull();
+    expect(questJump('claim', 5)).toBeNull();
+    expect(questJump('levelUp', 6)).toEqual({ tab: 'heroes', heroTab: 'levelUp' });
+    expect(questJump('evolve', 7)).toEqual({ tab: 'heroes', heroTab: 'evolve' });
+    // Dynamic graduate step lookup
+    expect(questJump('graduate', 0)).toEqual({ tab: 'home' });
+    expect(questJump('graduate', 1)).toEqual({ tab: 'formation' });
+    expect(questJump('graduate', 2)).toEqual({ tab: 'recruit' });
+    expect(questJump('graduate', 3)).toEqual({ tab: 'heroes', heroTab: 'items' });
+    expect(questJump('graduate', 4)).toBeNull();
+    expect(questJump('graduate', 5)).toBeNull();
+    expect(questJump('graduate', 6)).toEqual({ tab: 'heroes', heroTab: 'levelUp' });
+    expect(questJump('graduate', 7)).toEqual({ tab: 'heroes', heroTab: 'evolve' });
+    expect(questJump('graduate', guideSteps.length)).toBeNull();
+    // Daily (including halls before highestCleared >= 10)
+    expect(s.highestCleared).toBeLessThan(10);
+    expect(questJump('clears', 0)).toEqual({ tab: 'stages' });
+    expect(questJump('halls', 0)).toEqual({ tab: 'stages' });
+    expect(questJump('upgrades', 0)).toEqual({ tab: 'heroes', heroTab: 'items' });
+    expect(questJump('summons', 0)).toEqual({ tab: 'recruit' });
+    // Milestones (including floor before highestCleared >= 10)
+    expect(questJump('chapter', 0)).toEqual({ tab: 'stages' });
+    expect(questJump('campaign', 0)).toEqual({ tab: 'stages' });
+    expect(questJump('evolve2', 0)).toEqual({ tab: 'heroes', heroTab: 'evolve' });
+    expect(questJump('evolve6', 0)).toEqual({ tab: 'heroes', heroTab: 'evolve' });
+    expect(questJump('floor', 0)).toEqual({ tab: 'stages' });
+    expect(questJump('pulls', 0)).toEqual({ tab: 'recruit' });
+  });
+});
+
+describe('compact menu alerts', () => {
+  function emptyAlertState() {
+    const s = createState(21);
+    s.tickets = 0;
+    s.eliteTickets = 0;
+    s.gold = 0;
+    skipGuide(s, 0, true);
+    claimQuest(s, 'graduate', 0);
+    s.eliteTickets = 0;
+    return s;
+  }
+
+  it('returns null pip and 0 count when nothing high-signal is ready and ignores trivial gear upgrades', () => {
+    const s = emptyAlertState();
+    s.gold = 100_000; // plenty of gold for +1 gear upgrades, but no quests/pulls/evolves/chests
+    const before = snapshot(s);
+    expect(compactMenuAlerts(s)).toEqual({ pip: null, count: 0, chests: 0, quests: 0, pulls: 0, evolves: 0 });
+    expect(snapshot(s)).toBe(before);
+  });
+
+  it('reports gold pip for claimable quests, affordable normal/elite pulls, and ready evolves', () => {
+    const s = emptyAlertState();
+    // Claimable quest
+    s.quests.daily.summons = CONFIG.quests.daily.summons.target;
+    expect(compactMenuAlerts(s)).toEqual({ pip: 'gold', count: 1, chests: 0, quests: 1, pulls: 0, evolves: 0 });
+    // Affordable normal pull
+    s.tickets = CONFIG.gacha.costTickets;
+    expect(compactMenuAlerts(s)).toEqual({ pip: 'gold', count: 2, chests: 0, quests: 1, pulls: 1, evolves: 0 });
+    // Affordable elite pull instead of normal
+    s.tickets = 0;
+    s.eliteTickets = CONFIG.gacha.costTickets;
+    expect(compactMenuAlerts(s)).toEqual({ pip: 'gold', count: 2, chests: 0, quests: 1, pulls: 1, evolves: 0 });
+    // Ready evolve
+    const hero = s.roster[0]!;
+    hero.stones = 1;
+    s.gold = CONFIG.heroProgression.evolveGold[0]!;
+    expect(compactMenuAlerts(s)).toEqual({ pip: 'gold', count: 3, chests: 0, quests: 1, pulls: 1, evolves: 1 });
+  });
+
+  it('prioritizes blue pip when a pending chest choice exists and remains read-only', () => {
+    const s = emptyAlertState();
+    s.tickets = CONFIG.gacha.costTickets;
+    const mkGear = (serial: number) => ({
+      id: itemId(s.seed, serial), templateId: gearTemplateId('weapon', 'rare'), tradeable: false,
+      acquiredAt: { tick: 0, source: 'drop' as const }, slot: 'weapon' as const, rarity: 'rare' as const,
+      dropStage: 1, level: 0, spent: 0, stats: { hp: 0, atk: 5, def: 0, hpPct: 0, atkPct: 0, speedPct: 0 },
+    });
+    s.pendingChoice = [[mkGear(s.nextGearId++), mkGear(s.nextGearId++)]];
+    const before = snapshot(s);
+    expect(compactMenuAlerts(s)).toEqual({ pip: 'blue', count: 2, chests: 1, quests: 0, pulls: 1, evolves: 0 });
     expect(snapshot(s)).toBe(before);
   });
 });

@@ -1,4 +1,4 @@
-import { advanceGuide, claimQuest, dailyProgress, newQuestState, skipGuide } from './quests';
+import { advanceGuide, claimAllQuests, claimQuest, dailyProgress, newQuestState, skipGuide } from './quests';
 import { applyAltarAction } from './shard-altar';
 import { applySkillRank } from './skill-tomes';
 import { applyFeed, applyEvolve } from './hero-progression';
@@ -204,6 +204,7 @@ function powerRetry(state: GameState): void {
 export function input(state: GameState, action: Action): void {
   switch (action.type) {
     case 'claimQuest': claimQuest(state, action.id, action.day); return;
+    case 'claimAllQuests': claimAllQuests(state, action.group, action.day); return;
     case 'openQuests': advanceGuide(state, 'journal'); return;
     case 'openEvolve': advanceGuide(state, 'evolve'); return;
     case 'setSpeed': state.speed = action.speed; return;

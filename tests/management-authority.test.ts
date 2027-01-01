@@ -151,3 +151,39 @@ it('requires the exact wearer for removal and salvages a free unlocked item once
   expect(sold.snapshot.gold).toBe(state.gold + gold);
   expect(authority.execute(request(1, 'confirm', salvage))).toEqual(sold);
 });
+
+it('validates and commits claimAllQuests through ManagementAuthority', () => {
+  const dayMs = 25 * 86_400_000;
+  let now = dayMs;
+  const state = createState(72);
+  state.quests.step = 5; // battle..journal ready, claim unlocks on cascade
+  state.quests.skipped = [];
+  const authority = new ManagementAuthority(state, false, undefined, () => now);
+  const initial = authority.snapshot();
+  expect(initial.quests.day).toBe(25);
+
+  // Reject when no quests are claimable in Daily
+  const emptyDaily = authority.execute(request(0, 'claim-all:empty', { type: 'claimAllQuests', group: 'Daily', day: 25 }));
+  expect(emptyDaily).toMatchObject({ accepted: false, revision: 0, reason: 'No quest rewards are ready to claim.' });
+
+  // Reject stale UTC day on Daily without mutation
+  state.quests.daily.summons = CONFIG.quests.daily.summons.target;
+  now = 26 * 86_400_000;
+  const beforeStale = JSON.stringify(authority.getState());
+  const staleDaily = authority.execute(request(0, 'claim-all:stale', { type: 'claimAllQuests', group: 'Daily', day: 25 }));
+  expect(staleDaily).toMatchObject({ accepted: false, revision: 0, reason: 'Daily quests reset. Refresh and try again.' });
+  expect(authority.getState().quests.day).toBe(26);
+  expect(authority.getState().gold).toBe(JSON.parse(beforeStale).gold);
+
+  // Accept valid claimAllQuests on Newbie (with fixed-point cascade on step 5 -> 6)
+  const claimed = authority.execute(request(0, 'claim-all:newbie', { type: 'claimAllQuests', group: 'Newbie', day: 26 }));
+  expect(claimed.accepted).toBe(true);
+  expect(claimed.revision).toBe(1);
+  expect(claimed.snapshot.quests.step).toBe(6);
+  expect(claimed.snapshot.quests.rows.filter(row => row.group === 'Newbie' && row.status === 'Claim')).toHaveLength(0);
+  expect(claimed.snapshot.shards).toBe(CONFIG.quests.newbie.claim.shards);
+
+  // Re-submitting after all claimed is rejected cleanly
+  const again = authority.execute(request(1, 'claim-all:again', { type: 'claimAllQuests', group: 'Newbie', day: 26 }));
+  expect(again).toMatchObject({ accepted: false, revision: 1, reason: 'No quest rewards are ready to claim.' });
+});

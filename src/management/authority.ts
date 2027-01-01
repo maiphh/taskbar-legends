@@ -204,6 +204,9 @@ export class ManagementAuthority {
       case 'chooseChest': return state.pendingChoice?.length ? undefined : 'There is no pending chest choice.';
       case 'pinHall': return action.floor <= unlockedFloors(state, action.hall) ? undefined : 'That floor is locked.';
       case 'unpinHall': return state.progress.kind === 'HALL' ? undefined : 'No hall is pinned.';
+      case 'claimAllQuests':
+        if (action.group === 'Daily' && action.day !== state.quests.day) return 'Daily quests reset. Refresh and try again.';
+        return questRows(state).some(row => row.group === action.group && row.status === 'Claim') ? undefined : 'No quest rewards are ready to claim.';
       case 'retry': return (state.progress.kind === 'HALL' && state.progress.floor !== state.progress.activeFloor) || state.progress.kind === 'FARMING' || state.progress.kind === 'BOSS_READY' ? undefined : 'Retry is not available now.';
       case 'autoParty': case 'autoEquip': return undefined;
     }
