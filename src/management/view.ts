@@ -1266,12 +1266,13 @@ export class ManagementView {
       const dmgTitle = `Damage dealt: ${formatReportInt(hero.damageDealt)} (${dmgPct}% of party)`;
       const hsTitle = `Healing: ${formatReportInt(hero.healing)} · Shield absorbed: ${formatReportInt(hero.shieldAbsorbed)}`;
       const takenTitle = `Damage taken: ${formatReportInt(hero.damageTaken)} (HP lost + shield absorbed)`;
-      const aria = `${shortName(hero.heroId)}, ${slotLabels[hero.slot]}${isMvp ? ', MVP' : ''}${isKo ? ', knocked out' : ''}. Damage ${formatReportInt(hero.damageDealt)} (${dmgPct}%), Heal and Shield ${formatReportInt(healShield)}, Taken ${formatReportInt(hero.damageTaken)}. Open hero details.`;
+      const heroName = shortName(hero.heroId);
+      const aria = `${heroName}, ${slotLabels[hero.slot]}${isMvp ? ', MVP' : ''}${isKo ? ', knocked out' : ''}. Damage ${formatReportInt(hero.damageDealt)} (${dmgPct}%), Heal and Shield ${formatReportInt(healShield)}, Taken ${formatReportInt(hero.damageTaken)}. Open hero details.`;
 
       return `<button type="button" class="br-row${isMvp ? ' is-mvp' : ''}${isKo ? ' is-ko' : ''}" data-open-hero="${esc(hero.heroId)}" ${control(`br-hero-${hero.heroId}`)} aria-label="${esc(aria)}">`
         + `<span class="br-avatar">${this.portrait(hero.heroId, 1)}</span>`
         + `<span class="br-ident">`
-          + `<span class="br-ident-top">${roleBadge(role)}<b class="br-name">${esc(shortName(hero.heroId))}</b>${isMvp ? '<i class="br-badge br-mvp">MVP</i>' : ''}${isKo ? '<i class="br-badge br-ko">KO</i>' : ''}</span>`
+          + `<span class="br-ident-top">${roleBadge(role)}<b class="br-name" title="${esc(heroName)}">${esc(heroName)}</b>${isMvp ? '<i class="br-badge br-mvp">MVP</i>' : ''}${isKo ? '<i class="br-badge br-ko">KO</i>' : ''}</span>`
           + `<span class="br-ident-sub"><span class="br-slot">${slotLabels[hero.slot]}</span><small class="br-counts" title="${esc(countTitle)}">${esc(countText)}</small></span>`
         + `</span>`
         + `<span class="br-bars">`

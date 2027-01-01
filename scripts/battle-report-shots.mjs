@@ -82,6 +82,23 @@ async function audit(page, name) {
           problems.push(`formation-child-oob ${child.className}`);
         }
       }
+      for (const row of formation.querySelectorAll('.br-row')) {
+        const ident = row.querySelector('.br-ident');
+        const identTop = row.querySelector('.br-ident-top');
+        const bars = row.querySelector('.br-bars');
+        if (ident && bars) {
+          const identBox = ident.getBoundingClientRect();
+          const barsBox = bars.getBoundingClientRect();
+          if (identBox.right > barsBox.left + 1) problems.push(`br-ident-overlap-bars ${identBox.right - barsBox.left}`);
+          if (ident.scrollWidth > ident.clientWidth + 1) problems.push(`br-ident-overflow ${ident.scrollWidth - ident.clientWidth}`);
+          if (identTop) {
+            const topBox = identTop.getBoundingClientRect();
+            if (topBox.right > identBox.right + 1 || identTop.scrollWidth > identTop.clientWidth + 1) {
+              problems.push(`br-ident-top-overflow ${identTop.scrollWidth - identTop.clientWidth}`);
+            }
+          }
+        }
+      }
     }
     const broken = [...root.querySelectorAll('img')].filter(img => img.complete && img.naturalWidth === 0).map(img => img.getAttribute('src'));
     return { font, problems, broken, preset: root.dataset.preset };
@@ -190,6 +207,80 @@ try {
       await page.locator('[data-report-mode="live"][aria-pressed="true"]').waitFor();
       await page.locator('.br-row').first().waitFor();
     }
+
+    // 5. Verify long hero name (Fantasy Warrior) + MVP + KO badges stay bounded with ellipsis at both widths.
+    const longNameCheck = await page.evaluate(async () => {
+      const { createState } = await import('/src/core/game.ts');
+      const { beginEncounter } = await import('/src/core/combat.ts');
+      const { blankEquipment, setParty } = await import('/src/core/economy.ts');
+      const { emptyRunes } = await import('/src/core/model.ts');
+      const { skipGuide, claimQuest } = await import('/src/core/quests.ts');
+      const game = window.__game;
+      game.pause();
+      const state = createState(77);
+      skipGuide(state, 0, true);
+      claimQuest(state, 'graduate', 0);
+      state.roster.push({ id: 'fw', level: 20, xp: 0, evolve: 0, stones: 0, equipment: blankEquipment(), runes: emptyRunes() });
+      setParty(state, ['fw', 'mw1', 'priest']);
+      state.highestCleared = 18;
+      state.progress = { kind: 'PUSHING', stage: 19 };
+      beginEncounter(state);
+      const fwUnit = state.party.find(unit => unit.heroId === 'fw');
+      if (fwUnit) fwUnit.hp = Math.max(1, Math.floor(fwUnit.maxHp * 0.08));
+      game.load(state);
+      game.pause();
+      for (let i = 0; i < 1200; i += 1) {
+        game.step(1);
+        const snap = window.__management.snapshot().battleReport;
+        const enc = snap.last ?? snap.live;
+        const fw = enc.heroes.find(h => h.heroId === 'fw');
+        if (fw && enc.mvpHeroId === 'fw' && fw.deaths > 0) break;
+      }
+      const report = window.__management.snapshot().battleReport;
+      await window.__management.openBattleReport(report.last ? 'last' : 'live');
+      await new Promise(resolve => setTimeout(resolve, 60));
+      const row = document.querySelector('#management .br-row[data-open-hero="fw"]');
+      if (!row) return { ok: false, reason: 'missing fw row' };
+      const ident = row.querySelector('.br-ident');
+      const identTop = row.querySelector('.br-ident-top');
+      const nameEl = row.querySelector('.br-name');
+      const bars = row.querySelector('.br-bars');
+      const mvp = row.querySelector('.br-badge.br-mvp');
+      const ko = row.querySelector('.br-badge.br-ko');
+      if (!ident || !identTop || !nameEl || !bars || !mvp || !ko) {
+        return {
+          ok: false,
+          reason: 'missing badges or columns',
+          hasMvp: Boolean(mvp),
+          hasKo: Boolean(ko),
+          enc: report.last ?? report.live,
+        };
+      }
+      const identBox = ident.getBoundingClientRect();
+      const topBox = identTop.getBoundingClientRect();
+      const barsBox = bars.getBoundingClientRect();
+      const nameStyle = getComputedStyle(nameEl);
+      const koBox = ko.getBoundingClientRect();
+      return {
+        ok: identBox.right <= barsBox.left + 1
+          && topBox.right <= identBox.right + 1
+          && koBox.right <= identBox.right + 1
+          && ident.scrollWidth <= ident.clientWidth + 1
+          && identTop.scrollWidth <= identTop.clientWidth + 1
+          && nameEl.getAttribute('title') === 'Fantasy Warrior'
+          && nameStyle.textOverflow === 'ellipsis'
+          && nameStyle.overflow === 'hidden',
+        identRight: identBox.right,
+        barsLeft: barsBox.left,
+        koRight: koBox.right,
+        identOverflow: ident.scrollWidth - ident.clientWidth,
+        topOverflow: identTop.scrollWidth - identTop.clientWidth,
+        title: nameEl.getAttribute('title'),
+        textOverflow: nameStyle.textOverflow,
+      };
+    });
+    console.log(`AUDIT long-name-${width} ok=${longNameCheck.ok} identOverflow=${longNameCheck.identOverflow} topOverflow=${longNameCheck.topOverflow}`);
+    if (!longNameCheck.ok) failures.push(`${width} long-name-check ${JSON.stringify(longNameCheck)}`);
 
     if (errors.length) failures.push(`${width} pageerror ${errors.join(' | ')}`);
     await context.close();

@@ -374,9 +374,15 @@ export class BattleReportTracker {
         if (stage > offset && stage <= offset + this.hallPin.floor) {
           this.hallPin.activeFloor = stage - offset;
         }
-      } else if (this.hallPin.activeFloor === 0 && !wasSettled && statePin.activeFloor > 0) {
-        // Aborted a frontier-fallback fight via silent pinHall to reactivate the pinned floor.
-        this.hallPin.activeFloor = statePin.floor;
+      } else if (
+        this.hallPin.activeFloor === 0
+        && statePin.activeFloor > 0
+        && (!wasSettled || (stage !== state.highestCleared && stage === hallStage(this.hallPin.hall, statePin.activeFloor)))
+      ) {
+        // Reactivated the pinned floor via silent pinHall (mid-fight or during post-fallback rest).
+        this.hallPin.activeFloor = stage === hallStage(this.hallPin.hall, this.hallPin.floor)
+          ? this.hallPin.floor
+          : statePin.activeFloor;
       }
     }
 

@@ -267,6 +267,17 @@ describe('BattleReportTracker', () => {
     expect(tracker.snapshot().live.hall).toBeUndefined();
     expect(tracker.snapshot().live.hallFloor).toBeUndefined();
     expect(tracker.snapshot().live.stageLabel).toBe('Boss 2-10');
+
+    // Programmatic same-floor pinHall during post-fallback rest (wasSettled === true) reactivates Hexes F2.
+    state.tick += 40;
+    emit(state, { type: 'clear', stage: 20, first: false, durationSeconds: 7.5 });
+    tracker.consume(state);
+    expect(tracker.snapshot().last?.stageLabel).toBe('Boss 2-10');
+    input(state, { type: 'pinHall', hall: 'hexes', floor: 2 });
+    tracker.consume(state);
+    expect(tracker.snapshot().live.hall).toBe('hexes');
+    expect(tracker.snapshot().live.hallFloor).toBe(2);
+    expect(tracker.snapshot().live.stageLabel).toBe('Hexes F2');
   });
 
   it('integrates with ManagementAuthority, exposes plain-JSON snapshots, and clears stale last on replaceState', () => {

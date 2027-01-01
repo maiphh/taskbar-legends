@@ -915,12 +915,14 @@ body.compact-shell #compact-menu-button { width:calc(48px * var(--z)); height:ca
 .px-menu[data-layout="v2"] .px-home-formation .br-avatar img { max-height:100%; width:auto !important; height:auto !important; object-fit:contain; }
 .px-menu[data-layout="v2"] .px-home-formation .br-row.is-ko .br-avatar img { filter:grayscale(0.85) brightness(0.7); }
 .px-menu[data-layout="v2"] .px-home-formation .br-ident {
-  min-width:0; display:flex; flex-direction:column; justify-content:center; gap:4px;
+  min-width:0; overflow:hidden; display:flex; flex-direction:column; justify-content:center; gap:4px;
 }
 .px-menu[data-layout="v2"] .px-home-formation .br-ident-top {
   display:flex; align-items:center; gap:5px; min-width:0;
 }
+.px-menu[data-layout="v2"] .px-home-formation .br-ident-top .px-v2-role { flex:none; }
 .px-menu[data-layout="v2"] .px-home-formation .br-name {
+  min-width:0; overflow:hidden; text-overflow:ellipsis;
   font:700 12px/16px var(--game-font); color:#f4ead0; white-space:nowrap;
 }
 .px-menu[data-layout="v2"] .px-home-formation .br-badge {
@@ -936,6 +938,7 @@ body.compact-shell #compact-menu-button { width:calc(48px * var(--z)); height:ca
   color:#d7b88a; font:700 10px/14px var(--game-font); letter-spacing:0.5px; flex:none;
 }
 .px-menu[data-layout="v2"] .px-home-formation .br-counts {
+  min-width:0; overflow:hidden; text-overflow:ellipsis;
   color:#b9b5bc; font:12px/14px var(--game-font); white-space:nowrap;
 }
 .px-menu[data-layout="v2"] .px-home-formation .br-bars {
