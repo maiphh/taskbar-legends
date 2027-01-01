@@ -14,6 +14,7 @@ import type { OfflineProjection } from '../core/save';
 import { actionSchema, ticketTypeSchema, cloneState, itemIdSchema, parseState } from '../core/model';
 import type { GameState } from '../core/model';
 import { runeEnhanceCost, runeSlots, wornBy } from '../core/runes';
+import { BattleReportTracker, type BattleReportSnapshot } from '../core/battle-report';
 
 const requestSchema = z.object({ clientId: z.string().min(1).max(80), requestId: z.string().min(1).max(120), expectedRevision: z.number().int().nonnegative(), action: z.unknown() }).strict();
 // Explicit player commands share the management revision/replay boundary.
@@ -45,6 +46,7 @@ export interface ManagementSnapshot {
   lastQuickEquip?: Extract<GameState['events'][number]['data'], { type: 'quickEquip' }>;
   lastUseBestRunes?: Extract<GameState['events'][number]['data'], { type: 'useBestRunes' }>;
   lastRuneAutoEnhance?: Extract<GameState['events'][number]['data'], { type: 'runeAutoEnhance' }>;
+  battleReport: BattleReportSnapshot;
 }
 export interface HeroGearComparison { before: ReturnType<typeof heroStats>; after: ReturnType<typeof heroStats>; delta: { maxHp: number; atk: number; def: number; spd: number; basicDps: number }; partyUtilityGain: number }
 export interface ManagementReply { accepted: boolean; requestId: string; revision: number; snapshot: ManagementSnapshot; reason?: string }
@@ -55,17 +57,21 @@ export class ManagementAuthority {
   private revision = 0;
   private available = true;
   private readonly replay = new Map<string, CachedReply>();
+  private readonly battleReport: BattleReportTracker;
   constructor(private state: GameState, private paused = false, private readonly onCommit?: (state: GameState) => void, private readonly now = Date.now) {
     setQuestDay(state, utcDay(now()));
+    this.battleReport = new BattleReportTracker(state);
   }
   private shelf(): AltarShelf { return altarShelf(this.state, utcDay(this.now())); }
   getState(): GameState { return this.state; }
   isPaused(): boolean { return this.paused; }
   setAvailable(available: boolean): void { this.available = available; }
   setPaused(paused: boolean): void { if (this.paused !== paused) { this.paused = paused; this.revision += 1; } }
-  replaceState(next: GameState): void { this.state = parseState(cloneState(next)); this.revision += 1; this.onCommit?.(this.state); }
+  observeBattle(): void { this.battleReport.consume(this.state); }
+  replaceState(next: GameState): void { this.state = parseState(cloneState(next)); this.battleReport.reset(this.state); this.revision += 1; this.onCommit?.(this.state); }
   snapshot(): ManagementSnapshot {
     setQuestDay(this.state, utcDay(this.now()));
+    this.battleReport.consume(this.state);
     const { tick, gold, tickets, pity, combatRules, partyPreset, progress, phase, highestCleared, roster, partyIds, inventory, pendingChoice, stats, balance, pityLegendary, pityNewHero, gearSinceLegendary } = this.state;
     const derivedStats = Object.fromEntries(roster.map(hero => [hero.id, heroStats(this.state, hero)]));
     const recruit = { cost: CONFIG.gacha.costTickets, normal: recruitMeters(this.state), elite: recruitMeters(this.state, 'elite'),
@@ -80,6 +86,7 @@ export class ManagementAuthority {
       lastQuickEquip: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'quickEquip' }> => data.type === 'quickEquip'),
       lastUseBestRunes: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'useBestRunes' }> => data.type === 'useBestRunes'),
       lastRuneAutoEnhance: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'runeAutoEnhance' }> => data.type === 'runeAutoEnhance'),
+      battleReport: this.battleReport.snapshot(),
       ...(pendingChoice ? { pendingChoice } : {}), stats, balance, ...(pityLegendary === undefined ? {} : { pityLegendary }), ...(pityNewHero === undefined ? {} : { pityNewHero }), ...(gearSinceLegendary === undefined ? {} : { gearFortune: gearSinceLegendary }) });
   }
   compareGear(heroId: string, gearId: string): HeroGearComparison | null {
@@ -126,7 +133,7 @@ export class ManagementAuthority {
         }
         const parsed = parseState(draft);
         if (JSON.stringify(parsed) === before) reply = this.reply(false, raw.requestId, 'That action is no longer available.');
-        else { this.state = parsed; this.revision += 1; this.onCommit?.(this.state); reply = this.reply(true, raw.requestId); }
+        else { this.state = parsed; this.battleReport.consume(this.state); this.revision += 1; this.onCommit?.(this.state); reply = this.reply(true, raw.requestId); }
       }
     }
     this.replay.set(key, { fingerprint, reply: structuredClone(reply) });
