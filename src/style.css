@@ -1146,7 +1146,10 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 .altar-preview .star-price, .altar-offer .star-price { margin:0; }
 .altar-offers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
 .altar-shelf-head { margin:0 0 12px; color:#cfbda5; }
-.altar-tome { width:16px; height:16px; background:url('/ui/icon-tome.png') center / 16px 16px; }
+.altar-tome { width:16px; height:16px; background:url('/ui/icon-tome.png') center / 16px 16px no-repeat; image-rendering:pixelated; }
+.altar-ration-basic { width:16px; height:16px; background:url('/ui/icon-ration-basic.png') center / 16px 16px no-repeat; image-rendering:pixelated; }
+.altar-ration-fine { width:16px; height:16px; background:url('/ui/icon-ration-fine.png') center / 16px 16px no-repeat; image-rendering:pixelated; }
+.altar-owned { color:#c3babe; font:12px/16px var(--game-font); }
 .altar-scene i { transform:scale(4); }
 [data-preset="960"] .altar-list { max-height:224px; }
 [data-preset="960"] .altar-scene { height:98px; }
@@ -1196,6 +1199,66 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 .guide-hint[data-arrow="left"]::after { right:calc(100% + 8px); transform:scaleX(-1); }
 
 .pool-options header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.pool-header-actions { display:flex; align-items:center; gap:6px; flex:none; }
+.recruit-pool-backdrop { display:flex; flex-direction:column; gap:10px; min-height:0; flex:1; }
+.px-menu[data-layout="v2"] main[data-view="recruit"]:has(.recruit-pool-modal) { overflow:hidden; padding-bottom:12px; }
+.recruit-pool-modal {
+  width:min(940px, calc(100% - 28px)); max-height:calc(100% - 24px); padding:14px 16px; gap:10px;
+  color:#f2e9cf; font:12px/16px var(--game-font); image-rendering:pixelated;
+}
+.recruit-pool-head {
+  flex:none; display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding-bottom:8px; border-bottom:2px solid #565060;
+}
+.recruit-pool-head h3 { margin:0; color:#f4d59e; font:700 20px/26px var(--game-font); }
+.recruit-pool-meta { display:flex; align-items:center; gap:6px; margin-top:2px; color:#c8bec3; font:12px/16px var(--game-font); }
+.recruit-pool-list { flex:1; min-height:0; max-height:480px; display:flex; flex-direction:column; gap:12px; padding-right:4px; }
+.recruit-pool-tier { display:flex; flex-direction:column; gap:6px; }
+.recruit-pool-tier > header {
+  display:flex; align-items:center; gap:8px; padding:4px 8px;
+  background:#1c1f2c; border-left:3px solid var(--px-rarity-common);
+}
+.recruit-pool-tier[data-rarity="rare"] > header { border-left-color:var(--px-rarity-rare); }
+.recruit-pool-tier[data-rarity="epic"] > header { border-left-color:var(--px-rarity-epic); }
+.recruit-pool-tier[data-rarity="legendary"] > header { border-left-color:var(--px-rarity-legendary); }
+.recruit-pool-tier > header h4 {
+  display:inline-flex; align-items:center; gap:6px; margin:0; font:700 13px/18px var(--game-font);
+}
+.recruit-pool-rate { color:#f0d7a2; font:700 12px/16px var(--game-font); }
+.recruit-pool-tier > header small { margin-left:auto; color:#bcb4be; font:12px/16px var(--game-font); }
+.recruit-pool-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+.recruit-pool-card {
+  display:flex; align-items:center; gap:10px; min-width:0; padding:6px 8px;
+  background:#252735; border:2px solid #534e57; color:#f2e9cf; text-align:left;
+  font:12px/16px var(--game-font);
+}
+button.recruit-pool-card { cursor:pointer; }
+button.recruit-pool-card:hover { background:#343848; border-color:#dcb47a; }
+button.recruit-pool-card:focus-visible { outline:2px solid #f2e9cf; outline-offset:-3px; }
+.recruit-pool-card.is-unowned { background:#1d1f2a; border-color:#3d3b46; color:#9d98a4; }
+.recruit-pool-card.is-unowned .recruit-pool-avatar img { filter:grayscale(1) brightness(.55); opacity:.75; }
+.recruit-pool-avatar {
+  flex:none; display:grid; place-items:center; width:44px; height:44px;
+  background:#171a25;
+}
+.recruit-pool-avatar img { width:32px; height:32px; object-fit:contain; image-rendering:pixelated; }
+.recruit-pool-info { min-width:0; flex:1; display:flex; flex-direction:column; gap:2px; }
+.recruit-pool-name { display:flex; align-items:center; gap:5px; min-width:0; }
+.recruit-pool-name b { font:700 12px/16px var(--game-font); color:inherit; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.recruit-pool-name .px-v2-role { flex:none; }
+.recruit-pool-party {
+  flex:none; margin-left:auto; padding:0 4px; background:#18272a; border:1px solid #6b9e96;
+  color:#b1daca; font:700 10px/14px var(--game-font);
+}
+.recruit-pool-info small { color:#c3babe; font:11px/15px var(--game-font); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.recruit-pool-card.is-unowned .recruit-pool-info small { color:#8f8998; }
+[data-preset="960"] .recruit-pool-modal { width:min(888px, calc(100% - 20px)); max-height:calc(100% - 16px); padding:10px 12px; gap:8px; }
+[data-preset="960"] .recruit-pool-head { padding-bottom:6px; }
+[data-preset="960"] .recruit-pool-head h3 { font:700 18px/22px var(--game-font); }
+[data-preset="960"] .recruit-pool-list { max-height:366px; gap:8px; }
+[data-preset="960"] .recruit-pool-grid { gap:6px; }
+[data-preset="960"] .recruit-pool-card { padding:5px 6px; gap:8px; }
+[data-preset="960"] .recruit-pool-avatar { width:40px; height:40px; }
 .guide-hint:is([data-arrow="up"],[data-arrow="down"])::after { left:calc(50% - 7px); }
 .guide-hint[data-arrow="up"]::after { top:-21px; transform:rotate(-90deg); }
 .guide-hint[data-arrow="down"]::after { top:calc(100% + 7px); transform:rotate(90deg); }
