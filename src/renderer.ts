@@ -353,8 +353,9 @@ export class Renderer {
       const lastHitAge = lastHit && lastHit.combatEncounter === state.encounter ? this.lanePresentationTime(state) - (lastHit.combatTick ?? lastHit.tick) : null;
       const flash = !still && lastHit !== undefined && lastHitAge !== null && lastHitAge >= 0 && lastHitAge * TICK_MS < view.hitFlashMs;
       const lastShieldAbsorb = this.latest(state, event => event.data.type === 'shieldAbsorb' && event.data.targetId === unit.id);
+      const shieldClock = this.framePaused ? presentationCombatTime(state) : this.lanePresentationTime(state);
       const lastShieldAge = lastShieldAbsorb && lastShieldAbsorb.combatEncounter === state.encounter
-        ? this.lanePresentationTime(state) - (lastShieldAbsorb.combatTick ?? lastShieldAbsorb.tick)
+        ? shieldClock - (lastShieldAbsorb.combatTick ?? lastShieldAbsorb.tick)
         : null;
       const shieldFlash = !still && lastShieldAbsorb !== undefined && lastShieldAge !== null && lastShieldAge >= 0 && lastShieldAge * TICK_MS < view.hitFlashMs;
       const flip = anim.returning ? unit.side === 'hero' : unit.facing === -1;

@@ -227,8 +227,7 @@ async function seedBiome(page, kind) {
       enemy.moving = false;
       enemy.x = Math.min(enemy.x, 420);
     }
-    state.tick = 201; // tick % 7 === 5 -> calm flame state; wait: tick 203 % 7 === 0 -> bright flicker frame
-    state.tick = 203;
+    state.tick = 203; // tick % 7 === 0 -> bright flicker frame
     game.load(state);
   }, kind);
 }
