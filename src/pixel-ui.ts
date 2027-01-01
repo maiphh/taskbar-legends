@@ -708,7 +708,7 @@ export class PixelUI {
     });
 
     const stageId = data.hall ? hallLabel(data.hall, data.stage - CONFIG.halls[data.hall].stageOffset) : stageConfig(Math.max(1, data.stage)).id;
-    const farm = `Farmed ${stageId}`;
+    const farm = data.choices > 0 ? `Farmed ${stageId} · ${data.choices} ${data.choices === 1 ? 'chest pick' : 'chest picks'} in Bag` : `Farmed ${stageId}`;
     const farmWidth = Math.min(this.measureText(farm, BODY, true), layout.partyTitle.width);
     this.text(ctx, farm, ox + layout.partyTitle.x + Math.floor((layout.partyTitle.width - farmWidth) / 2), oy + layout.partyTitle.y, palette.text, BODY, true, layout.partyTitle.width);
     data.heroes.slice(0, 3).forEach((hero, index) => {

@@ -1,4 +1,4 @@
-import { CONFIG, heroConfig, raritySchema, runeSetSchema, type RuneSlot } from '../config';
+import { CONFIG, heroConfig, raritySchema, runeSetSchema, stageConfig, type RuneSlot } from '../config';
 import audioManifest from '../audio-manifest.json';
 import { AtlasLibrary } from '../atlas';
 import { loadFonts } from '../font';
@@ -22,7 +22,7 @@ import type { HeroGearComparison, ManagementCommand, ManagementReply, Management
 import type { CompactPrefs } from '../platform/desktop/compact-geometry';
 import { formationDrop } from './formation';
 import { ManagementTooltip } from './tooltip';
-import { drawerItems, type EquipSlot } from './equip-model';
+import { chestChoiceSummary, drawerItems, navPips, type EquipSlot } from './equip-model';
 import { shouldRunManagementAnimation } from './animation';
 import { heroRankLabel, heroStoneIcon, pullRewardText, renderEvolveConfirm, renderEvolve, renderLevelUp } from './progression-view';
 import { rosterScroll, syncRosterRail } from './roster-scroll';
@@ -100,6 +100,7 @@ const title = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
 const itemTitle = (item: GearItem) => `${title(item.rarity)} ${item.slot}`;
 const SLOT_ICON: Record<string, string> = { weapon: 'sword', armor: 'armor', charm: 'potion' };
 const plural = (count: number, one: string, many = one + 's'): string => `${count} ${count === 1 ? one : many}`;
+const stageLabel = (stage: number): string => stage >= 1 && stage <= CONFIG.stages.length ? `Stage ${stageConfig(stage).id}` : `Stage ${stage}`;
 /** Whether an item carries the stat shown on a comparison row, so unrelated rows can be hidden. */
 const itemTouches = (item: Gear, label: string): boolean => label === 'HP' ? item.stats.hp > 0 || item.stats.hpPct > 0 : label === 'ATK' ? item.stats.atk > 0 || item.stats.atkPct > 0 : label === 'DEF' ? item.stats.def > 0 : label === 'SPD' ? item.stats.speedPct > 0 : false;
 const PRESETS = [{ value: 'balanced', label: 'Balanced' }, { value: 'fastFarm', label: 'Fast farm' }, { value: 'bossSustain', label: 'Boss sustain' }] as const;
@@ -543,13 +544,7 @@ export class ManagementView {
   debugPresentReward(heading: string, reward: Reward): void { this.presentReward(heading, rewardGains(reward), this.snapshotValue?.goal); }
   /** Management destinations with 6×6 affordance pips for pending choices and available actions. */
   private renderNav(): void {
-    const state = this.snapshotValue;
-    const pips: Record<string, 'gold' | 'blue'> = !state ? {} : {
-      ...(state.pendingChoice?.length ? { heroes: 'blue' as const } : {}),
-      ...(state.quests.rows.some(q => q.status === 'Claim') ? { quests: 'gold' as const } : {}),
-      ...(Math.max(state.tickets, state.eliteTickets) >= state.recruit.cost ? { recruit: 'gold' as const } : {}),
-      ...(state.inventory.some(item => state.roster.some(hero => Object.values(hero.equipment).includes(item.id)) && item.level < CONFIG.gear.upgrade.maxLevel && upgradeCost(item) <= state.gold) ? { heroes: 'gold' as const } : {}),
-    };
+    const pips = navPips(this.snapshotValue);
     const iconIndex: Record<Tab, number> = { home: 0, heroes: 1, formation: 2, recruit: 4, stages: 5, quests: 8, settings: 6 };
     const html = TABS.map(tab => `<button type="button" class="px-btn px-nav${tab === this.tab ? ' is-selected' : ''}" data-tab="${tab}" aria-current="${tab === this.tab ? 'page' : 'false'}"><span class="nav-icon" aria-hidden="true" style="--icon-x:${-iconIndex[tab] * 32}px"></span><span>${TAB_LABEL[tab]}</span>${pips[tab] ? `<i class="px-pip" data-pip="${pips[tab]}"></i>` : ''}</button>`).join('');
     if (this.nav.dataset.html === html) return;
@@ -584,6 +579,12 @@ export class ManagementView {
         this.enhanceFeedbackTimer = window.setTimeout(() => { this.enhanceFeedback = ''; this.contentKey = ''; this.renderContent(); }, 2200);
       }
       if (reply.accepted && action.type === 'autoEnhance') { this.enhanceResult = reply.snapshot.lastAutoEnhance; this.enhancePicker = false; }
+      if (reply.accepted && action.type === 'chooseChest' && !(reply.snapshot.pendingChoice?.length)) {
+        const keptId = current.pendingChoice?.[0]?.[action.keep]?.id;
+        const keptInBag = keptId !== undefined && reply.snapshot.inventory.some(item => item.id === keptId);
+        if (keptInBag) this.selectedGear = keptId;
+        this.restoreFocusControl = keptInBag ? `gear-${keptId}` : 'dd-slot';
+      }
       this.renderHeader(); this.renderNav(); this.contentKey = ''; this.renderContent(); this.renderStatus();
       return reply;
     } catch (error) { if (this.isLive(generation)) { this.message = `Action was not applied: ${String(error)}`; await this.refresh(generation); if (this.isLive(generation)) this.renderStatus(); } return null; }
@@ -998,7 +999,26 @@ export class ManagementView {
       void this.command({ type: 'salvage', gearId: this.equipItem as GameState['inventory'][number]['id'] }, this.salvageRevision); return;
     }
     if (button.dataset.equipLock !== undefined && this.equipItem) { void this.command({ type:'lock', gearId:this.equipItem as GameState['inventory'][number]['id'], locked:button.dataset.equipLock !== 'true' }); return; }
-    if (button.dataset.gearPage === 'loadouts' || button.dataset.gearPage === 'stash' || button.dataset.gearPage === 'upgrades') { this.gearPage = button.dataset.gearPage; this.tab = 'heroes'; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.gearPage === 'loadouts' || button.dataset.gearPage === 'stash' || button.dataset.gearPage === 'upgrades') {
+      this.cancelFormationGesture();
+      this.tooltip.hide();
+      this.stopReveal();
+      this.equipOpen = false;
+      this.runeOpen = false;
+      this.loadoutItemOpen = false;
+      this.lockedHeroId = '';
+      this.openDropdown = null;
+      this.skillReview = null;
+      this.evolveReview = null;
+      this.altarPage = null;
+      this.altarReview = null;
+      this.gearPage = button.dataset.gearPage;
+      this.tab = 'heroes';
+      this.contentKey = '';
+      this.renderContent();
+      this.renderNav();
+      return;
+    }
     if (button.dataset.tab && TABS.includes(button.dataset.tab as Tab)) {
       this.bulkRevision = null;
       if (button.dataset.tab === 'quests' && guideSteps[state.quests.step] === 'journal') void this.command({ type: 'openQuests' });
@@ -1125,7 +1145,7 @@ export class ManagementView {
     if (signature === this.contentKey || this.rosterPanning()) return;
     if (this.formationGesture) { this.deferredFormationRender = true; return; }
     this.tooltip.hide();
-    const active = document.activeElement, hadContentFocus = active instanceof HTMLElement && (this.main.contains(active) || this.footer.contains(active)), focusId = this.restoreFocusControl || (hadContentFocus ? active.dataset.control ?? '' : ''); this.restoreFocusControl = '';
+    const active = document.activeElement, hadContentFocus = active instanceof HTMLElement && (this.main.contains(active) || this.footer.contains(active)), explicitFocus = this.restoreFocusControl, focusId = explicitFocus || (hadContentFocus ? active.dataset.control ?? '' : ''); this.restoreFocusControl = '';
     const scroll = [...this.main.querySelectorAll<HTMLElement>('[data-scroll]')].map(node => [node.dataset.scroll, node.scrollTop, node.scrollLeft] as const);
     if (this.skillReview && !state.roster.some(h => h.id === this.skillReview?.action.heroId)) this.skillReview = null;
     this.contentKey = signature; this.root.dataset.view = this.tab;
@@ -1155,7 +1175,7 @@ export class ManagementView {
     this.renderGuide();
     this.renderStatus();
     const focusTarget = focusId ? this.root.querySelector<HTMLElement>(`[data-control="${CSS.escape(focusId)}"]`) : null;
-    if (focusTarget) focusTarget.focus({ preventScroll: true }); else if (hadContentFocus && !active.isConnected) this.main.querySelector<HTMLElement>('button:not(:disabled),[tabindex="0"]')?.focus({ preventScroll: true });
+    if (focusTarget) focusTarget.focus({ preventScroll: true }); else if ((explicitFocus || hadContentFocus) && (!active || !active.isConnected || active === document.body)) this.main.querySelector<HTMLElement>('button:not(:disabled),[tabindex="0"]')?.focus({ preventScroll: true });
     if (this.evolveReview || this.skillReview) {
       const dialog = this.main.querySelector<HTMLElement>('[role="dialog"]');
       if (dialog && !dialog.contains(document.activeElement)) dialog.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
@@ -1182,7 +1202,11 @@ export class ManagementView {
     const campaignAction = state.progress.kind !== 'HALL' && progress.kind === 'BOSS_READY' ? button('home-fight-boss', 'Fight boss', 'data-action="retry"', { primary: true, className: 'px-large-action' }) : '';
     const chapter = Math.ceil(stage / 10), info = CONFIG.stages[stage - 1];
     const steps = Array.from({ length: 10 }, (_, i) => `<i class="${i === 9 ? 'boss-step ' : ''}${i < (stage - 1) % 10 ? 'cleared' : i === (stage - 1) % 10 ? 'current' : ''}"></i>`).join('');
-    return [`<h2>Dungeon camp</h2><div class="px-home-layout">
+    const pendingChests = state.pendingChoice?.length ?? 0;
+    const chestAlert = pendingChests > 0
+      ? `<div class="px-chest-alert" role="status">${icon('chest')}<span>Chest waiting (${pendingChests}) — Pick 1 of 2</span>${button('home-open-chests', 'Open', 'data-gear-page="stash"', { primary: true })}</div>`
+      : '';
+    return [`<h2>Dungeon camp</h2>${chestAlert}<div class="px-home-layout">
       <section class="px-home-campaign"><div class="campaign-scene">
         <h3>Chapter ${chapter} · Campaign</h3><strong>Stage ${esc(info?.id ?? '1-1')}</strong>
         <p>${state.progress.kind === 'HALL' ? esc(campaignPresentation(state.progress, false).management) : esc(label)} · ${info?.isBoss ? 'Boss encounter' : `${info?.waves.length ?? 3} waves`}</p>
@@ -1652,12 +1676,16 @@ export class ManagementView {
     const tabLabel: Record<HeroTab, string> = { items: 'Items', runes: 'Runes', skills: 'Skills', levelUp: 'Level Up', evolve: 'Evolve', stats: 'Stats' };
     const tabs = heroTabs.map(tab => `<button type="button" role="tab" id="hero-tab-${tab}" aria-controls="hero-tab-content" aria-selected="${this.heroDetailTab === tab}" tabindex="${this.heroDetailTab === tab ? 0 : -1}" ${control('open-'+tab)} data-hero-detail="${tab}">${tabLabel[tab]}</button>`).join('');
     const equipped = GEAR_SLOTS.filter(slot => hero.equipment[slot]).length;
+    const pendingChests = state.pendingChoice?.length ?? 0;
+    const bagLabel = pendingChests > 0
+      ? `Bag ${state.inventory.length}/${CONFIG.gear.inventoryCap} · ${plural(pendingChests, 'chest')}`
+      : `Bag ${state.inventory.length}/${CONFIG.gear.inventoryCap}`;
     const pane = (this.heroDetailTab === 'levelUp' || this.heroDetailTab === 'evolve') ? this.progressionScreen(state, hero, this.heroDetailTab) : this.heroDetailTab === 'stats' ? this.heroStatsTab(state, hero) : this.heroDetailTab === 'runes' ? this.runeTab(state, hero) : this.heroDetailTab === 'skills'
       ? this.skillScreen(state, hero) : `<div class="hero-gear-layout"><section>${this.heroStatsTab(state, hero)}</section><section><div class="stat-heading"><h3>Equipment</h3><span>${equipped} / ${GEAR_SLOTS.length}</span></div>
         <div class="hero-items">${GEAR_SLOTS.map(slot => this.gearSlot(state, hero, slot, true)).join('')}</div>
         <div class="hero-gear-actions">${button('quick-equip', 'Use best', 'data-action="quick-equip"', { aria: 'Use best free gear for this hero. Does not take gear from other heroes.' })}
         ${button('unequip-all', 'Unequip all', 'data-action="unequip-all"', { disabled: equipped === 0 })}
-        ${button('hero-stash', `Bag ${state.inventory.length}/${CONFIG.gear.inventoryCap}`, 'data-gear-page="stash"', { icon: 'chest' })}${button('hero-upgrades', 'Enhance list', 'data-gear-page="upgrades"')}</div>
+        ${button('hero-stash', bagLabel, 'data-gear-page="stash"', { icon: 'chest', ...(pendingChests > 0 ? { pip: 'blue' as const } : {}) })}${button('hero-upgrades', 'Enhance list', 'data-gear-page="upgrades"')}</div>
         ${this.gearNote && this.gearNoteHero === hero.id ? `<p class="px-green" role="status">${esc(this.gearNote)}</p>` : '<p class="px-muted">Uses free items and this hero’s gear only.</p>'}</section></div>`;
     const xpNeeded = Math.round(CONFIG.growth.xpToNext.a * hero.level ** CONFIG.growth.xpToNext.p);
     return `<section class="hero-detail"><article class="hero-profile" ${heroFrameStyle(rarity)}>
@@ -1719,11 +1747,17 @@ export class ManagementView {
     this.selectedGear = item?.id ?? '';
     const slots = visible.map(gear => { const by = this.ownerOf(state, gear.id);
       return `<button type="button" class="px-slot${this.selectedGear === gear.id ? ' px-sel' : ''}" data-rarity="${gear.rarity}" ${control(`gear-${gear.id}`)} data-gear="${gear.id}" aria-pressed="${this.selectedGear === gear.id}" aria-label="${esc(`${gear.rarity} ${gear.slot}, level ${gear.level}${by ? `, on ${heroName(by.id)}` : ''}`)}">${shape(gear.rarity)}${icon(SLOT_ICON[gear.slot] ?? 'chest')}${gear.level ? `<span class="px-count">+${gear.level}</span>` : ''}${gear.locked ? '<i class="px-lock" aria-label="Locked"></i>' : ''}${by ? '<i class="px-worn"></i>' : ''}</button>`; }).join('');
-    const score = (gear: { stats: { hp: number; atk: number; def: number; hpPct: number; atkPct: number; speedPct: number; critChance?: number; critDamage?: number } }) => gear.stats.hp / 8 + gear.stats.atk + gear.stats.def + 100 * (gear.stats.hpPct + gear.stats.atkPct + gear.stats.speedPct + (gear.stats.critChance ?? 0) + (gear.stats.critDamage ?? 0) * 0.25);
     const pair = choices[0];
-    const pending = pair ? `<section class="px-chest" aria-label="Chest choice"><div class="px-heading"><h3>CHEST: PICK 1 OF 2</h3>${choices.length > 1 ? `<span class="px-muted">${choices.length - 1} more waiting</span>` : ''}</div><div class="px-chest-cards">${pair.map((gear, index) => {
-      const better = score(gear) >= score(pair[1 - index] ?? gear);
-      return `<div class="px-chest-card" data-rarity="${gear.rarity}">${shape(gear.rarity)}${icon(SLOT_ICON[gear.slot] ?? 'chest')}${rarityText(gear.rarity, `${gear.rarity.toUpperCase()} ${gear.slot}`)}${button(`choose-${index}`, `Keep ${index + 1}`, `data-action="choose-${index}"`, { primary: better })}</div>`; }).join('')}</div></section>` : '';
+    const summary = pair ? chestChoiceSummary(state, pair) : null;
+    const pending = summary ? `<section class="px-chest" aria-label="Chest choice"><div class="px-heading"><h3>CHEST: PICK 1 OF 2</h3>${choices.length > 1 ? `<span class="px-muted">${choices.length - 1} more waiting</span>` : ''}</div><div class="px-chest-cards">${summary.map((option, index) => {
+      const { gear, fit, salvageOtherGold, recommended } = option;
+      const fitText = fit?.isUpgrade
+        ? fit.emptySlot
+          ? `Empty slot · ${shortName(fit.heroId)}${fit.powerDelta > 0 ? ` · +${fmt(fit.powerDelta)} Power` : ''}`
+          : `+${fmt(fit.powerDelta)} Power · ${shortName(fit.heroId)}`
+        : 'Stash / sidegrade';
+      return `<article class="px-chest-card" data-rarity="${gear.rarity}"><div class="px-chest-head">${shape(gear.rarity)}${icon(SLOT_ICON[gear.slot] ?? 'chest')}${rarityText(gear.rarity, `${gear.rarity.toUpperCase()} ${gear.slot}`)}<span class="px-chest-stage">${esc(stageLabel(gear.dropStage))}</span></div><p class="px-chest-stats">${esc(this.itemStatLine(gear))}</p><p class="px-chest-fit" data-upgrade="${fit?.isUpgrade ? 'true' : 'false'}">${esc(fitText)}</p><div class="px-chest-foot"><span class="px-chest-salvage">Other salvages +${fmt(salvageOtherGold)} G</span>${button(`choose-${index}`, `Keep ${index + 1}`, `data-action="choose-${index}"`, { primary: recommended })}</div></article>`;
+    }).join('')}</div></section>` : '';
     const fortuneLimit = CONFIG.v14.fortune.legendaryEvery > 0 ? 100 : 0;
     const fortune = fortuneLimit > 0 ? `<section class="px-v2-fortune"><b>Fortune</b><span>in ${Math.max(0, fortuneLimit - (state.gearFortune ?? 0))}</span><div><i style="width:${Math.min(100, Math.round((state.gearFortune ?? 0) * 100 / fortuneLimit))}%"></i></div><small>${state.gearFortune ?? 0}/${fortuneLimit}</small></section>` : '';
     return [`<h2>Stash</h2>${fortune}<section class="gear-collection"><div class="gear-collection-list"><div class="px-filters">${this.dropdown('slot', 'Slot', ['all', 'weapon', 'armor', 'charm'].map(value => ({ value, label: value === 'all' ? 'All slots' : value })), this.slotFilter, 96, 'data-filter="slot"')}`
