@@ -8,9 +8,15 @@ import type { GameEvent } from './core/model';
  */
 export type Bus = 'music' | 'sfx' | 'ui';
 interface Clip { key: string; bus: string; defaultVolume: number; sampleRate: number; paths: { ogg: string; mp3: string; m4a?: string }; loop?: { startSample: number; endSample: number } }
-interface Group { variants?: string[]; playbackRateJitter?: number; minIntervalMs?: number; maxVoices?: number }
+interface Group { variants?: string[]; playbackRateJitter?: number; minIntervalMs?: number; maxVoices?: number; rateScale?: number; gainScale?: number }
 const CLIPS = new Map<string, Clip>((manifest.clips as Clip[]).map(clip => [clip.key, clip]));
-const GROUPS = manifest.groups as Record<string, Group>;
+const HIT_VARIANTS = (manifest.groups.hit?.variants ?? ['hit_1', 'hit_2', 'hit_3']) as string[];
+/** Presentation-only accent groups reusing bundled hit clips with distinct Web Audio pitch/gain and throttling. */
+const ACCENT_GROUPS: Record<string, Group> = {
+  crit: { variants: HIT_VARIANTS, playbackRateJitter: 0.03, minIntervalMs: 55, maxVoices: 2, rateScale: 1.24, gainScale: 1.12 },
+  shield_absorb: { variants: HIT_VARIANTS, playbackRateJitter: 0.03, minIntervalMs: 65, maxVoices: 2, rateScale: 0.72, gainScale: 0.78 },
+};
+const GROUPS: Record<string, Group> = { ...(manifest.groups as Record<string, Group>), ...ACCENT_GROUPS };
 export const AUDIO_STORAGE_KEY = 'taskbar-legends:audio';
 const CUE_WINDOW_TICKS = 20;
 export const DEFAULT_VOLUMES = manifest.defaultVolumes;
@@ -64,7 +70,7 @@ export class GroupGate {
   private last = new Map<string, { key: string; at: number }>();
   private voices = new Map<string, number[]>();
   constructor(private readonly random: () => number = Math.random) {}
-  pick(group: string, now: number, durationMs: (key: string) => number): { key: string; rate: number } | null {
+  pick(group: string, now: number, durationMs: (key: string) => number): { key: string; rate: number; gainScale: number } | null {
     const spec = GROUPS[group]; if (!spec?.variants?.length) return null;
     const previous = this.last.get(group);
     if (previous && spec.minIntervalMs && now - previous.at < spec.minIntervalMs) return null;
@@ -72,16 +78,19 @@ export class GroupGate {
     if (spec.maxVoices && live.length >= spec.maxVoices) { this.voices.set(group, live); return null; }
     const pool = spec.variants.length > 1 ? spec.variants.filter(key => key !== previous?.key) : spec.variants;
     const key = pool[Math.floor(this.random() * pool.length)] ?? spec.variants[0] ?? '';
-    const jitter = spec.playbackRateJitter ?? 0, rate = 1 + (this.random() * 2 - 1) * jitter;
+    const jitter = spec.playbackRateJitter ?? 0;
+    const rate = (spec.rateScale ?? 1) * (1 + (this.random() * 2 - 1) * jitter);
+    const gainScale = spec.gainScale ?? 1;
     this.last.set(group, { key, at: now }); live.push(now + durationMs(key) / rate); this.voices.set(group, live);
-    return { key, rate };
+    return { key, rate, gainScale };
   }
 }
 /** Event → cue keys (gacha cues come from the reveal, not from pull events). */
 export function eventCues(event: GameEvent): string[] {
   const data = event.data;
   switch (data.type) {
-    case 'hit': return data.side === 'enemy' ? ['group:hit'] : [];
+    case 'hit': return data.side === 'enemy' ? [data.crit ? 'group:crit' : 'group:hit'] : [];
+    case 'shieldAbsorb': return ['group:shield_absorb'];
     case 'death': return [data.side === 'enemy' ? 'enemy_death' : 'hero_death'];
     case 'gold': return data.reason === 'kill' ? ['group:coin_pickup'] : [];
     case 'clear': return data.first ? ['stage_clear'] : [];
@@ -150,18 +159,18 @@ export function createAudio(storage: Pick<Storage, 'getItem' | 'setItem'> | null
     void Promise.all([...CLIPS.values()].map(clip => load(clip).catch(() => undefined))).then(() => { if (ambient) startLoop(); });
   }
   if (typeof window !== 'undefined') for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, unlock, { once: false, capture: true, passive: true });
-  function playKey(key: string, rate = 1): void {
+  function playKey(key: string, rate = 1, gainScale = 1): void {
     played.push(key); if (played.length > 64) played.shift();
     const clip = CLIPS.get(key), buffer = buffers.get(key);
     if (!context || !buses || !clip || !buffer || settings.muted) return;
     const source = context.createBufferSource(), gain = context.createGain();
-    source.buffer = buffer; source.playbackRate.value = rate; gain.gain.value = clip.defaultVolume;
+    source.buffer = buffer; source.playbackRate.value = rate; gain.gain.value = clip.defaultVolume * gainScale;
     source.connect(gain).connect(buses[clip.bus as Bus] ?? buses.sfx); source.start();
   }
   function cue(key: string): void {
     if (key.startsWith('group:')) {
       const group = key.slice(6), pick = gate.pick(group, typeof performance === 'undefined' ? Date.now() : performance.now(), variant => (manifest.clips as { key: string; durationMs: number }[]).find(clip => clip.key === variant)?.durationMs ?? 300);
-      if (pick) playKey(pick.key, pick.rate);
+      if (pick) playKey(pick.key, pick.rate, pick.gainScale);
       return;
     }
     // gacha.md §4a: the legendary sting falls back to gacha_reveal_legendary when its key is not shipped.

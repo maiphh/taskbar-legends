@@ -8,7 +8,7 @@ import type { CardFace, FlyingCard, RevealSchedule } from './reveal-timeline';
 import { drawGate, spark } from './summoning-gate';
 import { BODY, HEADING, LINE_BOX, fitSize, CSS_FONT_STACK, loadFonts, slotOffsetY } from './font';
 import type { AtlasLibrary } from './atlas';
-import type { Action, GameState, ItemId } from './core/model';
+import type { Action, GameState, ItemId, Progress } from './core/model';
 import { compactLaneLayout } from './compact-lane-layout';
 import { previewTurnOrder } from './core/party-combat';
 import { getPartyEnemyDefinition } from './core/party-enemies';
@@ -23,6 +23,65 @@ import { heroStoneCount, shortHeroName } from './hero-name';
 export { shortHeroName };
 
 export type PanelTab = 'heroes' | 'gear' | 'recruit';
+export type CorridorBiome = 'chapter1' | 'chapter2' | 'boss' | 'embers' | 'hexes';
+export interface CorridorTheme {
+  wallWash: string;
+  ceilingTrim: string;
+  floorTint: string;
+  torchGlow: string;
+  torchOuter: string;
+  torchCore: string;
+}
+export const CORRIDOR_THEMES: Readonly<Record<CorridorBiome, CorridorTheme>> = {
+  chapter1: {
+    wallWash: 'rgba(28, 36, 52, 0.10)',
+    ceilingTrim: 'rgba(92, 104, 128, 0.35)',
+    floorTint: 'rgba(38, 44, 58, 0.12)',
+    torchGlow: 'rgba(255, 196, 106, 0.14)',
+    torchOuter: '#f59f47',
+    torchCore: '#ffe099',
+  },
+  chapter2: {
+    wallWash: 'rgba(36, 56, 110, 0.24)',
+    ceilingTrim: 'rgba(116, 152, 214, 0.45)',
+    floorTint: 'rgba(28, 46, 88, 0.22)',
+    torchGlow: 'rgba(112, 198, 255, 0.22)',
+    torchOuter: '#65b8f2',
+    torchCore: '#d8f4ff',
+  },
+  boss: {
+    wallWash: 'rgba(118, 24, 34, 0.26)',
+    ceilingTrim: 'rgba(218, 92, 96, 0.55)',
+    floorTint: 'rgba(84, 20, 28, 0.24)',
+    torchGlow: 'rgba(255, 88, 76, 0.26)',
+    torchOuter: '#f05a54',
+    torchCore: '#ffd08f',
+  },
+  embers: {
+    wallWash: 'rgba(128, 56, 16, 0.24)',
+    ceilingTrim: 'rgba(242, 152, 74, 0.52)',
+    floorTint: 'rgba(94, 42, 14, 0.22)',
+    torchGlow: 'rgba(255, 148, 52, 0.26)',
+    torchOuter: '#ff8a34',
+    torchCore: '#fff0a6',
+  },
+  hexes: {
+    wallWash: 'rgba(76, 36, 126, 0.28)',
+    ceilingTrim: 'rgba(176, 124, 232, 0.55)',
+    floorTint: 'rgba(54, 26, 94, 0.24)',
+    torchGlow: 'rgba(186, 118, 255, 0.28)',
+    torchOuter: '#b874f5',
+    torchCore: '#f0d8ff',
+  },
+};
+/** Pure biome resolver: active Reliquary Hall > Boss Fight > Chapter 2 (stage > 10) > Chapter 1. */
+export function corridorBiome(progress: Progress): CorridorBiome {
+  const hall = activeHall(progress);
+  if (hall) return hall.hall;
+  if (progress.kind === 'BOSS_FIGHT') return 'boss';
+  if (progress.stage > 10) return 'chapter2';
+  return 'chapter1';
+}
 export interface Rect { x: number; y: number; width: number; height: number }
 export const REVEAL_STAGE = { width: 896, height: 452 } as const;
 export interface SourceHitRegion extends Rect { kind: 'hud' | 'panel'; id: string }
@@ -204,15 +263,47 @@ export class PixelUI {
   compactEditing = false;
   /** Source pixels occupied by the controls and their trailing inset. */
   compactControlInset = 52;
-  drawCorridor(ctx: CanvasRenderingContext2D, width: number, floor: number, offset: number, tick: number): void {
+  drawCorridor(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    floor: number,
+    offset: number,
+    tick: number,
+    biome: CorridorBiome = 'chapter1',
+    reducedMotion = false,
+  ): void {
     const tile = this.images.get('dungeon/corridor.png');
     if (!tile) return;
+    const theme = CORRIDOR_THEMES[biome];
     const top = floor - 103;
+    const wallHeight = 100;
+    const floorTop = top + wallHeight;
+    const floorHeight = Math.max(0, tile.height - wallHeight);
+    const flicker = !reducedMotion && tick % 7 < 3;
     for (let x = -(offset % tile.width); x < width; x += tile.width) {
       ctx.drawImage(tile, x, top);
-      if (tick % 7 < 3) {
-        ctx.fillStyle = '#ffd285';
-        for (const torch of [86, 214]) ctx.fillRect(x + torch, top + 33, 2, 3);
+    }
+    ctx.fillStyle = theme.wallWash;
+    ctx.fillRect(0, top, width, wallHeight);
+    ctx.fillStyle = theme.ceilingTrim;
+    ctx.fillRect(0, top + 3, width, 2);
+    if (floorHeight > 0) {
+      ctx.fillStyle = theme.floorTint;
+      ctx.fillRect(0, floorTop, width, floorHeight);
+    }
+    for (let x = -(offset % tile.width); x < width; x += tile.width) {
+      for (const torch of [86, 214]) {
+        const tx = Math.round(x + torch);
+        const ty = top + 33;
+        ctx.fillStyle = theme.torchGlow;
+        ctx.fillRect(tx - 10, ty - 6, 22, 16);
+        ctx.fillRect(tx - 6, ty - 10, 14, 24);
+        ctx.fillStyle = theme.torchOuter;
+        ctx.fillRect(tx - 2, ty - (flicker ? 2 : 1), 6, flicker ? 7 : 6);
+        ctx.fillRect(tx - 1, ty - (flicker ? 4 : 3), 4, 2);
+        ctx.fillStyle = theme.torchCore;
+        ctx.fillRect(tx, ty + (flicker ? 0 : 1), 2, 3);
+        if (flicker) ctx.fillRect(tx + 1, ty - 3, 1, 2);
       }
     }
   }
@@ -432,7 +523,7 @@ export class PixelUI {
   }
   /** Stage-clear / boss-ready plate in the effects ceiling (ui.md Â§10): panel 9-slice, 24 px tall, sized to the measured label. */
   drawBanner(ctx: CanvasRenderingContext2D, label: string, boss: boolean, centerX: number, y: number): void {
-    const spec = feedback.stageBanner, width = this.measureText(label, BODY, true) + spec.padXPx * 2;
+    const spec = feedback.stageBanner, width = Math.ceil(this.measureText(label, BODY, true)) + spec.padXPx * 2;
     const x = Math.max(spec.clampMarginPx, Math.min(this.width - spec.clampMarginPx - width, roundHalfEven(centerX - width / 2)));
     this.frame(ctx, { x, y, width, height: spec.heightPx });
     this.text(ctx, label, x + spec.padXPx, y + spec.textYOffsetPx, boss ? spec.boss.text : spec.stage.text, BODY, true, undefined, { exactY: true });
