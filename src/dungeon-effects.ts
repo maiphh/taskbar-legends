@@ -1,4 +1,4 @@
-type Kind = 'hit' | 'crit' | 'heal' | 'death' | 'gear';
+type Kind = 'hit' | 'crit' | 'heal' | 'death' | 'gear' | 'levelUp';
 type Burst = { kind: Kind; x: number; y: number; tick: number; direction: number };
 
 /** Bounded presentation-only pool. Every offset is an integer function of the event's age. */
@@ -33,8 +33,30 @@ export class DungeonEffects {
   draw(ctx: CanvasRenderingContext2D, tick: number): void {
     for (const burst of this.slots) {
       const age = tick - burst.tick;
-      if (age < 0 || age >= 8) continue;
+      const maxAge = burst.kind === 'levelUp' ? 12 : 8;
+      if (age < 0 || age >= maxAge) continue;
       const { x, y, kind, direction } = burst;
+      if (kind === 'levelUp') {
+        const offsets = [-12, -7, -2, 3, 8, 12];
+        for (let i = 0; i < 6; i++) {
+          const drift = (i < 3 ? -1 : 1) * Math.floor(age / 3);
+          const sx = x + offsets[i]! + drift;
+          const sy = y - age * 2 - (i % 3) * 3;
+          ctx.fillStyle = (age + i) % 2 === 0 ? '#fff4bf' : '#ffd77e';
+          if (age < 8) {
+            ctx.fillRect(sx - 1, sy, 3, 1);
+            ctx.fillRect(sx, sy - 1, 1, 3);
+          } else {
+            ctx.fillRect(sx, sy, 2, 2);
+          }
+        }
+        if (age < 4) {
+          ctx.fillStyle = '#fff4bf';
+          ctx.fillRect(x - 2, y - age * 2, 5, 1);
+          ctx.fillRect(x, y - age * 2 - 2, 1, 5);
+        }
+        continue;
+      }
       if (kind === 'gear') {
         const top = y - Math.min(6, age) * 2;
         ctx.fillStyle = '#ae7744'; ctx.fillRect(x - 3, top, 7, 7);

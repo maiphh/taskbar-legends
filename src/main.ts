@@ -17,7 +17,7 @@ import { Renderer } from './renderer';
 import { presentationReducedMotionPreference, setPresentationReducedMotionPreference } from './pixel-ui';
 import type { GameDebug } from './debug';
 import type { HitRegion } from './renderer';
-import type { Action, GameState } from './core/model';
+import type { Action } from './core/model';
 import { startDesktop } from './platform/desktop/tauri';
 import { ManagementAuthority } from './management/authority';
 import { ManagementView } from './management/view';
@@ -32,8 +32,8 @@ import { beginEncounter } from './core/combat';
 import { consumeNewEvents } from './legendary-events';
 import { settleVisibleFrame, simulatedWallMs } from './frame-budget';
 import { nextGoal } from './core/goals';
-import { guideSteps } from './core/quests';
-import { gainIcon, gainLabel, rewardGains, walletGains, type Gain, type WalletView } from './reward-feedback';
+import { detectLiveAlerts, type LiveAlertBaseline } from './live-progression';
+import { gainIcon, gainLabel, rewardGains, type ToastLine, type UnlockAlert, type UnlockJump } from './reward-feedback';
 
 function element(id: string): HTMLElement {
   const value = document.getElementById(id); if (!value) throw new Error(`Missing UI element ${id}`); return value;
@@ -56,7 +56,7 @@ function showLegendaryToast(message: string, slot: 'weapon' | 'armor' | 'charm')
   legendaryToast.dataset.reducedMotion = String(renderer.ui.reducedMotion);
   legendaryToast.hidden = false;
   window.clearTimeout(legendaryToastTimer);
-  legendaryToastTimer = window.setTimeout(() => { legendaryToast.hidden = true; }, 4000);
+  legendaryToastTimer = window.setTimeout(() => { legendaryToast.hidden = true; flushPendingUnlockAlerts(); }, 4000);
 }
 const recovery = element('save-recovery'), exportFailed = element('export-failed-save') as HTMLButtonElement, discardFailed = element('discard-failed-save') as HTMLButtonElement;
 const recoveryTitle = element('save-recovery-title'), recoveryDescription = element('recovery-description'), recoveryStatus = element('recovery-status');
@@ -75,7 +75,7 @@ let state = newSelectedState(), paused = false, accumulatorMs = 0, unsimulatedDe
 let restoring = false, failedSave = false, checkpointBlocked = false, rendering = false;
 const managementAuthority = new ManagementAuthority(state, paused, next => { state = next; render(); });
 managementAuthority.setAvailable(false);
-function replaceSelectedState(next: typeof state): void { renderer.baselineLegendaryEvents(next.eventSeq); legendaryNoticeSeq = next.eventSeq; legendaryToast.hidden = true; managementAuthority.replaceState(next); }
+function replaceSelectedState(next: typeof state): void { renderer.baselineLegendaryEvents(next.eventSeq); legendaryNoticeSeq = next.eventSeq; legendaryToast.hidden = true; pendingUnlockAlerts.length = 0; hideRewardToast(); managementAuthority.replaceState(next); }
 function setCompactSettings(next: CompactPrefs): void {
   compactPrefs = parseCompactPrefs(next); writeCompactPrefs(compactPrefs);
   renderer.setCompactViewport(true, compactPrefs.zoom); resize();
@@ -84,36 +84,108 @@ function setCompactSettings(next: CompactPrefs): void {
 const managementRoot = element('management'), compactMenu = element('compact-menu-bar');
 const speedButton = element('compact-speed-button') as HTMLButtonElement, goalChip = element('goal-chip') as HTMLButtonElement, rewardToast = element('reward-toast');
 let rewardToastTimer = 0, goalChipAt = 0, goalChipKey = '';
-let rewardBaseline: { state: GameState; step: number; wallet: WalletView } | null = null;
-const walletView = (value: GameState): WalletView => ({ gold: value.gold, tickets: value.tickets, eliteTickets: value.eliteTickets, shards: value.shards,
-  materials: { tomes: value.materials.tomes, rations: { ...value.materials.rations } }, roster: value.roster.map(hero => ({ id: hero.id, stones: hero.stones })) });
+let rewardBaseline: LiveAlertBaseline | null = null;
+const pendingUnlockAlerts: UnlockAlert[] = [];
+let activeUnlockJump: UnlockJump | null = null;
+let unlockToastActive = false;
+function hideRewardToast(): void {
+  window.clearTimeout(rewardToastTimer);
+  rewardToastTimer = 0;
+  unlockToastActive = false;
+  activeUnlockJump = null;
+  rewardToast.dataset.interactive = 'false';
+  rewardToast.hidden = true;
+  rewardToast.removeAttribute('tabindex');
+  rewardToast.setAttribute('role', 'status');
+  rewardToast.removeAttribute('aria-label');
+}
+function activateUnlockToast(): void {
+  if (!activeUnlockJump || '__TAURI_INTERNALS__' in window) return;
+  const jump = activeUnlockJump;
+  hideRewardToast();
+  audio.play('ui_click');
+  if (jump.kind === 'runes') void openManagement('heroes').then(() => managementView?.openHeroTab('runes'));
+  else void openManagement('stages').then(() => managementView?.openHall('hexes'));
+}
+rewardToast.addEventListener('click', activateUnlockToast);
+rewardToast.addEventListener('keydown', event => {
+  if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activateUnlockToast(); }
+});
 /** Compact reward toast (top-left loot row): what was gained, with icons. Hidden while management is open. */
-function showRewardToast(heading: string, gains: Gain[]): void {
-  if (!managementRoot.hidden || !gains.length || !legendaryToast.hidden) return;
+function showRewardToast(heading: string, lines: ToastLine[]): void {
+  if (!managementRoot.hidden || !lines.length || !legendaryToast.hidden || unlockToastActive) return;
+  activeUnlockJump = null;
+  rewardToast.dataset.interactive = 'false';
+  rewardToast.removeAttribute('tabindex');
+  rewardToast.setAttribute('role', 'status');
+  rewardToast.removeAttribute('aria-label');
   rewardToast.replaceChildren();
   const title = document.createElement('b'); title.textContent = heading; rewardToast.append(title);
-  for (const gain of gains.slice(0, 3)) {
+  for (const entry of lines.slice(0, 3)) {
     const line = document.createElement('span'), img = document.createElement('img');
-    img.src = `${import.meta.env.BASE_URL}ui/icon-${gainIcon[gain.key]}.png`; img.alt = ''; img.width = 16; img.height = 16;
-    line.append(img, gainLabel(gain)); rewardToast.append(line);
+    img.src = `${import.meta.env.BASE_URL}${entry.iconPath}`; img.alt = ''; img.width = 16; img.height = 16;
+    line.append(img, entry.text); rewardToast.append(line);
   }
   rewardToast.dataset.reducedMotion = String(renderer.ui.reducedMotion);
   rewardToast.hidden = false; rewardToast.classList.remove('reward-pop'); void rewardToast.offsetWidth; rewardToast.classList.add('reward-pop');
   window.clearTimeout(rewardToastTimer);
-  rewardToastTimer = window.setTimeout(() => { rewardToast.hidden = true; }, 3200);
+  rewardToastTimer = window.setTimeout(() => { hideRewardToast(); }, 3200);
 }
-/** Live feedback: a finished walkthrough step, or Rations found in battle (stage clears and chests). Offline gains use the welcome panel. */
-function trackRewards(): void {
-  if (rewardBaseline?.state !== state) { rewardBaseline = { state, step: state.quests.step, wallet: walletView(state) }; return; }
-  const before = rewardBaseline, after = walletView(state);
-  if (state.quests.step > before.step && before.step < guideSteps.length) {
-    const step = guideSteps[before.step]!;
-    showRewardToast(`Step ${before.step + 1}/${guideSteps.length} done · claim in Quests`, rewardGains(CONFIG.quests.newbie[step]));
+function showUnlockToast(alert: UnlockAlert): void {
+  if (!managementRoot.hidden || !legendaryToast.hidden) return;
+  const interactive = !('__TAURI_INTERNALS__' in window);
+  unlockToastActive = true;
+  activeUnlockJump = interactive ? alert.jump : null;
+  rewardToast.dataset.interactive = String(interactive);
+  if (interactive) {
+    rewardToast.setAttribute('tabindex', '0');
+    rewardToast.setAttribute('role', 'button');
+    rewardToast.setAttribute('aria-label', `${alert.heading}. Open.`);
   } else {
-    const found = walletGains(before.wallet, after).filter(gain => gain.key === 'basic' || gain.key === 'fine' || gain.key === 'rich');
-    if (found.length && after.gold >= before.wallet.gold) showRewardToast('Found', found);
+    rewardToast.removeAttribute('tabindex');
+    rewardToast.setAttribute('role', 'status');
+    rewardToast.removeAttribute('aria-label');
   }
-  rewardBaseline = { state, step: state.quests.step, wallet: after };
+  rewardToast.replaceChildren();
+  const img = document.createElement('img');
+  img.src = `${import.meta.env.BASE_URL}${alert.iconPath}`; img.alt = ''; img.width = 16; img.height = 16;
+  const title = document.createElement('b'); title.textContent = alert.heading;
+  rewardToast.append(img, title);
+  if (interactive) {
+    const cta = document.createElement('span'); cta.className = 'reward-toast-cta'; cta.textContent = 'Open →';
+    rewardToast.append(cta);
+  }
+  rewardToast.dataset.reducedMotion = String(renderer.ui.reducedMotion);
+  rewardToast.hidden = false; rewardToast.classList.remove('reward-pop'); void rewardToast.offsetWidth; rewardToast.classList.add('reward-pop');
+  window.clearTimeout(rewardToastTimer);
+  rewardToastTimer = window.setTimeout(() => { hideRewardToast(); flushPendingUnlockAlerts(); }, 5000);
+}
+function flushPendingUnlockAlerts(): void {
+  if (!pendingUnlockAlerts.length) return;
+  if (!managementRoot.hidden) {
+    const alert = pendingUnlockAlerts.shift()!;
+    managementView?.presentUnlockNotice(alert.heading, alert.detail);
+    return;
+  }
+  if (!legendaryToast.hidden || unlockToastActive) return;
+  const alert = pendingUnlockAlerts.shift()!;
+  showUnlockToast(alert);
+}
+/** Live feedback: milestone unlocks, walkthrough steps, Epic/Legendary runes, and battle loot (Rations + Tickets). */
+function trackRewards(): void {
+  const managementOpen = !managementRoot.hidden;
+  const { baseline, unlockAlerts, liveToast } = detectLiveAlerts(rewardBaseline, state, state.events, { managementOpen });
+  rewardBaseline = baseline;
+  for (const alert of unlockAlerts) {
+    if (managementOpen) {
+      managementView?.presentUnlockNotice(alert.heading, alert.detail);
+    } else if (!pendingUnlockAlerts.some(existing => existing.id === alert.id)) {
+      if (pendingUnlockAlerts.length >= 2) pendingUnlockAlerts.shift();
+      pendingUnlockAlerts.push(alert);
+    }
+  }
+  flushPendingUnlockAlerts();
+  if (liveToast && !unlockToastActive) showRewardToast(liveToast.heading, liveToast.lines);
 }
 /** Speed toggle label and the compact next-goal chip (refreshed at most twice a second). */
 function renderCompactHud(): void {
@@ -205,13 +277,14 @@ function domHitRegions(): HitRegion[] {
   const add = (node: Element, kind: HitRegion['kind'], id: string) => { const box = node.getBoundingClientRect(); if (box.width > 0 && box.height > 0) regions.push({ kind, id, x: box.left, y: box.top, width: box.width, height: box.height }); };
   for (const node of document.querySelectorAll('#compact-menu-bar:not([hidden]) button, #edit-overlay:not([hidden]) button')) if (!(node as HTMLElement).hidden) add(node, 'hud', node.id);
   if (!goalChip.hidden && !('__TAURI_INTERNALS__' in window)) add(goalChip, 'hud', goalChip.id);
+  if (!rewardToast.hidden && rewardToast.dataset.interactive === 'true' && !('__TAURI_INTERNALS__' in window)) add(rewardToast, 'hud', rewardToast.id);
   if (!managementRoot.hidden) add(managementRoot, 'panel', 'management');
   return regions;
 }
 function openManagement(tab: 'home' | 'heroes' | 'formation' | 'gear' | 'recruit' | 'stages' | 'settings' | 'party' | 'stash' | 'upgrades' = 'home'): Promise<void> {
   if (!managementView) managementView = new ManagementView(managementRoot, managementClient(), () => { managementRoot.hidden = true; element('compact-menu-button').setAttribute('aria-expanded', 'false'); element('compact-menu-button').focus(); }, { variant: nativeMenuShot ? 'native' : 'browser', atlas: renderer.atlases, clock: () => renderer.ui.clock() });
   const destination = tab === 'party' || tab === 'gear' || tab === 'stash' || tab === 'upgrades' ? 'heroes' : tab;
-  legendaryToast.hidden = true; dockManagement(); managementRoot.hidden = false; element('compact-menu-button').setAttribute('aria-expanded', 'true'); return managementView.open(destination);
+  legendaryToast.hidden = true; hideRewardToast(); dockManagement(); managementRoot.hidden = false; element('compact-menu-button').setAttribute('aria-expanded', 'true'); return managementView.open(destination);
 }
 renderer.ui.onPanelRequest = tab => openManagement(tab === 'heroes' || tab === 'gear' ? 'heroes' : tab === 'recruit' ? 'recruit' : 'home');
 function setEditing(value: boolean): void {
@@ -345,7 +418,7 @@ function render(): void {
       if ('__TAURI_INTERNALS__' in window) void emit('management://legendary-drop', { seq: notificationSeq, message: `Legendary drop: ${name}`, slot: data.slot }).catch(() => undefined);
     }
   });
-  renderer.render(state, paused);
+  renderer.render(state, paused, !managementRoot.hidden);
   trackRewards(); renderCompactHud();
   const status = statusText(state); if (liveStatus.textContent !== status) liveStatus.textContent = status;
   if (performance.now() > noticeUntil) notice.textContent = '';
@@ -470,7 +543,7 @@ if (new URLSearchParams(location.search).has('shot')) document.body.classList.ad
 void debug.whenReady().then(() => { if (debug.getAssetErrors().length) showNotice('Some UI/art unavailable; see __game.getAssetErrors().'); });
 function frame(now: number): void {
   if (!hidden && !restoring && !failedSave && !checkpointBlocked) absorbVisibleFrame(now - lastFrame);
-  lastFrame = now; audio.consume(state.events); render();
+  lastFrame = now; audio.consume(state.events, { suppressLevelUp: !managementRoot.hidden }); render();
   if (!hidden && now - lastSave >= CONFIG.runtime.autosaveSeconds * 1000) { save(); lastSave = now; }
   requestAnimationFrame(frame);
 }

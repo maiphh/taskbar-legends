@@ -87,11 +87,13 @@ export function eventCues(event: GameEvent): string[] {
     case 'clear': return data.first ? ['stage_clear'] : [];
     case 'stage': return data.mode === 'BOSS_FIGHT' ? ['boss_warning'] : [];
     case 'gear': case 'tickets': return ['drop_pop'];
+    case 'rune': return data.rarity === 'epic' || data.rarity === 'legendary' ? ['drop_pop'] : [];
+    case 'xp': return data.levels?.length ? ['level_up'] : [];
     default: return [];
   }
 }
 export interface AudioAdapter {
-  consume(events: readonly GameEvent[]): void;
+  consume(events: readonly GameEvent[], options?: { suppressLevelUp?: boolean }): void;
   play(key: string): void;
   settings(): AudioSettings;
   set(settings: AudioSettings): void;
@@ -114,6 +116,7 @@ export function createAudio(storage: Pick<Storage, 'getItem' | 'setItem'> | null
   let settings = parseSettings(stored);
   const engine = detectEngine(), gate = new GroupGate(), played: string[] = [], buffers = new Map<string, AudioBuffer>();
   let context: AudioContext | null = null, master: GainNode | null = null, buses: Record<Bus, GainNode> | null = null, lastSeq = -1, disposed = false;
+  let lastLevelUpAt = -Infinity;
   let loop: { format: string; offsetSamples: number; loopStart: number; loopEnd: number } | null = null;
   const base = (): string => `${import.meta.env.BASE_URL}audio/`;
   const audioElement = typeof document === 'undefined' ? null : document.createElement('audio');
@@ -150,8 +153,8 @@ export function createAudio(storage: Pick<Storage, 'getItem' | 'setItem'> | null
     void Promise.all([...CLIPS.values()].map(clip => load(clip).catch(() => undefined))).then(() => { if (ambient) startLoop(); });
   }
   if (typeof window !== 'undefined') for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, unlock, { once: false, capture: true, passive: true });
-  function playKey(key: string, rate = 1): void {
-    played.push(key); if (played.length > 64) played.shift();
+  function playKey(key: string, rate = 1, recordKey = key): void {
+    played.push(recordKey); if (played.length > 64) played.shift();
     const clip = CLIPS.get(key), buffer = buffers.get(key);
     if (!context || !buses || !clip || !buffer || settings.muted) return;
     const source = context.createBufferSource(), gain = context.createGain();
@@ -159,6 +162,13 @@ export function createAudio(storage: Pick<Storage, 'getItem' | 'setItem'> | null
     source.connect(gain).connect(buses[clip.bus as Bus] ?? buses.sfx); source.start();
   }
   function cue(key: string): void {
+    if (key === 'level_up') {
+      const now = typeof performance === 'undefined' ? Date.now() : performance.now();
+      if (now - lastLevelUpAt < 400) return;
+      lastLevelUpAt = now;
+      playKey('drop_pop', 1.25, 'level_up');
+      return;
+    }
     if (key.startsWith('group:')) {
       const group = key.slice(6), pick = gate.pick(group, typeof performance === 'undefined' ? Date.now() : performance.now(), variant => (manifest.clips as { key: string; durationMs: number }[]).find(clip => clip.key === variant)?.durationMs ?? 300);
       if (pick) playKey(pick.key, pick.rate);
@@ -168,11 +178,16 @@ export function createAudio(storage: Pick<Storage, 'getItem' | 'setItem'> | null
     playKey(CLIPS.has(key) ? key : key === 'gacha_legendary_sting' ? 'gacha_reveal_legendary' : key);
   }
   return {
-    consume(events) {
+    consume(events, options) {
       const newest = events.at(-1)?.seq ?? 0, now = events.at(-1)?.tick ?? 0;
       if (lastSeq < 0 || newest < lastSeq) { lastSeq = newest; return; }
       // Only events from the last second play: a load, restore or offline catch-up never replays a backlog.
-      for (const event of events) if (event.seq > lastSeq && event.tick >= now - CUE_WINDOW_TICKS) for (const key of eventCues(event)) cue(key);
+      for (const event of events) if (event.seq > lastSeq && event.tick >= now - CUE_WINDOW_TICKS) {
+        for (const key of eventCues(event)) {
+          if (options?.suppressLevelUp && key === 'level_up') continue;
+          cue(key);
+        }
+      }
       lastSeq = newest;
     },
     play: cue,

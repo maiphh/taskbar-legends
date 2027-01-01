@@ -1,9 +1,20 @@
+import { CONFIG, type Rarity, type RuneSlot } from './config';
 import { shortHeroName } from './hero-name';
 import type { Reward } from './core/quests';
 
 /** What a reward toast lists: one line per currency, each with a CC0 UI icon. */
 export type GainKey = 'gold' | 'normal' | 'elite' | 'shards' | 'tomes' | 'basic' | 'fine' | 'rich' | 'stone';
 export interface Gain { key: GainKey; amount: number; heroId?: string }
+export interface ToastLine { iconPath: string; text: string }
+export type UnlockJump = { kind: 'runes' } | { kind: 'hexes' };
+export interface UnlockAlert {
+  id: 'runes-embers' | 'hexes';
+  stage: number;
+  heading: string;
+  detail: string;
+  iconPath: string;
+  jump: UnlockJump;
+}
 export interface WalletView {
   gold: number; tickets: number; eliteTickets: number; shards: number;
   materials: { tomes: number; rations: { basic: number; fine: number; rich: number } };
@@ -23,6 +34,36 @@ export function gainLabel(gain: Gain): string {
   if (gain.key === 'stone') return `+${count} ${gain.heroId ? shortHeroName(gain.heroId) + ' ' : ''}Stone${gain.amount === 1 ? '' : 's'}`;
   const [one, many] = nouns[gain.key];
   return `+${count} ${gain.amount === 1 ? one : many}`;
+}
+
+export function gainToastLine(gain: Gain): ToastLine {
+  return { iconPath: `ui/icon-${gainIcon[gain.key]}.png`, text: gainLabel(gain) };
+}
+
+export function runeDropLabel(rarity: Rarity, slot: RuneSlot): string {
+  const title = rarity.charAt(0).toUpperCase() + rarity.slice(1);
+  return `${title} Rune · Slot ${slot}`;
+}
+
+export function unlockAlertFor(kind: UnlockJump['kind']): UnlockAlert {
+  if (kind === 'runes') {
+    return {
+      id: 'runes-embers',
+      stage: CONFIG.runes.unlockStage,
+      heading: 'Unlocked: Runes & Hall of Embers',
+      detail: 'Open Heroes → Runes or Stages → Reliquary Halls.',
+      iconPath: 'ui/icon-stone.png',
+      jump: { kind: 'runes' },
+    };
+  }
+  return {
+    id: 'hexes',
+    stage: CONFIG.halls.hexes.unlockStage,
+    heading: 'Unlocked: Hall of Hexes',
+    detail: 'Open Stages → Reliquary Halls to farm Skill Tomes.',
+    iconPath: 'ui/icon-tome.png',
+    jump: { kind: 'hexes' },
+  };
 }
 
 /** Positive balance changes between two wallet views. Spending is not a reward, so it is left out. */
