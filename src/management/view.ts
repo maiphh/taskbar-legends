@@ -1238,8 +1238,8 @@ export class ManagementView {
     const statusKind = cleared ? 'cleared' : isBossReady ? 'boss' : selected === current ? 'current' : 'locked';
     const statusLabel = cleared ? 'Cleared' : isBossReady ? 'Boss ready' : selected === current ? 'Current' : 'Locked';
     const enemies = intel.enemies.map(enemy => {
-      const boxW = enemy.isBoss ? (narrow ? 56 : 92) : (narrow ? 50 : 52);
-      const boxH = enemy.isBoss ? (narrow ? 92 : 102) : (narrow ? 54 : 56);
+      const boxW = enemy.isBoss ? (narrow ? 88 : 90) : (narrow ? 50 : 52);
+      const boxH = enemy.isBoss ? (narrow ? 98 : 100) : 56;
       return `<div class="px-stage-enemy${enemy.isBoss ? ' is-boss' : ''}${enemy.isHazard ? ' is-hazard' : ''}">
         <span class="px-stage-enemy-art">${this.atlasPortrait(enemy.atlasKey, boxW, boxH)}</span>
         <span class="px-stage-enemy-meta">
@@ -1271,7 +1271,7 @@ export class ManagementView {
       <div class="px-stage-intel-body">
         <div class="px-stage-intel-left">
           <span class="px-stage-kicker">${intel.isBoss ? 'Boss & adds' : 'Enemy lineup'}</span>
-          <div class="px-stage-enemies">${enemies}</div>
+          <div class="px-stage-enemies${intel.enemies.length >= 5 ? ' is-dense' : ''}">${enemies}</div>
           ${bossKit}
         </div>
         <div class="px-stage-intel-right">

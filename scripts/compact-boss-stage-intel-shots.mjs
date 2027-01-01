@@ -72,6 +72,13 @@ async function audit(page, name) {
     if (main && main.scrollHeight > main.clientHeight + 4) problems.push(`main-scroll ${main.scrollHeight - main.clientHeight}`);
     const imgs = [...root.querySelectorAll('.px-stage-detail img')];
     const broken = [...root.querySelectorAll('img')].filter(img => !img.complete || img.naturalWidth === 0).map(img => img.getAttribute('src'));
+    for (const img of root.querySelectorAll('.px-stage-detail img.px-portrait')) {
+      const rect = img.getBoundingClientRect();
+      const scale = Number(img.dataset.scale);
+      if (!Number.isInteger(scale) || scale < 1 || Math.abs(rect.width - img.naturalWidth * scale) > 0.5 || Math.abs(rect.height - img.naturalHeight * scale) > 0.5) {
+        problems.push(`non-integer-portrait ${img.dataset.atlasKey ?? ''} ${rect.width.toFixed(1)}x${rect.height.toFixed(1)} vs ${img.naturalWidth}x${img.naturalHeight}x${scale}`);
+      }
+    }
     return { font, problems, broken, stageImgCount: imgs.length, preset: root.dataset.preset };
   });
   console.log(`AUDIT ${name} preset=${report.preset} font=${report.font} imgs=${report.stageImgCount}`);
@@ -219,6 +226,13 @@ try {
     await page.getByText('Bomber').first().waitFor();
     await page.getByText('AoE blast').first().waitFor();
     await shoot(page, `stages-ch2-specials-intel-${width}`);
+
+    // 3b. Overflow & integer-portrait audit on 5-enemy stage 2-5 (Goblin, Skeleton, Assassin, Mushroom, Bomber).
+    await page.locator('[data-stage-node="15"]').click();
+    await page.getByText('Mushroom').first().waitFor();
+    await page.getByText('Bomber').first().waitFor();
+    await settle(page);
+    await audit(page, `stages-ch2-2-5-audit-${width}`);
 
     // 4. Stages tab: Ch. 2 Boss 2-10 intel (Nyx + Goblin add + Hall of Hexes).
     await page.locator('[data-stage-node="20"]').click();
