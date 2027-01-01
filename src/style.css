@@ -1359,7 +1359,7 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 .hero-card[aria-pressed="true"] { outline:2px solid #d1e9ed; outline-offset:0; }
 .hero-card .card-scene { align-self:stretch; flex:1; min-height:40px; }
 .card-scene small { font-size:10px; line-height:12px; top:1px; left:1px; }
-.card-scene i { position:absolute; top:2px; right:2px; font-style:normal; font-size:10px; line-height:14px; background:#18272a; color:#b1daca; padding:0 3px; }
+.card-scene i:not(.px-pip) { position:absolute; top:2px; right:2px; font-style:normal; font-size:10px; line-height:14px; background:#18272a; color:#b1daca; padding:0 3px; }
 .card-name { gap:5px; padding:1px 4px; font-weight:bold; }
 .card-meta,.card-power { justify-content:space-between; padding:0 5px; }
 .card-meta { color:#cbc3c4; }.card-meta span:last-child { color:#e1cba1; }
@@ -1521,3 +1521,23 @@ body.native-shell #goal-chip { pointer-events:none; }
   border-left:2px solid #e9bd68; background:#282430; color:#ffe38c; font:12px/16px var(--game-font); white-space:nowrap; pointer-events:none; image-rendering:pixelated; }
 #reward-toast b { color:#fff4bf; font-weight:400; }
 #reward-toast span { display:inline-flex; align-items:center; gap:3px; }
+
+/* ── Hero readiness pips, Ready filter, and quick hero cycling ────────────────────────────────────────────── */
+.hero-tabs button { position:relative; }
+.hero-tabs button.has-pip { padding-right:14px; }
+.hero-tabs button .px-pip { top:3px; right:3px; }
+.px-menu[data-preset="960"] .hero-tabs button.has-pip { padding-right:11px; }
+.px-menu[data-preset="960"] .hero-tabs button .px-pip { top:2px; right:2px; }
+.hero-card .card-scene .px-pip { top:auto; bottom:2px; right:2px; padding:0; }
+.px-menu[data-layout="v2"] .px-home-hero .px-pip { top:6px; right:6px; }
+.profile-data > .profile-nav { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:4px; width:100%; }
+.profile-nav h2 { min-width:0; margin:0; text-align:center; white-space:nowrap; font:700 18px/24px var(--game-font); color:#f2e6d0; }
+.px-menu[data-layout="v2"] .profile-nav .px-btn { width:28px; min-width:28px; height:26px; min-height:26px; padding:0; border-width:6px; border-image-width:6px; font:11px/14px var(--game-font); }
+.px-menu[data-layout="v2"] .profile-nav .px-btn .px-btn-label { overflow:visible; }
+.px-menu[data-preset="960"] .profile-data > .profile-nav { gap:3px; }
+.px-menu[data-preset="960"] .profile-nav h2 { font:700 14px/18px var(--game-font); }
+.px-menu[data-layout="v2"][data-preset="960"] .profile-nav .px-btn { width:24px; min-width:24px; height:22px; min-height:22px; border-width:5px; border-image-width:5px; font:10px/12px var(--game-font); }
+.px-menu[data-layout="v2"] .roster-toolbar .roster-ready-toggle { height:30px; min-height:30px; padding:0 4px; flex:none; }
+.px-menu[data-layout="v2"] .roster-toolbar .roster-ready-toggle .px-btn-label { overflow:visible; }
+.hero-empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; min-height:0; padding:16px; text-align:center; color:#cbc6d0; font:13px/18px var(--game-font); }
+.px-menu[data-layout="v2"] .hero-empty-state .px-btn { height:34px; min-height:34px; }
