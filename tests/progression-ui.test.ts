@@ -4,7 +4,7 @@ import { createState } from '../src/core/game';
 import { blankEquipment } from '../src/core/economy';
 import { xpToNext } from '../src/core/hero-progression';
 import { emptyRunes } from '../src/core/model';
-import { e2AnchorText, heroRankLabel, heroStoneCount, heroStoneIcon, pullRewardText, renderEvolve, renderEvolveConfirm, renderLevelUp, statPercent, type ProgressionIcons } from '../src/management/progression-view';
+import { diffRuneSubstats, e2AnchorText, heroRankLabel, heroStoneCount, heroStoneIcon, projectRationFeed, pullRewardText, renderEvolve, renderEvolveConfirm, renderLevelUp, statPercent, type ProgressionIcons } from '../src/management/progression-view';
 
 const icons: ProgressionIcons = {
   basic: '/ui/icon-ration-basic.png', fine: '/ui/icon-ration-fine.png', rich: '/ui/icon-ration-rich.png',
@@ -152,4 +152,150 @@ it('confirms an evolve with stats and anchor text only at E2 and E4', () => {
   expect(broke).toContain('more gold');
   expect(broke).toMatch(/data-control="evolve-pay"[^>]*disabled/);
   expect(broke).not.toContain('Essence');
+});
+
+it('projects ration feeds accurately for one, next, partial cap, full cap, and already capped heroes', () => {
+  // 'one' partial XP (no level up) vs level-up
+  const partialOne = hero('wiz', 32, 1, 0, 0);
+  partialOne.state.materials.rations = { basic: 1, fine: 0, rich: 0 };
+  const pOneNoLv = projectRationFeed(partialOne.state, partialOne.owned, 'one', 'basic');
+  expect(pOneNoLv.plan).toEqual({ basic: 1, fine: 0, rich: 0 });
+  expect(pOneNoLv.xpGain).toBe(CONFIG.heroProgression.rations.basic);
+  expect(pOneNoLv.levelsGained).toBe(0);
+  expect(pOneNoLv.afterLevel).toBe(32);
+  expect(pOneNoLv.afterXp).toBe(CONFIG.heroProgression.rations.basic);
+  expect(pOneNoLv.powerDelta).toBe(0);
+  expect(pOneNoLv.reachedCap).toBe(false);
+
+  const levelOne = hero('wiz', 1, 0, 0, 0);
+  levelOne.state.materials.rations = { basic: 1, fine: 0, rich: 0 };
+  const pOneLv = projectRationFeed(levelOne.state, levelOne.owned, 'one', 'basic');
+  expect(pOneLv.levelsGained).toBeGreaterThan(0);
+  expect(pOneLv.afterLevel).toBeGreaterThan(1);
+  expect(pOneLv.powerDelta).toBeGreaterThan(0);
+  expect(pOneLv.afterStats.maxHp).toBeGreaterThan(pOneLv.beforeStats.maxHp);
+
+  // 'next' multi-ration exact plan and stat/Power delta
+  const multiNext = hero('wiz', 20, 1, 0, 0);
+  multiNext.state.materials.rations = { basic: 10, fine: 5, rich: 2 };
+  const pNext = projectRationFeed(multiNext.state, multiNext.owned, 'next');
+  expect(pNext.levelsGained).toBeGreaterThanOrEqual(1);
+  expect(pNext.afterLevel).toBe(20 + pNext.levelsGained);
+  expect(pNext.xpGain).toBeGreaterThanOrEqual(xpToNext(20));
+  expect(pNext.powerDelta).toBeGreaterThan(0);
+  expect(pNext.afterStats.atk).toBeGreaterThan(pNext.beforeStats.atk);
+
+  // 'cap' when rations reach level cap
+  const reachCap = hero('wiz', 48, 2, 0, 0);
+  reachCap.state.materials.rations = { basic: 10, fine: 10, rich: 20 };
+  const pCapFull = projectRationFeed(reachCap.state, reachCap.owned, 'cap');
+  expect(pCapFull.reachedCap).toBe(true);
+  expect(pCapFull.afterLevel).toBe(CONFIG.growth.levelCap);
+  expect(pCapFull.afterXp).toBe(0);
+  expect(pCapFull.levelsGained).toBe(CONFIG.growth.levelCap - 48);
+  expect(pCapFull.powerDelta).toBeGreaterThan(0);
+
+  // 'cap' when rations run out partway (multi-level gain with remaining partial XP)
+  const midCap = hero('wiz', 8, 1, 0, 0);
+  midCap.state.materials.rations = { basic: 6, fine: 2, rich: 1 };
+  const pCapMid = projectRationFeed(midCap.state, midCap.owned, 'cap');
+  expect(pCapMid.reachedCap).toBe(false);
+  expect(pCapMid.levelsGained).toBeGreaterThan(1);
+  expect(pCapMid.afterLevel).toBeLessThan(CONFIG.growth.levelCap);
+  expect(pCapMid.afterXp).toBeGreaterThan(0);
+  expect(pCapMid.powerDelta).toBeGreaterThan(0);
+
+  // 'cap' when rations are insufficient for even 1 level (partial XP only)
+  const lowCap = hero('wiz', 35, 1, 0, 0);
+  lowCap.state.materials.rations = { basic: 1, fine: 0, rich: 0 };
+  const pCapPartial = projectRationFeed(lowCap.state, lowCap.owned, 'cap');
+  expect(pCapPartial.levelsGained).toBe(0);
+  expect(pCapPartial.xpGain).toBe(CONFIG.heroProgression.rations.basic);
+  expect(pCapPartial.afterLevel).toBe(35);
+  expect(pCapPartial.afterXp).toBe(CONFIG.heroProgression.rations.basic);
+  expect(pCapPartial.powerDelta).toBe(0);
+  expect(pCapPartial.reachedCap).toBe(false);
+
+  // Hero already at level cap
+  const alreadyCapped = hero('wiz', CONFIG.growth.levelCap, 2, 0, 0);
+  const pAlready = projectRationFeed(alreadyCapped.state, alreadyCapped.owned, 'cap');
+  expect(pAlready.xpGain).toBe(0);
+  expect(pAlready.plan).toEqual({ basic: 0, fine: 0, rich: 0 });
+  expect(pAlready.levelsGained).toBe(0);
+  expect(pAlready.powerDelta).toBe(0);
+  expect(pAlready.reachedCap).toBe(true);
+});
+
+it('renders To cap previews, partial-XP honesty, omitted previews when capped, and inline feedback banners', () => {
+  // Multi-level To cap preview + To next preview + feedback banner
+  const { state, owned } = hero('wiz', 12, 1, 0, 0);
+  state.materials.rations = { basic: 6, fine: 2, rich: 1 };
+  const capProj = projectRationFeed(state, owned, 'cap');
+  const html = renderLevelUp(state, owned, icons, { kind: 'feed', text: 'Lv 11 → 12 · +42 Power (+18 HP, +4 ATK, +2 DEF)', tone: 'gain' });
+  expect(html).toContain('class="level-previews"');
+  expect(html).toContain('<b>To next:</b>');
+  expect(html).toContain('<b>To cap:</b>');
+  expect(html).toContain(`Lv 12 → ${capProj.afterLevel}`);
+  expect(html).toContain(`+${capProj.powerDelta.toLocaleString('en-US')} Power`);
+  expect(html).toContain('Uses 6 Basic, 2 Fine, 1 Rich.');
+  expect(html).toContain('class="progression-feedback" data-tone="gain" role="status"');
+  expect(html).toContain('Lv 11 → 12 · +42 Power (+18 HP, +4 ATK, +2 DEF)');
+
+  // Partial-XP-only To cap honestly reports stays Lv L without claiming a level-up
+  const partial = hero('wiz', 35, 1, 0, 0);
+  partial.state.materials.rations = { basic: 1, fine: 0, rich: 0 };
+  const partialHtml = renderLevelUp(partial.state, partial.owned, icons, { kind: 'feed', text: '+4,000 XP · Lv 35', tone: 'xp' });
+  expect(partialHtml).toContain('<b>To cap:</b> +4,000 XP (stays Lv 35) · Uses 1 Basic.');
+  expect(partialHtml).not.toContain('Lv 35 →');
+  expect(partialHtml).toContain('data-tone="xp"');
+  expect(partialHtml).toContain('+4,000 XP · Lv 35');
+
+  // Capped omits previews
+  owned.level = CONFIG.growth.levelCap; owned.xp = 0;
+  const cappedHtml = renderLevelUp(state, owned, icons);
+  expect(cappedHtml).not.toContain('class="level-previews"');
+  expect(cappedHtml).not.toContain('<b>To cap:</b>');
+
+  // Evolve renders optional ProgressionFeedback banner including E2/E4 anchor text
+  const evo = hero('wiz', 12, 2, 1);
+  const evoHtml = renderEvolve(evo.state, evo.owned, icons, { kind: 'evolve', text: 'Evolved to E2 · +20% Fireball potency · +180 Power', tone: 'gain' });
+  expect(evoHtml).toContain('class="progression-feedback" data-tone="gain" role="status"');
+  expect(evoHtml).toContain('Evolved to E2 · +20% Fireball potency · +180 Power');
+});
+
+it('diffs rune substats across new unlocks, upgrades, multi-milestone auto-enhance, and unchanged rows', () => {
+  // Newly unlocked substat
+  const added = diffRuneSubstats(
+    [{ stat: 'atk', value: 10, rolls: 1 }],
+    [{ stat: 'atk', value: 10, rolls: 1 }, { stat: 'critChance', value: 0.032, rolls: 1 }],
+  );
+  expect(added).toEqual([
+    { stat: 'atk', value: 10, rolls: 1, change: 'unchanged', rollsAdded: 0, valueDelta: 0 },
+    { stat: 'critChance', value: 0.032, rolls: 1, change: 'new', rollsAdded: 1, valueDelta: 0.032 },
+  ]);
+
+  // Upgraded existing substat
+  const upgraded = diffRuneSubstats(
+    [{ stat: 'atk', value: 10, rolls: 1 }, { stat: 'hp', value: 40, rolls: 1 }],
+    [{ stat: 'atk', value: 22, rolls: 2 }, { stat: 'hp', value: 40, rolls: 1 }],
+  );
+  expect(upgraded[0]).toEqual({ stat: 'atk', value: 22, rolls: 2, change: 'upgraded', rollsAdded: 1, valueDelta: 12 });
+  expect(upgraded[1]).toEqual({ stat: 'hp', value: 40, rolls: 1, change: 'unchanged', rollsAdded: 0, valueDelta: 0 });
+
+  // Multi-milestone diff (autoEnhanceRune adding a substat and upgrading another in one pass)
+  const multi = diffRuneSubstats(
+    [{ stat: 'atk', value: 10, rolls: 1 }, { stat: 'def', value: 6, rolls: 1 }, { stat: 'spd', value: 3, rolls: 1 }],
+    [
+      { stat: 'atk', value: 34, rolls: 3 },
+      { stat: 'def', value: 6, rolls: 1 },
+      { stat: 'spd', value: 3, rolls: 1 },
+      { stat: 'critDamage', value: 0.08, rolls: 1 },
+    ],
+  );
+  expect(multi).toEqual([
+    { stat: 'atk', value: 34, rolls: 3, change: 'upgraded', rollsAdded: 2, valueDelta: 24 },
+    { stat: 'def', value: 6, rolls: 1, change: 'unchanged', rollsAdded: 0, valueDelta: 0 },
+    { stat: 'spd', value: 3, rolls: 1, change: 'unchanged', rollsAdded: 0, valueDelta: 0 },
+    { stat: 'critDamage', value: 0.08, rolls: 1, change: 'new', rollsAdded: 1, valueDelta: 0.08 },
+  ]);
 });

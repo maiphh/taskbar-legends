@@ -1314,9 +1314,14 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 .gear-enhance-screen h3,.gear-enhance-screen p { margin:0; }
 .gear-enhance-level { font:700 27px/34px var(--game-font); color:#f5e3bc; }
 .gear-enhance-rate { color:#80ded7; font-weight:bold; }.gear-enhance-rate[data-rate="mid"] { color:#e6bf73; }.gear-enhance-rate[data-rate="low"] { color:#eb9280; }
-.gear-enhance-stats { width:min(100%,570px); gap:3px; padding:6px; }
-.gear-enhance-stats strong { color:#a7e7e1; font-size:17px; }.gear-enhance-stats h4 { margin:3px 0 0; }.gear-enhance-feedback { min-height:17px; color:#dbedb8; }
+.gear-enhance-stats { width:min(100%,570px); flex:none; gap:3px; padding:6px; }
+.gear-enhance-stats strong { color:#a7e7e1; font-size:17px; }.gear-enhance-stats h4 { margin:3px 0 0; }
+.gear-enhance-feedback { min-height:22px; padding:2px 8px; border-left:3px solid transparent; color:#dbedb8; font:12px/18px var(--game-font); }
+.gear-enhance-feedback[data-outcome="success"] { color:#e6f6c4; background:#1c2d27; border-left-color:#e9bd68; box-shadow:inset 0 0 0 1px #476c5b; }
+.gear-enhance-feedback[data-outcome="fail"] { color:#f09a8b; background:#2e1d23; border-left-color:#d96b62; box-shadow:inset 0 0 0 1px #6c3f46; }
 .gear-enhance-feedback:not(:empty) { animation:gear-feedback .28s steps(3,end); }
+.gear-enhance-art[data-feedback="success"] { box-shadow:0 0 0 2px #e9bd68, 0 0 10px #e9bd6870; animation:enhance-pop .32s steps(3,end); }
+.gear-enhance-art[data-feedback="fail"] { box-shadow:0 0 0 2px #d96b62, inset 0 0 12px #d96b6260; animation:enhance-shake .28s steps(4,end); }
 .gear-enhance-screen > footer { display:flex; gap:8px; margin-top:auto; }
 .gear-modal-shade { position:absolute; z-index:8; inset:0; display:grid; place-items:center; background:#090c16b8; }
 .gear-enhance-modal { width:min(420px,calc(100% - 20px)); max-height:calc(100% - 20px); overflow:auto; color:#f2e9cf; }
@@ -1324,8 +1329,11 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 .gear-targets [aria-pressed="true"] { color:#8de2dc; border-bottom:2px solid #72d9d2; }
 @keyframes gear-drawer-up { from { transform:translateY(100%); } to { transform:translateY(0); } }
 @keyframes gear-feedback { from { opacity:.25; } to { opacity:1; } }
-@media (prefers-reduced-motion:reduce) { .gear-drawer,.gear-enhance-feedback:not(:empty) { animation:none; } }
-[data-reduced-motion="true"] .gear-drawer,[data-reduced-motion="true"] .gear-enhance-feedback:not(:empty) { animation:none; }
+@keyframes enhance-pop { 0% { transform:scale(1); filter:brightness(1.35); } 50% { transform:scale(1.06); filter:brightness(1.2); } 100% { transform:scale(1); filter:brightness(1); } }
+@keyframes enhance-shake { 0% { transform:translateX(0); } 25% { transform:translateX(-3px); } 50% { transform:translateX(3px); } 75% { transform:translateX(-2px); } 100% { transform:translateX(0); } }
+@media (prefers-reduced-motion:reduce) { .gear-drawer,.gear-enhance-feedback:not(:empty),.gear-enhance-art[data-feedback],.progression-feedback { animation:none !important; transition:none !important; } }
+[data-reduced-motion="true"] .gear-drawer,[data-reduced-motion="true"] .gear-enhance-feedback:not(:empty),[data-reduced-motion="true"] .gear-enhance-art[data-feedback],[data-reduced-motion="true"] .progression-feedback,
+[data-frozen="true"] .gear-drawer,[data-frozen="true"] .gear-enhance-feedback:not(:empty),[data-frozen="true"] .gear-enhance-art[data-feedback],[data-frozen="true"] .progression-feedback { animation:none !important; transition:none !important; }
 [data-preset="960"] .hero-gear-layout { grid-template-columns:minmax(0,1fr) minmax(245px,0.9fr); gap:5px; }
 [data-preset="960"] .hero-gear-layout .hero-stats div { padding:1px 4px; }
 [data-preset="960"] .hero-gear-layout .hero-stats dd { font-size:13px; line-height:17px; }
@@ -1333,7 +1341,17 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 [data-preset="960"] .hero-gear-layout .px-muted { display:none; }
 [data-preset="960"] .gear-drawer { height:min(88%,440px); }
 [data-preset="960"] .gear-drawer-body { grid-template-columns:minmax(0,1fr) minmax(250px,1fr); }
-[data-preset="960"] .gear-enhance-screen { gap:3px; }
+[data-preset="960"] .gear-enhance-screen { gap:2px; padding:6px 10px; }
+[data-preset="960"] .gear-enhance-art { width:50px; height:50px; }
+[data-preset="960"] .gear-enhance-art img { width:44px; height:44px; }
+[data-preset="960"] .gear-enhance-art .px-icon { width:32px; height:32px; }
+[data-preset="960"] .gear-enhance-level { font-size:21px; line-height:24px; }
+[data-preset="960"] .gear-enhance-stats { padding:4px 6px; gap:1px; }
+[data-preset="960"] .gear-enhance-stats h3 { font-size:13px; line-height:15px; }
+[data-preset="960"] .gear-enhance-stats strong { font-size:14px; line-height:18px; }
+[data-preset="960"] .gear-enhance-stats .rune-sub-list { gap:1px; font-size:11px; line-height:14px; }
+[data-preset="960"] .gear-enhance-stats .rune-sub-list li { padding:0 4px; }
+[data-preset="960"] .gear-enhance-feedback { min-height:20px; padding:1px 8px; font-size:11px; line-height:16px; }
 .hero-skills { display:grid; grid-template-columns:1.35fr 1fr; gap:18px; }
 .hero-skills h3 { margin:5px 0 8px; }
 .hero-training { background:#292a39; border-left:2px solid #635c72; padding:8px 14px; }
@@ -1379,10 +1397,10 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 .px-menu[data-preset="960"] .hero-card { gap:0; }
 .dossier-toolbar { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #565160; gap:6px; }
 .hero-book .ability-notes .px-btn { height:28px; min-height:28px; }
-.level-up,.evolve-screen { display:flex; flex-direction:column; gap:6px; min-width:0; color:#eae7df; font:12px/16px var(--game-font); }
+.level-up,.evolve-screen { display:flex; flex-direction:column; gap:4px; min-width:0; color:#eae7df; font:12px/16px var(--game-font); }
 .level-head { display:flex; align-items:center; gap:12px; min-width:0; }
 .level-figure { margin:0; display:flex; align-items:baseline; gap:6px; color:#cbbfa8; }
-.level-figure b { font:700 40px/44px var(--game-font); color:#f6e2ba; }
+.level-figure b { font:700 34px/36px var(--game-font); color:#f6e2ba; }
 .level-figure small { color:#b7b3c2; }
 .xp-meter { flex:1; min-width:0; }
 .xp-meter p,.level-note,.level-plan,.level-reason,.ration-reason,.evolve-note,.evolve-reason,.evolve-pay { margin:0; color:#c3babe; }
@@ -1391,9 +1409,9 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 .xp-bar > i { display:block; height:100%; width:0; background:#7eb6e0; }
 .level-up.is-capped .xp-bar > i { background:#e9bd68; }
 .ration-pills { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
-.ration-pill { display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; padding:6px 4px 4px; background:#1d202c; border:2px solid #575465; text-align:center; }
+.ration-pill { display:flex; flex-direction:column; align-items:center; gap:1px; min-width:0; padding:4px 4px 3px; background:#1d202c; border:2px solid #575465; text-align:center; }
 .ration-pill b { color:#f2e6d0; }
-.ration-pill .px-icon { width:32px; height:32px; }
+.ration-pill .px-icon { width:28px; height:28px; }
 .level-actions,.evolve-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .px-menu[data-layout="v2"] .ration-pill .px-btn,
 .px-menu[data-layout="v2"] .level-actions .px-btn,
@@ -1424,14 +1442,26 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 .evolve-confirm .star-price { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .evolve-confirm .star-price img { width:16px; height:16px; image-rendering:pixelated; }
 .evolve-wallet .hero-stone-face img,.evolve-confirm .hero-stone-face img,.px-list .hero-stone-face img { width:8px; height:8px; }
-[data-preset="960"] .level-up,[data-preset="960"] .evolve-screen { gap:4px; }
-[data-preset="960"] .level-figure b { font-size:28px; line-height:32px; }
+.level-previews { display:flex; flex-direction:column; gap:1px; padding:3px 7px; background:#1b1f2c; border-left:3px solid #6b8eb8; font:11px/14px var(--game-font); color:#d8d5ce; }
+.level-preview-row { margin:0; }
+.level-preview-row b { color:#f0d7a2; font-weight:700; }
+.progression-feedback { margin:0; padding:3px 7px; font:11px/15px var(--game-font); border-left:3px solid #e9bd68; background:#1f2c27; color:#dff5cf; box-shadow:inset 0 0 0 1px #476c5b; animation:gear-feedback .28s steps(3,end); }
+.progression-feedback[data-tone="xp"] { border-left-color:#7eb6e0; background:#1c2533; color:#cfe5fa; box-shadow:inset 0 0 0 1px #455c78; }
+.level-actions .progression-feedback { flex:1 1 180px; min-width:0; }
+[data-preset="960"] .level-up,[data-preset="960"] .evolve-screen { gap:3px; }
+[data-preset="960"] .level-figure b { font-size:26px; line-height:30px; }
 [data-preset="960"] .level-head { gap:8px; }
 [data-preset="960"] .ration-pills { gap:4px; }
-[data-preset="960"] .ration-pill { padding:3px 2px; gap:1px; }
-[data-preset="960"] .ration-pill .px-icon { width:24px; height:24px; }
+[data-preset="960"] .ration-pill { padding:2px 2px; gap:1px; font-size:11px; line-height:13px; }
+[data-preset="960"] .ration-pill .px-icon { width:20px; height:20px; }
+.px-menu[data-layout="v2"][data-preset="960"] .ration-pill .px-btn,
+.px-menu[data-layout="v2"][data-preset="960"] .level-actions .px-btn,
+.px-menu[data-layout="v2"][data-preset="960"] .evolve-actions .px-btn { height:26px; min-height:26px; }
+[data-preset="960"] .level-previews { padding:2px 6px; gap:1px; font-size:10px; line-height:13px; }
+[data-preset="960"] .progression-feedback { padding:2px 6px; font-size:10px; line-height:13px; }
+[data-preset="960"] .level-note { font-size:10px; line-height:13px; }
 [data-preset="960"] .evolve-node { min-height:44px; font-size:10px; line-height:12px; padding:2px 1px; }
-[data-preset="960"] .evolve-node.is-anchor { min-height:72px; }
+[data-preset="960"] .evolve-node.is-anchor { min-height:70px; }
 [data-preset="960"] .evolve-node b { font-size:11px; line-height:13px; }
 .hero-shelf { min-height:0; display:grid; grid-template-rows:minmax(0,1fr) 12px; gap:3px; }
 .roster-rail { appearance:none; margin:0; width:100%; height:12px; background:#191b27; border:1px solid #41424e; cursor:pointer; }
@@ -1469,7 +1499,13 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 .rune-detail .gear-actions .px-btn { height:28px; min-height:28px; }
 [data-preset="960"] .rune-detail-head img { width:48px; height:48px; }
 [data-preset="960"] .rune-detail .gear-actions .px-btn { height:26px; min-height:26px; }
-.rune-sub-list { list-style-position:inside; padding-left:2px; }
+.rune-sub-list { list-style:none; margin:2px 0 0; padding:0; display:flex; flex-direction:column; gap:2px; }
+.rune-sub-list li { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:1px 5px; border-left:2px solid transparent; }
+.rune-sub-list li[data-change="new"] { color:#fff2bf; background:#2b271c; border-left-color:#e9bd68; }
+.rune-sub-list li[data-change="upgraded"] { color:#d2f6dd; background:#1c2c27; border-left-color:#78d6a3; }
+.rune-sub-badge { display:inline-block; padding:0 5px; font:700 10px/15px var(--game-font); letter-spacing:.02em; background:#e9bd68; color:#171923; }
+.rune-sub-list li[data-change="upgraded"] .rune-sub-badge { background:#82dca8; color:#141d1a; }
+.rune-result-subs { margin:4px 0; text-align:left; }
 .rune-loose { margin:0 0 4px; font-size:11px; }
 
 /* ── First ten minutes: next-goal banner, speed toggle, reward toasts (docs/first-ten-minutes.md) ───────────── */
