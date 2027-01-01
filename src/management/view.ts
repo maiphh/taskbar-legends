@@ -10,8 +10,9 @@ import { ticketBalance, ticketRates, upgradeCost, salvageGold, enhanceRate, expe
 import { hallDrops, hallIds, hallLabel, rationSizes, unlockedFloors } from '../core/halls';
 import { adjacentTab, heroTabs, isHeroTab, selectedEntry, sortedHeroes, type HeroTab } from './hero-model';
 import { altarReason, releasePayout, type AltarAction } from '../core/shard-altar';
-import { rankedActive, skillRankReason } from '../core/skill-tomes';
-import { skillEffects } from './skill-model';
+import { skillRankReason } from '../core/skill-tomes';
+import { activeSkillName, heroKitSummary, skillEffects, skillStatusChips, type EvolveBoostTag } from './skill-model';
+import { statusGlyphSvg } from './status-chip-svg';
 import type { Gear, HallId, EvolveHero, RankSkill, TicketType, Rune, RuneId } from '../core/model';
 import { activeRuneSets, expectedRuneEnhanceCost, runeBonuses, runeDrawerItems, runeEnhanceCost, runeEnhanceRate, runeIcon, runeMainValue, runeShape, runeSlots } from '../core/runes';
 import { displayPower, runeUtility } from '../core/power';
@@ -67,27 +68,7 @@ const roleBadge = (role: string): string => {
   const kind = roleIconName(role);
   return `<i class="px-v2-role ${esc(kind)}" title="${esc(role)}" aria-label="${esc(role)}"><img src="${asset(`ui/icon-role-${kind}.png`)}" width="16" height="16" alt=""><span class="px-sr">${esc(role.toUpperCase())}</span></i>`;
 };
-function activeSkillName(id: string): string {
-  const names: Record<string, string> = { mw2: 'Guardian Shield', hk1: 'Second Wind', mw1: 'Cleave', hu1: 'Piercing Shot', priest: 'Restoration', ew1: 'Withering Hex', mk1: 'Rally', wiz: 'Fireball', mw3: 'Wide Cleave', mh1: 'Focused Burst', mh2: 'Quick Burst', hu2: 'Long Shot', hk2: 'Bulwark', fw: 'Blood Strike', ew2: 'Inferno', mk2: 'Iron Wall', mh3: 'Execution', ew3: 'Armor Break' };
-  return names[id] ?? 'Signature Skill';
-}
 const pct = (value: number): string => `${Number((value * 100).toFixed(2))}%`;
-function activeDescription(id: string, rank = 0) {
-  const definition = getPartyHeroDefinition(id), ability = rankedActive(id, rank);
-  switch (ability.kind) {
-    case 'shield': return `Self-shield ${pct(ability.shieldFraction ?? 0)} max HP for ${ability.durationTurns} turns when threatened or below ${pct(ability.hpThreshold ?? 0)} HP; ${ability.cooldownTurns}-turn cooldown`;
-    case 'selfHeal': return `Heal ${pct(ability.healCoefficient ?? 0)} max HP below ${pct(ability.hpThreshold ?? 0)} HP; ${ability.cooldownTurns}-turn cooldown`;
-    case 'cleave': return `${pct(ability.coefficient ?? 0)} damage in ${ability.radius ?? 0} range, plus ${pct(ability.secondaryCoefficient ?? 0)} to one nearby foe; ${ability.cooldownTurns}-turn cooldown`;
-    case 'projectile': return `${pct(ability.coefficient ?? 0)} ranged damage within ${definition.basic.range} range; ${ability.cooldownTurns}-turn cooldown`;
-    case 'burstHeal': return `Heal ${pct(ability.healCoefficient ?? 0)} ATK to an ally below ${pct(ability.hpThreshold ?? 0)} HP; ${ability.cooldownTurns}-turn cooldown`;
-    case 'weaken': return `Reduce enemy ATK ${pct(ability.atkReduction ?? 0)} and DEF ${pct(ability.defReduction ?? 0)} for ${ability.durationTurns} turns; ${ability.cooldownTurns}-turn cooldown`;
-    case 'buff': return `Give the strongest ally +${pct(ability.atkBonus ?? 0)} ATK and +${pct(CONFIG.statusEffects?.effects.spdUp?.magnitude ?? 0)} SPD for ${ability.durationTurns} turns; ${ability.cooldownTurns}-turn cooldown`;
-    case 'fireball': return `${pct(ability.coefficient ?? 0)} damage at a fixed ${ability.radius ?? 0} radius, ${pct(ability.secondaryCoefficient ?? 0)} to nearby foes; ${ability.cooldownTurns}-turn cooldown`;
-    case 'singleBurst': return `${pct(ability.coefficient ?? 0)} damage to one foe within ${definition.basic.range} range; ${ability.cooldownTurns}-turn cooldown`;
-    case 'selfSustain': return `${pct(ability.coefficient ?? 0)} melee damage and heal ${pct(ability.healCoefficient ?? 0)} max HP on a valid hit; ${ability.cooldownTurns}-turn cooldown`;
-    case 'intercept': return `Intercept a committed hit within ${ability.range ?? 0} range`;
-  }
-}
 
 export const TABS: readonly Tab[] = ['home', 'heroes', 'formation', 'recruit', 'stages', 'quests', 'settings'];
 export const resolveManagementTab = (tab: Tab | 'gear'): Tab => tab === 'gear' ? 'heroes' : tab;
@@ -220,7 +201,6 @@ export class ManagementView {
   private gearNote = '';
   private gearNoteHero = '';
   private enhanceFeedbackTimer = 0;
-  private showAbilities = false;
   private readonly rosterPanning: () => boolean;
   private powerDelta: { id: string; value: number; timer: number } | null = null;
   private openDropdown: string | null = null;
@@ -896,8 +876,27 @@ export class ManagementView {
     if (this.openDropdown && !target.closest('.px-dd')) { this.openDropdown = null; this.contentKey = ''; this.renderContent(); }
     if (!button || !state || button.disabled) return;
     const action = button.dataset.action;
-    if (action === 'abilities') {
-      this.showAbilities = !this.showAbilities; this.contentKey = ''; this.renderContent(); return;
+    if (button.dataset.skillJump) {
+      this.skillReview = null;
+      this.evolveReview = null;
+      this.altarReview = null;
+      this.lockedHeroId = '';
+      this.openDropdown = null;
+      if (button.dataset.skillJump === 'hexes') {
+        if (unlockedFloors(state, 'hexes') <= 0) return;
+        this.tab = 'stages';
+        this.stagePage = 'hexes';
+        this.hallFloor = state.progress.kind === 'HALL' && state.progress.hall === 'hexes'
+          ? state.progress.floor : Math.max(1, unlockedFloors(state, 'hexes'));
+      } else if (button.dataset.skillJump === 'altar') {
+        this.tab = 'recruit';
+        this.altarPage = 'shop';
+        this.restoreFocusControl = 'altar-shop';
+      } else return;
+      this.contentKey = '';
+      this.renderNav();
+      this.renderContent();
+      return;
     }
     if (action === 'confirm-upgrade' || action === 'cancel-upgrade') {
       const review = this.upgradeReview;
@@ -1462,26 +1461,41 @@ export class ManagementView {
   }
 
   private skillScreen(state: ManagementSnapshot, hero: LoadoutHero, confirm = false): string {
-    const rank = hero.skillRank ?? 0, rules = CONFIG.skillTomes, cost = rules.ranks[rank];
-    const name = esc(shortName(hero.id)), skill = esc(activeSkillName(hero.id));
+    const rank = hero.skillRank ?? 0, evolve = hero.evolve ?? 0, rules = CONFIG.skillTomes, cost = rules.ranks[rank];
+    const kit = heroKitSummary(hero.id, rank, evolve);
+    const chips = skillStatusChips(hero.id, rank, evolve);
+    const name = esc(shortName(hero.id)), skill = esc(kit.signature.name);
     const next = rank + 1, action: RankSkill = { type: 'rankSkill', heroId: hero.id, rank: next };
     const reason = skillRankReason(state, this.skillReview?.action ?? action);
     const pips = rules.ranks.map((_, i) => `<i class="${i < rank ? 'filled' : ''}"></i>`).join('');
-    const effects = (fromRank: number) => skillEffects(hero.id, fromRank).map(row =>
-      `<div><dt>${row.label}</dt><dd>${row.before}${row.after ? ` <span>→</span> <b>${row.after}</b>` : ''}</dd></div>`).join('');
-    const price = cost ? `${rules.tomesPerRank} Tome + ${fmt(cost.gold)} gold` : '';
-    if (!confirm || !this.skillReview) return `<div class="hero-skills"><article><span class="hero-caption">Signature · Rank ${rank} / ${rules.ranks.length}</span>
-      <h3>${skill}</h3><p>${esc(activeDescription(hero.id, rank))}.</p>
-      <dl class="skill-effects">${effects(rank)}</dl></article>
-      <article class="hero-training"><span class="hero-caption">Skill Tomes</span><h3>${cost ? 'Train rank ' + next : 'Fully trained'}</h3>
-      <div class="skill-pips" aria-label="Rank ${rank}">${pips}</div>
-      <p>${price}</p>${cost ? button('skill-review', 'Review training', 'data-skill-control="review"', { disabled: !!reason }) : ''}
-      <small>${reason ? esc(reason) + ' ' : ''}${fmt(state.materials.tomes)} Tomes owned</small></article></div>
-      ${this.abilityNotes(hero)}`;
+    const evolveBadge = (tag: EvolveBoostTag, locked = false) =>
+      `<span class="kit-evolve-badge${tag === 'E4' ? ' is-e4' : tag === 'E2+E4' ? ' is-both' : ''}${locked ? ' is-locked' : ''}">${tag}</span>`;
+    const activeBadges = kit.milestones.filter(m => m.unlocked).map(m => evolveBadge(m.label)).join('');
+    const effects = (fromRank: number) => {
+      const rows = skillEffects(hero.id, fromRank, evolve);
+      return `<dl class="skill-effects" data-rows="${rows.length}">${rows.map(row =>
+        `<div><dt><span>${esc(row.label)}</span>${row.evolveBoost ? evolveBadge(row.evolveBoost) : ''}</dt><dd>${esc(row.before)}${row.after ? ` <span>→</span> <b>${esc(row.after)}</b>` : ''}</dd></div>`).join('')}</dl>`;
+    };
+    const price = cost ? `${rules.tomesPerRank} Tome + ${fmt(cost.gold)} gold` : 'Maximum rank reached';
+    if (!confirm || !this.skillReview) {
+      const statusRow = chips.length
+        ? `<div class="kit-status-row" aria-label="Signature status effects">${chips.map(chip =>
+          `<button type="button" class="kit-status-chip is-${chip.tone}" data-help-toggle data-help="${esc(chip.detail)}" aria-label="${esc(`${chip.label}: ${chip.detail}`)}">${statusGlyphSvg(chip.id)}<span>${esc(chip.label)}</span></button>`).join('')}</div>`
+        : '';
+      const needTomes = !!cost && state.materials.tomes < rules.tomesPerRank;
+      const hexesUnlocked = unlockedFloors(state, 'hexes') > 0;
+      const hexesUnlockId = CONFIG.stages[CONFIG.halls.hexes.unlockStage - 1]!.id;
+      const tomeJumps = needTomes
+        ? `<div class="skill-tome-jumps"><span class="skill-jump-label">Get Tomes</span><div class="skill-jump-btns">${button('skill-jump-hexes', hexesUnlocked ? 'Hall of Hexes' : `Hexes (Clear ${hexesUnlockId})`, 'data-skill-jump="hexes"', { disabled: !hexesUnlocked })}${button('skill-jump-altar', 'Shard Altar', 'data-skill-jump="altar"')}</div></div>`
+        : '';
+      const milestones = kit.milestones.map(m =>
+        `<li class="kit-milestone${m.unlocked ? ' is-active' : ''}">${evolveBadge(m.label, !m.unlocked)}<span>${esc(m.text)}</span></li>`).join('');
+      return `<div class="hero-skills"><div class="kit-primary"><article class="kit-signature"><header class="kit-sig-head"><div class="kit-sig-title"><h3>${skill}</h3><span class="hero-caption">Signature · Rank ${rank} / ${rules.ranks.length}</span></div>${activeBadges ? `<div class="kit-sig-badges">${activeBadges}</div>` : ''}</header>${statusRow}<p class="kit-sig-desc">${esc(kit.signature.description)}</p>${effects(rank)}</article><div class="kit-secondary"><article class="kit-mini-card"><i aria-hidden="true">B</i><div><div class="kit-mini-head"><b>${esc(kit.basic.name)}</b><span class="hero-caption">Basic</span></div><p>${esc(kit.basic.summary)}</p></div></article><article class="kit-mini-card"><i aria-hidden="true">P</i><div><div class="kit-mini-head"><b>${esc(kit.passive.name)}</b><span class="hero-caption">Passive</span></div><p>${esc(kit.passive.summary)}</p></div></article></div></div><div class="kit-aside"><article class="hero-training"><div class="kit-train-head"><div class="kit-train-title"><h3>${cost ? 'Train rank ' + next : 'Fully trained'}</h3><span class="hero-caption">Skill Tomes</span></div><div class="skill-pips" aria-label="Rank ${rank}">${pips}</div></div><div class="kit-train-row"><p>${price}</p>${cost ? button('skill-review', 'Review training', 'data-skill-control="review"', { disabled: !!reason }) : ''}</div><small>${reason ? esc(reason) + ' · ' : ''}${fmt(state.materials.tomes)} Tomes owned</small>${tomeJumps}</article><article class="kit-notes"><ul class="kit-milestones" aria-label="Evolution skill unlocks">${milestones}</ul><ul class="kit-traits" aria-label="Hero strengths and weaknesses"><li class="kit-trait-plus"><b aria-label="Strength">+</b><span>${esc(kit.strength)}</span></li><li class="kit-trait-minus"><b aria-label="Weakness">-</b><span>${esc(kit.weakness)}</span></li></ul></article></div></div>`;
+    }
     const reviewed = this.skillReview.action.rank, fee = rules.ranks[reviewed - 1]!.gold;
     return `<div class="star-overlay"><section class="gear-panel star-confirm" role="dialog" aria-modal="true" aria-label="Confirm skill rank">
-      <small>${name} · ${skill}</small><h3>Train rank ${reviewed}?</h3>
-      <dl class="skill-effects">${effects(reviewed - 1)}</dl>
+      <small>${name} · ${skill}${activeBadges ? ' ' + activeBadges : ''}</small><h3>Train rank ${reviewed}?</h3>
+      ${effects(reviewed - 1)}
       <div class="star-price">${rules.tomesPerRank} Tome + ${fmt(fee)} gold</div>
       <div>${button('skill-cancel', 'Cancel', 'data-skill-control="cancel"')}${button('skill-pay', 'Confirm spend', 'data-skill-control="pay"', { primary: true, disabled: !!reason })}</div>
       ${reason ? `<p class="star-reason">${esc(reason)}</p>` : ''}</section></div>`;
@@ -1499,35 +1513,12 @@ export class ManagementView {
     return tab === 'levelUp' ? renderLevelUp(state, hero, icons) : renderEvolve(state, hero, icons);
   }
 
-  private abilityNotes(selected: LoadoutHero): string {
-    const definition = getPartyHeroDefinition(selected.id);
-    const basicNames: Record<string,string> = { 'guardian-strike':'Guardian Strike', 'bruiser-strike':'Brute Strike', 'melee-cleave-strike':'Cleave', 'ranger-shot':'Ranger Shot', 'priest-heal-or-bolt':'Prayer', 'hex-bolt':'Hex Bolt', 'banner-bolt':'Banner Bolt', 'arcane-bolt':'Arcane Bolt', 'wide-cleave-strike':'Wide Cleave', 'duelist-strike':'Duelist Strike', 'long-range-shot':'Long Shot' };
-    const passiveNames: Record<string,string> = { intercept:'Intercept', fourthSelfHeal:'Fourth Strike Heal', sameTargetRamp:'Focused Assault', fourthBonus:'Fourth Shot', healGuard:'Heal Guard', firstWeakenShield:'Opening Ward', livingAura:'Living Banner', thirdSplash:'Third Shot Splash', fourthGuard:'Fourth Hit Guard' };
-    const passive = definition.passive;
-    const passiveDescription = passive.kind === 'healGuard' ? `When healing an ally, grants ${pct(passive.coefficient ?? 0)} damage reduction for ${passive.durationTurns} turns.`
-      : passive.kind === 'sameTargetRamp' ? `Repeated attacks on one target gain ${pct(passive.coefficient ?? 0)} damage, up to ${pct(passive.cap ?? 0)}.`
-      : passive.kind === 'intercept' ? `Retired in formation combat.`
-      : passive.kind === 'fourthSelfHeal' ? `Every fourth strike heals ${pct(passive.coefficient ?? 0)} of dealt damage.`
-      : passive.kind === 'fourthBonus' ? `Every fourth shot deals ${pct(passive.coefficient ?? 0)} bonus damage.`
-      : passive.kind === 'firstWeakenShield' ? `The first weaken grants a ${pct(passive.shieldFraction ?? 0)} max HP shield for ${passive.durationTurns} turns.`
-      : passive.kind === 'livingAura' ? `Reduces enemy attack by ${pct(passive.atkReduction ?? 0)} while alive.`
-      : passive.kind === 'thirdSplash' ? `Every third shot splashes ${pct(passive.coefficient ?? 0)} damage in ${passive.radius ?? 0} range.`
-      : passive.kind === 'fourthGuard' ? `Every fourth hit grants the party a defensive guard.` : definition.strength;
-    const skills = [
-      ['B', basicNames[definition.basic.id] ?? 'Basic Attack', 'Basic', `${definition.basic.id === 'priest-heal-or-bolt' ? 'Heal a wounded ally; when no ally needs healing, bolt an enemy' : `${definition.basic.style} attack`} · ${definition.basic.coefficient}× coefficient${definition.basic.id === 'priest-heal-or-bolt' ? ' (0.7× damage fallback)' : ''}.`],
-      ['S', activeSkillName(selected.id), `Signature · Rank ${selected.skillRank ?? 0}`, `${activeDescription(selected.id, selected.skillRank)}. Casts on the first eligible turn.`],
-      ['P', passiveNames[passive.kind] ?? 'Passive', 'Passive', passiveDescription],
-    ].map(([mark, name, kind, description]) => `<article class="px-v2-skill"><i>${mark}</i><div><b>${esc(name!)}</b><small>${esc(kind!)}</small><p>${esc(description!)}</p></div></article>`).join('');
-    return `<div class="ability-notes">${button('abilities', this.showAbilities ? 'Hide ability details' : 'Ability details', `data-action="abilities" aria-expanded="${this.showAbilities}"`)}${this.showAbilities ? skills + '<p>Tome sources · Hall of Hexes, the Shard Altar and releasing a hero.</p>' : ''}</div>`;
-  }
-
   private enterHeroes(): void {
     this.selectedHero = '';
     this.detailsOpener = 'heroes';
     this.heroDetailTab = heroTabs[0];
     this.evolveReview = null;
     this.skillReview = null;
-    this.showAbilities = false;
     this.heroRoleFilter = this.heroRarityFilter = 'all';
   }
 
