@@ -1,7 +1,8 @@
 import { activeHall, hallLabel } from './halls';
 import { CONFIG, isBossEnemyId, slotSchema, stageConfig, ticksForSeconds } from '../config';
 import { cheapestEquippedUpgrade, gearScore, getOwned, heroStats, upgradeCost } from './economy';
-import { getPartyEnemyDefinition } from './party-enemies';
+import { getPartyEnemyDefinition, partyWaveKinds } from './party-enemies';
+import { partyKillReward, stageClearReward } from './rewards';
 import type { GameEvent, GameState, Gear, ItemId, Progress, Unit } from './model';
 
 export interface CampaignPresentation { lane: string; management: string; tone: 'normal' | 'farm' | 'boss' | 'complete'; action: 'Push now' | 'Fight boss' | 'Retry boss' | null }
@@ -146,5 +147,149 @@ export function bossHpBarFromUnit(boss: Unit): BossHpBarState {
     ratio: boss.maxHp > 0 ? boss.hp / boss.maxHp : 0,
     enraged: (boss.procCounters?.enraged ?? 0) > 0,
     telegraph,
+  };
+}
+
+export interface CompactBossAction {
+  label: 'Boss' | 'Retry';
+  ariaLabel: string;
+  tone: 'boss' | 'hall';
+}
+/** Compact HUD Boss / Hall Retry button state. Null when no manual start is waiting. */
+export function compactBossAction(progress: Progress): CompactBossAction | null {
+  if (progress.kind === 'BOSS_READY') {
+    const retry = progress.bossLosses > 0;
+    return {
+      label: retry ? 'Retry' : 'Boss',
+      ariaLabel: `${retry ? 'Retry' : 'Fight'} Boss ${stageConfig(progress.bossStage).id}`,
+      tone: 'boss',
+    };
+  }
+  if (progress.kind === 'HALL' && progress.activeFloor !== progress.floor) {
+    return {
+      label: 'Retry',
+      ariaLabel: `Retry ${hallLabel(progress.hall, progress.floor)}`,
+      tone: 'hall',
+    };
+  }
+  return null;
+}
+
+export interface StageEnemyIntel {
+  id: string;
+  name: string;
+  count: number;
+  atlasKey: string;
+  roleTag: string;
+  isBoss: boolean;
+  isHazard: boolean;
+}
+export interface StageBossIntel {
+  name: string;
+  cleaveEvery: number;
+  cleaveLabel: string;
+  enrageHpPct: number;
+  enrageAtkMult: number;
+  timeoutSec: number;
+}
+export interface StageIntel {
+  stageNumber: number;
+  id: string;
+  chapter: number;
+  waveCount: number;
+  isBoss: boolean;
+  timeoutSec: number | null;
+  firstClearTickets: number;
+  firstClearChest: boolean;
+  rewards: { gold: number; xp: number };
+  enemies: StageEnemyIntel[];
+  boss: StageBossIntel | null;
+  unlocks: string[];
+}
+
+const ENEMY_NAMES: Record<string, string> = {
+  grunt: 'Goblin',
+  archer: 'Skeleton',
+  brute: 'Mushroom',
+  assassin: 'Assassin',
+  bomber: 'Bomber',
+};
+const ENEMY_ROLES: Record<string, string> = {
+  grunt: 'Melee',
+  archer: 'Ranged',
+  brute: 'Heavy melee',
+  assassin: 'Targets rear',
+  bomber: 'AoE blast',
+};
+
+/** Pure read-only stage intel matching live wave composition, kill/clear rewards, boss kit, and config unlocks. */
+export function stageIntel(stageNumber: number): StageIntel {
+  const stage = stageConfig(stageNumber);
+  const clear = stageClearReward(stageNumber);
+  let gold = clear.gold;
+  let xp = clear.xp;
+  const counts = new Map<string, number>();
+  const order: string[] = [];
+  let bossId: string | null = null;
+
+  for (const [waveIndex, wave] of stage.waves.entries()) {
+    const original = 'enemies' in wave ? wave.enemies : [wave.boss, ...wave.adds];
+    for (const sourceId of partyWaveKinds(stage.index, waveIndex + 1, original, stage.isBoss)) {
+      const reward = partyKillReward(sourceId, stageNumber);
+      gold += reward.gold;
+      xp += reward.xp;
+      if (!counts.has(sourceId)) order.push(sourceId);
+      counts.set(sourceId, (counts.get(sourceId) ?? 0) + 1);
+      if (!bossId && isBossEnemyId(sourceId)) bossId = sourceId;
+    }
+  }
+
+  const orderedIds = bossId ? [bossId, ...order.filter(id => id !== bossId)] : order;
+  const enemies: StageEnemyIntel[] = orderedIds.map(id => {
+    const def = getPartyEnemyDefinition(id);
+    const isBoss = isBossEnemyId(id);
+    return {
+      id,
+      name: isBoss ? (def.fullName ?? def.displayName ?? id) : (ENEMY_NAMES[id] ?? def.displayName ?? id),
+      count: counts.get(id) ?? 0,
+      atlasKey: isBoss ? (def.heroSprite ?? CONFIG.view.enemyAssets[def.visualKind]) : CONFIG.view.enemyAssets[def.visualKind],
+      roleTag: isBoss ? 'Boss' : (ENEMY_ROLES[id] ?? 'Melee'),
+      isBoss,
+      isHazard: isBoss || id === 'assassin' || id === 'bomber',
+    };
+  });
+
+  let boss: StageBossIntel | null = null;
+  if (stage.isBoss && bossId) {
+    const def = getPartyEnemyDefinition(bossId);
+    const special = def.special && (def.special.kind === 'bossLocal' || def.special.kind === 'bossGlobal') ? def.special : null;
+    boss = {
+      name: def.fullName ?? def.displayName ?? bossId,
+      cleaveEvery: special?.every ?? 0,
+      cleaveLabel: special?.telegraphLabel ?? '',
+      enrageHpPct: def.enrage?.hpPct ?? 0,
+      enrageAtkMult: def.enrage?.atkMult ?? 1,
+      timeoutSec: stage.timeoutSec,
+    };
+  }
+
+  const unlocks: string[] = [];
+  if (stageNumber === CONFIG.runes.unlockStage) unlocks.push('Runes');
+  if (stageNumber === CONFIG.halls.embers.unlockStage) unlocks.push(CONFIG.halls.embers.name);
+  if (stageNumber === CONFIG.halls.hexes.unlockStage) unlocks.push(CONFIG.halls.hexes.name);
+
+  return {
+    stageNumber,
+    id: stage.id,
+    chapter: stage.chapter,
+    waveCount: stage.waves.length,
+    isBoss: stage.isBoss,
+    timeoutSec: stage.isBoss ? stage.timeoutSec : null,
+    firstClearTickets: stage.firstClearTickets,
+    firstClearChest: Boolean(CONFIG.rewards.firstClearChest),
+    rewards: { gold, xp },
+    enemies,
+    boss,
+    unlocks,
   };
 }

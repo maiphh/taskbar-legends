@@ -32,6 +32,7 @@ import { beginEncounter } from './core/combat';
 import { consumeNewEvents } from './legendary-events';
 import { settleVisibleFrame, simulatedWallMs } from './frame-budget';
 import { nextGoal } from './core/goals';
+import { compactBossAction } from './core/selectors';
 import { guideSteps } from './core/quests';
 import { gainIcon, gainLabel, rewardGains, walletGains, type Gain, type WalletView } from './reward-feedback';
 
@@ -82,6 +83,7 @@ function setCompactSettings(next: CompactPrefs): void {
   window.dispatchEvent(new CustomEvent('compact-prefs-change', { detail: compactPrefs }));
 }
 const managementRoot = element('management'), compactMenu = element('compact-menu-bar');
+const bossButton = element('compact-boss-button') as HTMLButtonElement;
 const speedButton = element('compact-speed-button') as HTMLButtonElement, goalChip = element('goal-chip') as HTMLButtonElement, rewardToast = element('reward-toast');
 let rewardToastTimer = 0, goalChipAt = 0, goalChipKey = '';
 let rewardBaseline: { state: GameState; step: number; wallet: WalletView } | null = null;
@@ -136,6 +138,24 @@ function renderCompactHud(): void {
   if (reward) { const img = document.createElement('img'); img.src = `${import.meta.env.BASE_URL}ui/icon-${gainIcon[reward.key]}.png`; img.alt = ''; img.width = 16; img.height = 16; goalChip.append(img); }
   goalChip.setAttribute('aria-label', `Next goal${goal.step ? `, step ${goal.step.index} of ${goal.step.total}` : ''}: ${goal.title}.${reward ? ` Reward ${gainLabel(reward)}.` : ''} Open management.`);
 }
+/** Sync compact Boss / Hall Retry button visibility and label. Returns true when layout width may have changed. */
+function syncCompactBossButton(): boolean {
+  const boss = compactBossAction(state.progress);
+  const nextHidden = boss === null;
+  const nextLabel = boss?.label ?? '';
+  const changed = bossButton.hidden !== nextHidden || (boss !== null && bossButton.textContent !== nextLabel);
+  if (bossButton.hidden !== nextHidden) bossButton.hidden = nextHidden;
+  if (boss) {
+    if (bossButton.textContent !== nextLabel) bossButton.textContent = nextLabel;
+    if (bossButton.dataset.tone !== boss.tone) bossButton.dataset.tone = boss.tone;
+    if (bossButton.getAttribute('aria-label') !== boss.ariaLabel) bossButton.setAttribute('aria-label', boss.ariaLabel);
+  } else {
+    delete bossButton.dataset.tone;
+    bossButton.removeAttribute('aria-label');
+  }
+  return changed;
+}
+bossButton.addEventListener('click', () => { action({ type: 'retry' }); audio.play('ui_click'); });
 speedButton.addEventListener('click', () => { action({ type: 'setSpeed', speed: state.speed === 3 ? 1 : state.speed === 2 ? 3 : 2 }); audio.play('ui_click'); });
 goalChip.addEventListener('click', () => { if ('__TAURI_INTERNALS__' in window) return; void openManagement('home').then(() => managementView?.openGoal()); });
 let managementView: ManagementView | null = null, internalRequest = 0;
@@ -345,6 +365,7 @@ function render(): void {
       if ('__TAURI_INTERNALS__' in window) void emit('management://legendary-drop', { seq: notificationSeq, message: `Legendary drop: ${name}`, slot: data.slot }).catch(() => undefined);
     }
   });
+  if (syncCompactBossButton()) updateCompactControlInset();
   renderer.render(state, paused);
   trackRewards(); renderCompactHud();
   const status = statusText(state); if (liveStatus.textContent !== status) liveStatus.textContent = status;
@@ -370,14 +391,18 @@ function announceCompactPresentation(): void {
   window.dispatchEvent(new CustomEvent('compact-presentation-change', { detail }));
 }
 let nativeControlInset = 0;
+function updateCompactControlInset(): void {
+  const native = '__TAURI_INTERNALS__' in window;
+  const dpr = window.devicePixelRatio || 1;
+  const inset = native ? nativeControlInset : (canvas.getBoundingClientRect().right - compactMenu.getBoundingClientRect().left) * dpr;
+  renderer.ui.compactControlInset = Math.ceil(inset / compactPrefs.zoom);
+}
 function resize(): void {
   const native = '__TAURI_INTERNALS__' in window;
   const cssWidth = !native ? Math.min(window.innerWidth, compactPrefs.sourceWidth * compactPrefs.zoom / (window.devicePixelRatio || 1)) : window.innerWidth;
   if (!native) document.getElementById('app')!.style.width = `${cssWidth}px`;
   renderer.resize(cssWidth); syncCompactScale();
-  const dpr = window.devicePixelRatio || 1;
-  const inset = native ? nativeControlInset : (canvas.getBoundingClientRect().right - compactMenu.getBoundingClientRect().left) * dpr;
-  renderer.ui.compactControlInset = Math.ceil(inset / compactPrefs.zoom);
+  syncCompactBossButton(); updateCompactControlInset();
   dockManagement(); render(); announceCompactPresentation();
 }
 renderer.ui.onAction = action; renderer.ui.onPause = togglePause; renderer.ui.onLayoutChange = resize; renderer.ui.onRedraw = render;
