@@ -91,3 +91,54 @@ export function nextGoal(state: GameState): Goal | null {
   }
   return null;
 }
+
+const staticQuestJumps: Record<string, GoalJump | null> = {
+  battle: { tab: 'home' },
+  formation: { tab: 'formation' },
+  summon: { tab: 'recruit' },
+  equip: { tab: 'heroes', heroTab: 'items' },
+  journal: null,
+  claim: null,
+  levelUp: { tab: 'heroes', heroTab: 'levelUp' },
+  evolve: { tab: 'heroes', heroTab: 'evolve' },
+  clears: { tab: 'stages' },
+  halls: { tab: 'stages' },
+  upgrades: { tab: 'heroes', heroTab: 'items' },
+  summons: { tab: 'recruit' },
+  chapter: { tab: 'stages' },
+  campaign: { tab: 'stages' },
+  evolve2: { tab: 'heroes', heroTab: 'evolve' },
+  evolve6: { tab: 'heroes', heroTab: 'evolve' },
+  floor: { tab: 'stages' },
+  pulls: { tab: 'recruit' },
+};
+
+/** Where an in-progress quest row's Go button jumps, or null when already on the right screen. */
+export function questJump(questId: string, guideStepIndex: number): GoalJump | null {
+  if (questId === 'graduate') {
+    const step = guideSteps[guideStepIndex];
+    return step ? questJump(step, guideStepIndex) : null;
+  }
+  const jump = staticQuestJumps[questId];
+  return jump ? { ...jump } : null;
+}
+
+/** High-signal alert counts for the compact taskbar Menu button pip. Strictly read-only. */
+export interface CompactMenuAlerts {
+  pip: 'blue' | 'gold' | null;
+  count: number;
+  chests: number;
+  quests: number;
+  pulls: number;
+  evolves: number;
+}
+
+export function compactMenuAlerts(state: GameState): CompactMenuAlerts {
+  const chests = state.pendingChoice?.length ?? 0;
+  const quests = questRows(state).filter(row => row.status === 'Claim').length;
+  const pulls = Math.max(state.tickets, state.eliteTickets) >= CONFIG.gacha.costTickets ? 1 : 0;
+  const evolves = state.roster.filter(hero => hero.evolve < 6 && !evolveReason(state, { type: 'evolveHero', heroId: hero.id, rank: hero.evolve + 1 })).length;
+  const count = chests + quests + pulls + evolves;
+  const pip = chests > 0 ? 'blue' : count > 0 ? 'gold' : null;
+  return { pip, count, chests, quests, pulls, evolves };
+}

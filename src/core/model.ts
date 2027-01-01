@@ -1,5 +1,5 @@
 import { heroStats } from './economy';
-import { questStateSchema } from './quests';
+import { questGroupSchema, questStateSchema } from './quests';
 import { z } from 'zod';
 export const gameSpeedSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 export type GameSpeed = z.infer<typeof gameSpeedSchema>;
@@ -134,6 +134,7 @@ export type TicketType = z.infer<typeof ticketTypeSchema>;
 export const actionSchema = z.discriminatedUnion('type', [
   feedRationsSchema, evolveHeroSchema, rankSkillSchema,
   z.object({ type: z.literal('claimQuest'), id: z.string(), day: natural }).strict(),
+  z.object({ type: z.literal('claimAllQuests'), group: questGroupSchema, day: natural }).strict(),
   z.object({ type: z.literal('openQuests') }).strict(),
   z.object({ type: z.literal('openEvolve') }).strict(),
   z.object({ type: z.literal('setSpeed'), speed: gameSpeedSchema }).strict(),

@@ -31,7 +31,7 @@ import { addRune, equipRune } from './core/runes';
 import { beginEncounter } from './core/combat';
 import { consumeNewEvents } from './legendary-events';
 import { settleVisibleFrame, simulatedWallMs } from './frame-budget';
-import { nextGoal } from './core/goals';
+import { compactMenuAlerts, nextGoal } from './core/goals';
 import { guideSteps } from './core/quests';
 import { gainIcon, gainLabel, rewardGains, walletGains, type Gain, type WalletView } from './reward-feedback';
 
@@ -73,17 +73,17 @@ document.body.classList.add('compact-shell'); renderer.setCompactViewport(true, 
 const newSelectedState = (seed = 1) => createState(seed);
 let state = newSelectedState(), paused = false, accumulatorMs = 0, unsimulatedDebtMs = 0, hidden = document.hidden;
 let restoring = false, failedSave = false, checkpointBlocked = false, rendering = false;
-const managementAuthority = new ManagementAuthority(state, paused, next => { state = next; render(); });
+let rewardToastTimer = 0, goalChipAt = 0, goalChipKey = '', menuPipKey = '';
+const managementAuthority = new ManagementAuthority(state, paused, next => { state = next; goalChipAt = 0; render(); });
 managementAuthority.setAvailable(false);
-function replaceSelectedState(next: typeof state): void { renderer.baselineLegendaryEvents(next.eventSeq); legendaryNoticeSeq = next.eventSeq; legendaryToast.hidden = true; managementAuthority.replaceState(next); }
+function replaceSelectedState(next: typeof state): void { goalChipAt = 0; renderer.baselineLegendaryEvents(next.eventSeq); legendaryNoticeSeq = next.eventSeq; legendaryToast.hidden = true; managementAuthority.replaceState(next); }
 function setCompactSettings(next: CompactPrefs): void {
   compactPrefs = parseCompactPrefs(next); writeCompactPrefs(compactPrefs);
   renderer.setCompactViewport(true, compactPrefs.zoom); resize();
   window.dispatchEvent(new CustomEvent('compact-prefs-change', { detail: compactPrefs }));
 }
 const managementRoot = element('management'), compactMenu = element('compact-menu-bar');
-const speedButton = element('compact-speed-button') as HTMLButtonElement, goalChip = element('goal-chip') as HTMLButtonElement, rewardToast = element('reward-toast');
-let rewardToastTimer = 0, goalChipAt = 0, goalChipKey = '';
+const speedButton = element('compact-speed-button') as HTMLButtonElement, menuButton = element('compact-menu-button') as HTMLButtonElement, goalChip = element('goal-chip') as HTMLButtonElement, rewardToast = element('reward-toast');
 let rewardBaseline: { state: GameState; step: number; wallet: WalletView } | null = null;
 const walletView = (value: GameState): WalletView => ({ gold: value.gold, tickets: value.tickets, eliteTickets: value.eliteTickets, shards: value.shards,
   materials: { tomes: value.materials.tomes, rations: { ...value.materials.rations } }, roster: value.roster.map(hero => ({ id: hero.id, stones: hero.stones })) });
@@ -115,7 +115,7 @@ function trackRewards(): void {
   }
   rewardBaseline = { state, step: state.quests.step, wallet: after };
 }
-/** Speed toggle label and the compact next-goal chip (refreshed at most twice a second). */
+/** Speed toggle label, compact Menu alert pip, and next-goal chip (refreshed at most twice a second). */
 function renderCompactHud(): void {
   const label = `${state.speed}×`;
   if (speedButton.textContent !== label) {
@@ -123,7 +123,15 @@ function renderCompactHud(): void {
     speedButton.setAttribute('aria-label', `Battle speed ${state.speed}x. Activate for ${state.speed === 3 ? 1 : state.speed + 1}x. Offline rewards are not affected.`);
     speedButton.dataset.speed = String(state.speed); resize();
   }
-  const now = performance.now(); if (now - goalChipAt < 500) return; goalChipAt = now;
+  const now = performance.now(); if (goalChipAt > 0 && now - goalChipAt < 500) return; goalChipAt = Math.max(1, now);
+  const alerts = compactMenuAlerts(state);
+  const pipKey = `${alerts.pip ?? ''}:${alerts.count}`;
+  if (pipKey !== menuPipKey) {
+    menuPipKey = pipKey;
+    if (alerts.pip) menuButton.dataset.pip = alerts.pip;
+    else delete menuButton.dataset.pip;
+    menuButton.setAttribute('aria-label', alerts.count > 0 ? `Menu · ${alerts.count.toLocaleString('en-US')} ready` : 'Menu');
+  }
   const goal = nextGoal(state);
   const key = goal ? `${goal.id}:${goal.value}/${goal.target}` : '';
   if (key === goalChipKey) return; goalChipKey = key;

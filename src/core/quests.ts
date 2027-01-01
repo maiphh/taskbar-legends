@@ -10,7 +10,8 @@ export type Reward = Partial<Record<'gold' | 'normal' | 'elite' | 'shards' | 'ba
 const rules = CONFIG.quests;
 type Daily = keyof typeof rules.daily;
 type Milestone = keyof typeof rules.milestones;
-export type QuestGroup = 'Newbie' | 'Daily' | 'Milestones';
+export const questGroupSchema = z.enum(['Newbie', 'Daily', 'Milestones']);
+export type QuestGroup = z.infer<typeof questGroupSchema>;
 export interface QuestRow {
   id: string; title: string; group: QuestGroup; value: number; target: number; reward: Reward;
   status: 'Claimed' | 'Claim' | 'Skipped' | 'In progress';
@@ -92,6 +93,10 @@ export function questRows(state: GameState): QuestRow[] {
     ...milestoneKeys.map(id => row('Milestones', id, progress[id], rules.milestones[id].target, rules.milestones[id].reward)),
   ];
 }
+const statusOrder: Record<QuestRow['status'], number> = { Claim: 0, 'In progress': 1, Claimed: 2, Skipped: 3 };
+export function sortQuestRows(rows: readonly QuestRow[]): QuestRow[] {
+  return [...rows].sort((a, b) => statusOrder[a.status] - statusOrder[b.status]);
+}
 export function claimQuest(state: GameState, id: string, day: number): boolean {
   const row = questRows(state).find(row => row.id === id);
   if (row?.status !== 'Claim' || (row.group === 'Daily' && day !== state.quests.day)) return false;
@@ -105,4 +110,19 @@ export function claimQuest(state: GameState, id: string, day: number): boolean {
   state.economyRevision++;
   advanceGuide(state, 'claim');
   return true;
+}
+export function claimAllQuests(state: GameState, group: QuestGroup, day: number): number {
+  let claimed = 0;
+  for (;;) {
+    const ready = questRows(state).filter(row => row.group === group && row.status === 'Claim');
+    let pass = 0;
+    for (const row of ready) {
+      if (claimQuest(state, row.id, day)) {
+        claimed++;
+        pass++;
+      }
+    }
+    if (pass === 0) break;
+  }
+  return claimed;
 }

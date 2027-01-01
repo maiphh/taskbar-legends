@@ -75,6 +75,14 @@ body.native-window #app { position: relative; bottom: auto; }
 .px-btn[aria-pressed="true"] .px-btn-label, .px-btn.px-primary:not(:disabled) .px-btn-label { color: #e9bd68; }
 .px-btn .px-btn-label { overflow: hidden; text-overflow: clip; }
 /* Menu is selected (gold label + 2 px gold rule) while the sheet is open (compact-menu.md §8). */
+#compact-menu-button { position: relative; }
+#compact-menu-button[data-pip]:not([aria-expanded="true"])::before {
+  content: ""; position: absolute; top: calc(-6px * var(--z, 1)); right: calc(-6px * var(--z, 1));
+  width: calc(6px * var(--z, 1)); height: calc(6px * var(--z, 1));
+  box-shadow: 0 0 0 calc(1px * var(--z, 1)) #0d121b; pointer-events: none;
+}
+#compact-menu-button[data-pip="gold"]:not([aria-expanded="true"])::before { background: #e9bd68; }
+#compact-menu-button[data-pip="blue"]:not([aria-expanded="true"])::before { background: #8dbfe3; }
 #compact-menu-button[aria-expanded="true"] { color: #e9bd68; position: relative; }
 #compact-menu-button[aria-expanded="true"]::after { content: ""; position: absolute; left: calc(-4px * var(--z, 1)); right: calc(-4px * var(--z, 1)); bottom: calc(-5px * var(--z, 1)); height: calc(2px * var(--z, 1)); background: #e9bd68; }
 .px-pip { position: absolute; width: 6px; height: 6px; right: -4px; top: -6px; box-shadow: 0 0 0 1px #0d121b; }
@@ -1156,15 +1164,26 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 .journal { display:grid; grid-template-columns:210px minmax(0,1fr); gap:12px; height:calc(100% - 52px); }
 .journal-index,.journal-page { min-height:0; display:flex; flex-direction:column; gap:10px; }
 .journal-index { align-self:start; }
-.journal-index .px-btn { position:relative; justify-content:flex-start; }
+.journal-index .px-btn { position:relative; justify-content:flex-start; padding-right:18px; }
 .journal-index .px-pip { right:8px; top:9px; }
-.journal-page header { padding:4px 6px 10px; border-bottom:2px solid #565060; }
+.journal-page header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:4px 6px 10px; border-bottom:2px solid #565060; }
+.journal-page header > div { min-width:0; }
+.journal-page header .px-btn { flex:none; }
 .journal-page header p,.pool-options p { margin-top:5px; color:#c5bac6; }
 .quest-list { min-height:0; padding:0 4px; list-style:none; }
 .quest-row { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 94px; align-items:center; gap:8px; min-height:52px; padding:4px 12px; border-bottom:1px solid #4b4652; }
+.quest-row > div:first-child { min-width:0; }
 .quest-row strong,.quest-row small { display:block; }
 .quest-row small { color:#b0a9b3; }
 .quest-row[data-status="Claim"] { background:#38313a; box-shadow:inset 3px 0 #e9bd68; }
+.px-quest-progress { display:flex; align-items:center; gap:8px; margin-top:4px; min-width:0; }
+.px-quest-bar { flex:0 1 112px; min-width:56px; height:6px; background:#151b27; box-shadow:0 0 0 1px #536276; overflow:hidden; }
+.px-quest-bar > em { display:block; height:100%; background:#6bbfc9; }
+.quest-row[data-status="Claim"] .px-quest-bar > em { background:#e9bd68; }
+.quest-row[data-status="Claimed"] .px-quest-bar > em { background:#90c99b; }
+.quest-row[data-status="Skipped"] .px-quest-bar { background:#1d202b; box-shadow:0 0 0 1px #3e3c4a; }
+.quest-row[data-status="Skipped"] .px-quest-bar > em { background:#536276; }
+.px-quest-progress small { flex:none; white-space:nowrap; }
 .quest-rewards { display:flex; flex-wrap:wrap; gap:8px; color:#ead2a3; }
 .quest-reward { display:inline-flex; align-items:center; gap:4px; }
 .quest-status { text-align:center; }

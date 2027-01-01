@@ -3,8 +3,8 @@ import audioManifest from '../audio-manifest.json';
 import { AtlasLibrary } from '../atlas';
 import { loadFonts } from '../font';
 import { PixelUI, REVEAL_STAGE, shortHeroName, type RevealPull } from '../pixel-ui';
-import { guideSteps, type QuestGroup, type Reward } from '../core/quests';
-import type { Goal } from '../core/goals';
+import { guideSteps, sortQuestRows, type QuestGroup, type Reward } from '../core/quests';
+import { questJump, type Goal, type GoalJump } from '../core/goals';
 import { gainIcon, gainLabel, rewardGains, walletGains, type Gain } from '../reward-feedback';
 import { ticketBalance, ticketRates, upgradeCost, salvageGold, enhanceRate, expectedEnhanceCost, ENHANCE_TARGETS, heroStats } from '../core/economy';
 import { hallDrops, hallIds, hallLabel, rationSizes, unlockedFloors } from '../core/halls';
@@ -47,7 +47,7 @@ export interface ManagementClient {
 }
 type Tab = 'home' | 'heroes' | 'formation' | 'recruit' | 'stages' | 'quests' | 'settings';
 const esc = (value: string): string => value.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] ?? ch);
-const fmt = (value: number): string => Math.round(value).toLocaleString();
+const fmt = (value: number): string => Math.round(value).toLocaleString('en-US');
 const heroName = (id: string): string => heroConfig(id).name
   .replace(/\s*\([^)]*\)/g, '')
   .replace(/\s*(?:\||[-–])\s*(?:asset|pack|sprite|sheet)\b.*$/ig, '').trim();
@@ -509,12 +509,16 @@ export class ManagementView {
   /** Banner click: open the goal's tab, hero page, or quest group. */
   openGoal(): void { this.jumpToGoal(); }
   private jumpToGoal(): void {
-    const state = this.snapshotValue, goal = state?.goal; if (!state || !goal) return;
+    const goal = this.snapshotValue?.goal; if (!goal) return;
+    this.jumpTo(goal.jump);
+  }
+  private jumpTo(jump: GoalJump): void {
+    const state = this.snapshotValue; if (!state) return;
     this.client.cue?.('ui_click');
     this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal();
     this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts'; this.skillReview = null; this.evolveReview = null;
-    this.equipOpen = false; this.loadoutItemOpen = false; this.lockedHeroId = ''; this.openDropdown = null; this.bulkRevision = null;
-    const jump = goal.jump;
+    this.equipOpen = false; this.enhancePanel = false; this.enhancePicker = false; this.runeOpen = false; this.runeEnhance = false; this.runePicker = false;
+    this.loadoutItemOpen = false; this.lockedHeroId = ''; this.openDropdown = null; this.bulkRevision = null;
     if (jump.tab === 'quests' && guideSteps[state.quests.step] === 'journal') void this.command({ type: 'openQuests' });
     this.tab = jump.tab;
     if (jump.tab === 'heroes') {
@@ -533,7 +537,7 @@ export class ManagementView {
     if (this.closed || !gains.length) return;
     const toast = this.root.querySelector<HTMLElement>('.px-reward-toast'); if (!toast) return;
     toast.dataset.reducedMotion = String(this.reducedMotionValue || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches));
-    toast.innerHTML = `<b>${esc(heading)}</b><ul>${gains.slice(0, 4).map(gain => `<li>${icon(gainIcon[gain.key])}${esc(gainLabel(gain))}</li>`).join('')}</ul>`
+    toast.innerHTML = `<b>${esc(heading)}</b><ul>${gains.map(gain => `<li>${icon(gainIcon[gain.key])}${esc(gainLabel(gain))}</li>`).join('')}</ul>`
       + (next ? `<small>Next: ${esc(next.step ? `Step ${next.step.index}/${next.step.total} · ` : '')}${esc(next.title)}</small>` : '');
     toast.hidden = false; toast.classList.remove('reward-pop'); void toast.offsetWidth; toast.classList.add('reward-pop');
     window.clearTimeout(this.rewardToastTimer);
@@ -594,6 +598,10 @@ export class ManagementView {
     if (action.type === 'claimQuest') {
       const row = before.quests.rows.find(entry => entry.id === action.id);
       this.presentReward(row ? `Claimed: ${row.title}` : 'Reward claimed', walletGains(before, after), after.goal);
+    } else if (action.type === 'claimAllQuests') {
+      const claimedCount = after.quests.rows.filter(row => row.group === action.group && row.status === 'Claimed').length
+        - before.quests.rows.filter(row => row.group === action.group && row.status === 'Claimed').length;
+      this.presentReward(claimedCount === 1 ? 'Claimed 1 reward' : `Claimed ${fmt(claimedCount)} rewards`, walletGains(before, after), after.goal);
     } else if (action.type === 'chooseChest') {
       this.presentReward('Chest opened', walletGains(before, after), after.goal);
     } else if (stepDone) {
@@ -919,6 +927,14 @@ export class ManagementView {
     }
     if (button.dataset.claim) {
       void this.command({ type: 'claimQuest', id: button.dataset.claim, day: state.quests.day }); return;
+    }
+    if (button.dataset.claimAll) {
+      void this.command({ type: 'claimAllQuests', group: button.dataset.claimAll as QuestGroup, day: state.quests.day }); return;
+    }
+    if (button.dataset.questGo) {
+      const jump = questJump(button.dataset.questGo, state.quests.step);
+      if (jump) this.jumpTo(jump);
+      return;
     }
     if (button.dataset.ticket) {
       this.ticket = button.dataset.ticket as TicketType; this.bulkRevision = null; this.contentKey = ''; this.renderContent(); return;
@@ -1867,21 +1883,36 @@ export class ManagementView {
     const groups: QuestGroup[] = ['Newbie', 'Daily', 'Milestones'];
     const tabs = groups.map(group => {
       const ready = rows.filter(row => row.group === group && row.status === 'Claim').length;
-      return button('quests-' + group, group, `data-quest-group="${group}"`, { selected: this.questGroup === group, pip: ready ? 'gold' : undefined });
+      const label = ready > 0 ? `${group} (${fmt(ready)})` : group;
+      return button('quests-' + group, label, `data-quest-group="${group}"`, { selected: this.questGroup === group, pip: ready ? 'gold' : undefined });
     }).join('');
-    const list = rows.filter(row => row.group === this.questGroup);
+    const list = sortQuestRows(rows.filter(row => row.group === this.questGroup));
+    const readyInGroup = list.filter(row => row.status === 'Claim').length;
+    const claimAll = readyInGroup > 0
+      ? button('claim-all-' + this.questGroup, `Claim all (${fmt(readyInGroup)})`, `data-claim-all="${this.questGroup}"`, { primary: true, aria: `Claim all ${fmt(readyInGroup)} ready ${this.questGroup} rewards` })
+      : '';
     const description = { Newbie: 'Finish or skip the walkthrough to collect your Elite tickets.', Daily: 'Daily quests renew at 00:00 UTC.', Milestones: 'Claim each achievement once per account.' };
     const rewards = (reward: Reward) => rewardGains(reward).map(gain => {
       const lead = gain.key === 'normal' || gain.key === 'elite' ? `<i class="ticket-icon ${gain.key === 'elite' ? 'elite-ticket' : ''}"></i>` : icon(gainIcon[gain.key]);
       return `<span class="quest-reward">${lead}${esc(gainLabel(gain).slice(1))}</span>`;
     }).join('');
-    const cards = list.map(row => `<li class="quest-row" data-status="${row.status}">
-      <div><strong>${row.title}</strong><small>${row.status === 'Skipped' ? 'Skipped' : row.value + ' / ' + row.target}</small></div>
-      <div class="quest-rewards">${rewards(row.reward)}</div>
-      ${row.status === 'Claim' ? button('claim-' + row.id, 'Claim', `data-claim="${row.id}"`, { primary: true, aria: 'Claim ' + row.title }) : `<small class="quest-status">${row.status}</small>`}
-    </li>`).join('');
+    const cards = list.map(row => {
+      const pct = row.target > 0 ? Math.max(0, Math.min(100, Math.round(100 * row.value / row.target))) : 0;
+      const progress = row.status === 'Skipped' ? 'Skipped' : `${fmt(row.value)} / ${fmt(row.target)}`;
+      const jump = row.status === 'In progress' ? questJump(row.id, state.quests.step) : null;
+      const action = row.status === 'Claim'
+        ? button('claim-' + row.id, 'Claim', `data-claim="${row.id}"`, { primary: true, aria: 'Claim ' + row.title })
+        : jump
+          ? button('quest-go-' + row.id, 'Go', `data-quest-go="${row.id}"`, { aria: 'Go to ' + row.title })
+          : `<small class="quest-status">${row.status}</small>`;
+      return `<li class="quest-row" data-status="${row.status}">
+        <div><strong>${esc(row.title)}</strong><div class="px-quest-progress"><i class="px-quest-bar" aria-hidden="true"><em style="width:${pct}%"></em></i><small>${progress}</small></div></div>
+        <div class="quest-rewards">${rewards(row.reward)}</div>
+        ${action}
+      </li>`;
+    }).join('');
     return [`<h2>Quests</h2><div class="journal"><aside class="journal-index gear-panel"><h3>Quest journal</h3>${tabs}</aside>
-      <section class="journal-page gear-panel"><header><h3>${this.questGroup}</h3><p>${description[this.questGroup]}</p></header>
+      <section class="journal-page gear-panel"><header><div><h3>${this.questGroup}</h3><p>${description[this.questGroup]}</p></div>${claimAll}</header>
       <ul class="quest-list gear-scroller" data-scroll="quests-${this.questGroup}">${cards}</ul></section></div>`, ''];
   }
 
@@ -1898,7 +1929,7 @@ export class ManagementView {
       summon: ['recruit', '[data-action="pull-one"]', 'Spend a ticket in Recruit to summon a hero.'],
       equip: ['heroes', '[data-action="equip-selected"], [data-equip-item]:not([aria-pressed="true"]), [data-loadout-slot="weapon"]', 'In Heroes → Items, choose a slot and equip an item.'],
       journal: ['quests', '', 'Open Quests to see your rewards.'],
-      claim: ['quests', '[data-claim], [data-quest-group="Newbie"]', 'Collect a ready reward. Some give Rations for Level Up.'],
+      claim: ['quests', '[data-claim], [data-claim-all], [data-quest-group="Newbie"]', 'Collect a ready reward. Some give Rations for Level Up.'],
       levelUp: ['heroes', '[data-progression-control="next"], [data-hero-detail="levelUp"]', 'In Heroes → Level Up, feed Rations to raise a hero.'],
       evolve: ['heroes', '[data-hero-detail="evolve"]', 'Open Evolve. Each rank uses one of that hero\'s own Stones (from duplicate summons) plus gold.'],
     } as const;
