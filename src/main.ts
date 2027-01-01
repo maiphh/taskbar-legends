@@ -32,6 +32,7 @@ import { beginEncounter } from './core/combat';
 import { consumeNewEvents } from './legendary-events';
 import { settleVisibleFrame, simulatedWallMs } from './frame-budget';
 import { nextGoal } from './core/goals';
+import { bossHpBar } from './core/selectors';
 import { guideSteps } from './core/quests';
 import { gainIcon, gainLabel, rewardGains, walletGains, type Gain, type WalletView } from './reward-feedback';
 
@@ -122,6 +123,10 @@ function renderCompactHud(): void {
     speedButton.textContent = label;
     speedButton.setAttribute('aria-label', `Battle speed ${state.speed}x. Activate for ${state.speed === 3 ? 1 : state.speed + 1}x. Offline rewards are not affected.`);
     speedButton.dataset.speed = String(state.speed); resize();
+  }
+  if (bossHpBar(state) !== null) {
+    if (!goalChip.hidden) { goalChip.hidden = true; goalChipKey = ''; goalChipAt = 0; }
+    return;
   }
   const now = performance.now(); if (now - goalChipAt < 500) return; goalChipAt = now;
   const goal = nextGoal(state);
