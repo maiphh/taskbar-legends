@@ -4,10 +4,53 @@ import { emit, goldChange } from './events';
 import { emptyRunes, runeIdSchema, type GameState, type OwnedHero, type Rune, type RuneId } from './model';
 import { random, type RandomState } from './rng';
 import { displayPower } from './power';
+import { heroStats } from './economy';
 import { ENHANCE_TARGETS, runAutoEnhance } from './enhancement';
 
 export const RUNE_DROP_XOR = 0x72756e65;
 export const RUNE_ENHANCE_XOR = 0x51a3bf27;
+export const RUNE_MAIN_SHORT: Record<RuneStat, string> = {
+  atk: 'ATK', hp: 'HP', def: 'DEF', spd: 'SPD',
+  atkPct: 'ATK%', hpPct: 'HP%', defPct: 'DEF%',
+  critChance: 'CRIT', critDamage: 'CDMG',
+};
+export function runeMainShort(stat: RuneStat): string { return RUNE_MAIN_SHORT[stat]; }
+export function runeSlotMainStats(slot: RuneSlot): RuneStat[] {
+  return Object.keys(CONFIG.runes.mainBySlot[String(slot)] ?? {}) as RuneStat[];
+}
+export interface RuneDrawerFilterOptions {
+  freeOnly?: boolean;
+  mainStat?: RuneStat | 'all';
+}
+export type RuneHeroStats = ReturnType<typeof heroStats>;
+export interface RuneSetDelta {
+  set: RuneSet;
+  beforeCount: number;
+  afterCount: number;
+  gained2pc: boolean;
+  lost2pc: boolean;
+  gained4pc: boolean;
+  lost4pc: boolean;
+}
+export interface RuneComparisonSnapshot {
+  stats: RuneHeroStats;
+  power: number;
+  sets: Record<RuneSet, number>;
+}
+export interface RuneComparison {
+  before: RuneComparisonSnapshot;
+  after: RuneComparisonSnapshot;
+  delta: {
+    power: number;
+    maxHp: number;
+    atk: number;
+    def: number;
+    spd: number;
+    critChance: number;
+    critDamage: number;
+  };
+  setChanges: RuneSetDelta[];
+}
 const round = (n: number) => Math.round(n * 1000) / 1000;
 const slots = [1, 2, 3, 4, 5, 6] as const;
 const statKeys = runeStatSchema.options;
@@ -55,10 +98,74 @@ export function runeProjectedPower(state: Pick<GameState, 'inventory'|'runes'>, 
   preview.runes[rune.slot - 1] = rune.id;
   return displayPower(state, preview);
 }
-export function runeDrawerItems(state: Pick<GameState, 'inventory'|'runes'>, hero: OwnedHero, slot: RuneSlot, set: RuneSet | 'all' = 'all') {
-  return state.runes.filter(rune => rune.slot === slot && (set === 'all' || rune.set === set))
-    .sort((a,b) => raritySchema.options.indexOf(b.rarity) - raritySchema.options.indexOf(a.rarity) || b.level - a.level
-      || runeProjectedPower(state,hero,b) - runeProjectedPower(state,hero,a) || a.id.localeCompare(b.id));
+export function runeDrawerItems(
+  state: Pick<GameState, 'inventory' | 'runes'> & Partial<Pick<GameState, 'roster'>>,
+  hero: OwnedHero,
+  slot: RuneSlot,
+  set: RuneSet | 'all' = 'all',
+  options?: RuneDrawerFilterOptions,
+) {
+  const freeOnly = options?.freeOnly === true;
+  const mainStat = options?.mainStat ?? 'all';
+  const roster = state.roster ?? [];
+  return state.runes.filter(rune =>
+    rune.slot === slot
+    && (set === 'all' || rune.set === set)
+    && (mainStat === 'all' || rune.main.stat === mainStat)
+    && (!freeOnly || !wornBy({ roster }, rune.id)),
+  ).sort((a, b) => raritySchema.options.indexOf(b.rarity) - raritySchema.options.indexOf(a.rarity) || b.level - a.level
+    || runeProjectedPower(state, hero, b) - runeProjectedPower(state, hero, a) || a.id.localeCompare(b.id));
+}
+export function compareRune(state: Pick<GameState, 'inventory' | 'runes'>, hero: OwnedHero, rune: Rune): RuneComparison {
+  const currentSlots = runeSlots(hero);
+  const beforeStats = heroStats(state, hero);
+  const beforePower = displayPower(state, hero);
+  const beforeSets = activeRuneSets(state, hero);
+  const before: RuneComparisonSnapshot = { stats: beforeStats, power: beforePower, sets: beforeSets };
+  if (currentSlots[rune.slot - 1] === rune.id) {
+    return {
+      before,
+      after: { stats: { ...beforeStats }, power: beforePower, sets: { ...beforeSets } },
+      delta: { power: 0, maxHp: 0, atk: 0, def: 0, spd: 0, critChance: 0, critDamage: 0 },
+      setChanges: [],
+    };
+  }
+  const nextRunes = [...currentSlots] as NonNullable<OwnedHero['runes']>;
+  nextRunes[rune.slot - 1] = rune.id;
+  const preview: OwnedHero = { ...hero, runes: nextRunes };
+  const afterStats = heroStats(state, preview);
+  const afterPower = displayPower(state, preview);
+  const afterSets = activeRuneSets(state, preview);
+  const after: RuneComparisonSnapshot = { stats: afterStats, power: afterPower, sets: afterSets };
+  const roundPct = (value: number) => {
+    const rounded = Math.round(value * CONFIG.runtime.percentPrecision) / CONFIG.runtime.percentPrecision;
+    return Math.abs(rounded) < 1e-6 ? 0 : rounded;
+  };
+  const delta = {
+    power: afterPower - beforePower,
+    maxHp: afterStats.maxHp - beforeStats.maxHp,
+    atk: afterStats.atk - beforeStats.atk,
+    def: afterStats.def - beforeStats.def,
+    spd: afterStats.spd - beforeStats.spd,
+    critChance: roundPct(afterStats.critChance - beforeStats.critChance),
+    critDamage: roundPct(afterStats.critDamage - beforeStats.critDamage),
+  };
+  const setChanges: RuneSetDelta[] = [];
+  for (const set of runeSetSchema.options) {
+    const beforeCount = beforeSets[set];
+    const afterCount = afterSets[set];
+    if (beforeCount === afterCount) continue;
+    setChanges.push({
+      set,
+      beforeCount,
+      afterCount,
+      gained2pc: beforeCount < 2 && afterCount >= 2,
+      lost2pc: beforeCount >= 2 && afterCount < 2,
+      gained4pc: beforeCount < 4 && afterCount >= 4,
+      lost4pc: beforeCount >= 4 && afterCount < 4,
+    });
+  }
+  return { before, after, delta, setChanges };
 }
 export function runeSalvageGold(rune: Rune) { return Math.round(CONFIG.runes.salvageBaseGold * CONFIG.runes.rarityMult[rune.rarity] + rune.spent * CONFIG.runes.salvageSpentFraction); }
 export function salvageRune(state: GameState, id: RuneId, reason: 'manual' | 'overflow' = 'manual') {
