@@ -29,6 +29,7 @@ import { rosterScroll, syncRosterRail } from './roster-scroll';
 import { heroFrameStyle } from './rarity-frame';
 import { heroGearStats, powerParts } from '../core/power';
 import { roleIconName } from './role-icons';
+import { formatReportCompact, formatReportDuration, formatReportInt, type BattleReportEncounter } from '../core/battle-report';
 
 export interface ManagementClient {
   snapshot(): Promise<ManagementSnapshot>;
@@ -234,6 +235,10 @@ export class ManagementView {
   private animationFrozen = false;
   private sequence = 0;
   private clientId = crypto.randomUUID();
+  private homePanel: 'formation' | 'report' = 'formation';
+  private reportMode: 'last' | 'live' = 'last';
+  private reportModeChosen = false;
+  private battleReportKey = '';
   private contentKey = '';
   private layoutPreset = '';
   private restoreFocusControl = '';
@@ -434,6 +439,20 @@ export class ManagementView {
     }
     this.contentKey = ''; this.renderNav(); this.renderContent();
   }
+  /** Dev hook for Battle Report screenshots and inspection. */
+  debugOpenBattleReport(mode?: 'last' | 'live'): void {
+    const state = this.snapshotValue; if (!state) return;
+    this.tab = 'home';
+    this.homePanel = 'report';
+    if (mode) {
+      this.reportMode = mode;
+      this.reportModeChosen = true;
+    }
+    this.contentKey = '';
+    this.battleReportKey = '';
+    this.renderNav();
+    this.renderContent();
+  }
   private isLive(generation: number): boolean { return !this.closed && this.generation === generation; }
   private isNewer(next: ManagementSnapshot, current: ManagementSnapshot | null): boolean {
     return current === null || next.revision > current.revision || next.revision === current.revision && next.tick >= current.tick;
@@ -443,7 +462,11 @@ export class ManagementView {
     try {
       const fresh = await this.client.snapshot(); if (!this.isLive(generation) || !this.isNewer(fresh, this.snapshotValue)) return;
       const prior = this.snapshotValue; this.acceptSnapshot(fresh); this.renderHeader(); this.renderNav();
-      if (!prior || this.contentSignature(prior) !== this.contentSignature(fresh)) { if (!this.dragging) this.renderContent(); }
+      if (!prior || this.contentSignature(prior) !== this.contentSignature(fresh)) {
+        if (!this.dragging) this.renderContent();
+      } else if (this.tab === 'home' && this.homePanel === 'report' && !this.dragging) {
+        this.patchBattleReport(fresh);
+      }
     } catch (error) { if (this.isLive(generation)) { this.message = `Management could not refresh: ${String(error)}`; this.renderStatus(); } }
   }
   private acceptSnapshot(next: ManagementSnapshot): void {
@@ -461,7 +484,7 @@ export class ManagementView {
   }
 
   private contentSignature(value: ManagementSnapshot): string {
-    const content = Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'revision' && key !== 'tick')); return JSON.stringify(content);
+    const content = Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'revision' && key !== 'tick' && key !== 'battleReport')); return JSON.stringify(content);
   }
   private renderHeader(): void {
     const state = this.snapshotValue; if (!state) return;
@@ -947,6 +970,27 @@ export class ManagementView {
       if (control === 'pay' && this.evolveReview) { const { action, revision } = this.evolveReview; this.evolveReview = null; this.restoreFocusControl = 'open-evolve'; this.contentKey = ''; this.renderContent(); void this.command(action, revision); return; }
       return;
     }
+    if (button.dataset.homePanel === 'formation' || button.dataset.homePanel === 'report') {
+      if (this.homePanel !== button.dataset.homePanel) {
+        this.client.cue?.('ui_click');
+        this.homePanel = button.dataset.homePanel;
+        this.battleReportKey = '';
+        this.contentKey = '';
+        this.renderContent();
+      }
+      return;
+    }
+    if (button.dataset.reportMode === 'last' || button.dataset.reportMode === 'live') {
+      const prevEffective = this.effectiveReportMode(state);
+      this.reportMode = button.dataset.reportMode;
+      this.reportModeChosen = true;
+      if (prevEffective !== this.reportMode || this.homePanel !== 'report') this.client.cue?.('ui_click');
+      this.homePanel = 'report';
+      this.battleReportKey = '';
+      this.contentKey = '';
+      this.renderContent();
+      return;
+    }
     if (button.dataset.openHero) { this.enterHeroes(); this.detailsReturnFocusControl = button.dataset.control ?? ''; this.restoreFocusControl = 'open-' + this.heroDetailTab; this.detailsOpener = this.tab === 'formation' ? 'formation' : 'heroes'; this.selectedHero = button.dataset.openHero; this.tab = 'heroes'; this.contentKey = ''; this.renderNav(); this.renderContent(); return; }
     if (button.dataset.runeSlot) { this.runeSlot = Number(button.dataset.runeSlot) as RuneSlot; this.runeOpen = true; this.runeFilter = 'all'; this.runeItem = ''; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.runeSelect) { this.runeSlot = Number(button.dataset.runeSelect) as RuneSlot; this.runeItem = ''; this.contentKey = ''; this.renderContent(); return; }
@@ -1121,7 +1165,7 @@ export class ManagementView {
     const state = this.snapshotValue; if (!state || this.closed) return;
     if (this.evolveReview && !state.roster.some(hero => hero.id === this.evolveReview?.action.heroId)) this.evolveReview = null;
     const evolveToken = this.evolveReview ? `${this.evolveReview.action.heroId}:${this.evolveReview.action.rank}` : '';
-    const signature = `${this.root.dataset.preset}:${this.tab}:${this.gearPage}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${evolveToken}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.enhancePanel}:${this.enhancePicker}:${this.enhanceTarget}:${this.enhanceResult?.attempts}:${this.enhanceFeedback}:${this.runeOpen}:${this.runeSlot}:${this.runeItem}:${this.runeFilter}:${this.runeEnhance}:${this.runePicker}:${this.runeTarget}:${this.runeResult?.attempts}:${this.runeNote}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}`;
+    const signature = `${this.root.dataset.preset}:${this.tab}:${this.homePanel}:${this.reportMode}:${this.reportModeChosen}:${this.gearPage}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${evolveToken}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.enhancePanel}:${this.enhancePicker}:${this.enhanceTarget}:${this.enhanceResult?.attempts}:${this.enhanceFeedback}:${this.runeOpen}:${this.runeSlot}:${this.runeItem}:${this.runeFilter}:${this.runeEnhance}:${this.runePicker}:${this.runeTarget}:${this.runeResult?.attempts}:${this.runeNote}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}`;
     if (signature === this.contentKey || this.rosterPanning()) return;
     if (this.formationGesture) { this.deferredFormationRender = true; return; }
     this.tooltip.hide();
@@ -1167,6 +1211,97 @@ export class ManagementView {
     }
     if (this.revealUi && !this.revealHost.hidden) this.drawReveal();
   }
+  private effectiveReportMode(state: ManagementSnapshot): 'last' | 'live' {
+    if (!this.reportModeChosen && state.battleReport.last === null) return 'live';
+    return this.reportMode;
+  }
+  private buildBattleReportParts(state: ManagementSnapshot): { key: string; metaHtml: string; bodyHtml: string; effectiveMode: 'last' | 'live' } {
+    const effectiveMode = this.effectiveReportMode(state);
+    const encounter: BattleReportEncounter | null = effectiveMode === 'last' ? state.battleReport.last : state.battleReport.live;
+    const preset = this.root.dataset.preset ?? '1280';
+    const compact = preset === '960';
+    const key = encounter
+      ? `${preset}:${effectiveMode}:${this.portraits.size}:${encounter.encounter}:${encounter.stage}:${encounter.stageLabel}:${encounter.outcome}:${encounter.wave}:${encounter.totalWaves}:${formatReportDuration(encounter.durationSeconds)}:${encounter.mvpHeroId ?? ''}:${JSON.stringify(encounter.heroes)}`
+      : `${preset}:${effectiveMode}:empty`;
+
+    if (!encounter) {
+      const metaHtml = `<span class="br-pill" data-outcome="empty">No completed fight yet</span>`;
+      const bodyHtml = `<div class="br-empty"><p>Finish an encounter to record a Last fight breakdown.</p>${button('report-switch-live', 'Switch to Live', 'data-report-mode="live"', { primary: true, className: 'br-empty-btn' })}</div>`;
+      return { key, metaHtml, bodyHtml, effectiveMode };
+    }
+
+    const duration = formatReportDuration(encounter.durationSeconds);
+    const pillText = encounter.outcome === 'clear'
+      ? `${encounter.stageLabel} · Clear · ${duration}`
+      : encounter.outcome === 'loss'
+        ? `${encounter.stageLabel} · Defeat · ${duration}`
+        : `${encounter.stageLabel} · W${encounter.wave}/${encounter.totalWaves} · ${duration}`;
+    const totalHs = encounter.totals.healing + encounter.totals.shieldAbsorbed;
+    const totalsTitle = `Party totals — Damage: ${formatReportInt(encounter.totals.damageDealt)} · Healing: ${formatReportInt(encounter.totals.healing)} · Shield absorbed: ${formatReportInt(encounter.totals.shieldAbsorbed)} · Taken: ${formatReportInt(encounter.totals.damageTaken)}`;
+    const metaHtml = `<span class="br-pill" data-outcome="${encounter.outcome}">${esc(pillText)}</span>`
+      + `<span class="br-totals" title="${esc(totalsTitle)}">DMG ${formatReportCompact(encounter.totals.damageDealt)} · H/S ${formatReportCompact(totalHs)} · TKN ${formatReportCompact(encounter.totals.damageTaken)}</span>`;
+
+    const slotLabels = ['FRONT', 'MID', 'REAR'] as const;
+    const heroes = encounter.heroes.slice(0, 3);
+    const maxDmg = Math.max(1, ...heroes.map(hero => hero.damageDealt));
+    const maxHs = Math.max(1, ...heroes.map(hero => hero.healing + hero.shieldAbsorbed));
+    const maxTaken = Math.max(1, ...heroes.map(hero => hero.damageTaken));
+
+    const rows = heroes.map(hero => {
+      const role = getPartyHeroDefinition(hero.heroId).role;
+      const isMvp = encounter.mvpHeroId === hero.heroId;
+      const isKo = hero.deaths > 0;
+      const healShield = hero.healing + hero.shieldAbsorbed;
+      const dmgPct = encounter.totals.damageDealt > 0 ? Math.round((hero.damageDealt / encounter.totals.damageDealt) * 100) : 0;
+      const dmgBar = hero.damageDealt > 0 ? Math.max(3, Math.round((hero.damageDealt / maxDmg) * 100)) : 0;
+      const hsTotalBar = healShield > 0 ? Math.max(3, Math.round((healShield / maxHs) * 100)) : 0;
+      const healBar = hero.healing > 0 ? Math.round((hero.healing / healShield) * hsTotalBar) : 0;
+      const shdBar = Math.max(0, hsTotalBar - healBar);
+      const takenBar = hero.damageTaken > 0 ? Math.max(3, Math.round((hero.damageTaken / maxTaken) * 100)) : 0;
+
+      const countText = compact
+        ? `${hero.critCount} cr · ${hero.skillCasts} sk`
+        : `${hero.critCount} crit${hero.critCount === 1 ? '' : 's'} · ${hero.skillCasts} skill${hero.skillCasts === 1 ? '' : 's'}`;
+      const countTitle = `${hero.critCount} crit${hero.critCount === 1 ? '' : 's'}, ${hero.skillCasts} active skill cast${hero.skillCasts === 1 ? '' : 's'}`;
+      const dmgTitle = `Damage dealt: ${formatReportInt(hero.damageDealt)} (${dmgPct}% of party)`;
+      const hsTitle = `Healing: ${formatReportInt(hero.healing)} · Shield absorbed: ${formatReportInt(hero.shieldAbsorbed)}`;
+      const takenTitle = `Damage taken: ${formatReportInt(hero.damageTaken)} (HP lost + shield absorbed)`;
+      const aria = `${shortName(hero.heroId)}, ${slotLabels[hero.slot]}${isMvp ? ', MVP' : ''}${isKo ? ', knocked out' : ''}. Damage ${formatReportInt(hero.damageDealt)} (${dmgPct}%), Heal and Shield ${formatReportInt(healShield)}, Taken ${formatReportInt(hero.damageTaken)}. Open hero details.`;
+
+      return `<button type="button" class="br-row${isMvp ? ' is-mvp' : ''}${isKo ? ' is-ko' : ''}" data-open-hero="${esc(hero.heroId)}" ${control(`br-hero-${hero.heroId}`)} aria-label="${esc(aria)}">`
+        + `<span class="br-avatar">${this.portrait(hero.heroId, 1)}</span>`
+        + `<span class="br-ident">`
+          + `<span class="br-ident-top">${roleBadge(role)}<b class="br-name">${esc(shortName(hero.heroId))}</b>${isMvp ? '<i class="br-badge br-mvp">MVP</i>' : ''}${isKo ? '<i class="br-badge br-ko">KO</i>' : ''}</span>`
+          + `<span class="br-ident-sub"><span class="br-slot">${slotLabels[hero.slot]}</span><small class="br-counts" title="${esc(countTitle)}">${esc(countText)}</small></span>`
+        + `</span>`
+        + `<span class="br-bars">`
+          + `<span class="br-metric br-dmg" title="${esc(dmgTitle)}"><span class="br-mhead"><span class="br-mlabel">DMG</span><span class="br-mval">${formatReportCompact(hero.damageDealt)} <em>${dmgPct}%</em></span></span><span class="br-track"><i class="br-fill br-fill-dmg" style="width:${dmgBar}%"></i></span></span>`
+          + `<span class="br-metric br-hs" title="${esc(hsTitle)}"><span class="br-mhead"><span class="br-mlabel">HEAL/SHD</span><span class="br-mval">${formatReportCompact(healShield)}</span></span><span class="br-track"><i class="br-fill br-fill-heal" style="width:${healBar}%"></i><i class="br-fill br-fill-shd" style="width:${shdBar}%"></i></span></span>`
+          + `<span class="br-metric br-taken" title="${esc(takenTitle)}"><span class="br-mhead"><span class="br-mlabel">TAKEN</span><span class="br-mval">${formatReportCompact(hero.damageTaken)}</span></span><span class="br-track"><i class="br-fill br-fill-taken" style="width:${takenBar}%"></i></span></span>`
+        + `</span>`
+        + `</button>`;
+    }).join('');
+
+    return { key, metaHtml, bodyHtml: `<div class="br-rows">${rows}</div>`, effectiveMode };
+  }
+  private patchBattleReport(state: ManagementSnapshot): void {
+    const metaHost = this.main.querySelector<HTMLElement>('[data-battle-report-meta]');
+    const bodyHost = this.main.querySelector<HTMLElement>('[data-battle-report-body]');
+    if (!metaHost || !bodyHost) return;
+    const { key, metaHtml, bodyHtml, effectiveMode } = this.buildBattleReportParts(state);
+    if (key === this.battleReportKey) return;
+    this.battleReportKey = key;
+    const active = document.activeElement;
+    const bodyFocusControl = active instanceof HTMLElement && bodyHost.contains(active) ? active.dataset.control ?? '' : '';
+    metaHost.innerHTML = metaHtml;
+    bodyHost.innerHTML = bodyHtml;
+    for (const btn of this.main.querySelectorAll<HTMLButtonElement>('[data-report-mode]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.reportMode === effectiveMode));
+    }
+    if (bodyFocusControl) {
+      bodyHost.querySelector<HTMLElement>(`[data-control="${CSS.escape(bodyFocusControl)}"]`)?.focus({ preventScroll: true });
+    }
+  }
   private home(state: ManagementSnapshot): [string, string] {
     const progress = state.progress.kind === 'HALL' ? state.progress.campaign : state.progress, stage = progress.kind === 'BOSS_READY' ? progress.bossStage : progress.stage;
     const label = progress.kind === 'BOSS_READY' ? 'Boss ready' : progress.kind === 'BOSS_FIGHT' ? 'Boss fight' : progress.kind === 'FARMING' ? `Farming ${CONFIG.stages[progress.stage - 1]?.id ?? ''}` : progress.kind === 'COMPLETE' ? 'Campaign complete' : `Pushing ${CONFIG.stages[stage - 1]?.id ?? ''}`;
@@ -1177,6 +1312,24 @@ export class ManagementView {
         <span>${['FRONT','MIDDLE','REAR'][i]}</span><span class="camp-portrait">${this.portrait(id, scale)}</span>
         <b>${esc(shortName(id))}</b><small>${esc(heroRankLabel(hero?.level ?? 1, hero?.evolve ?? 0))} · HP ${fmt(hp)}</small>${roleBadge(getPartyHeroDefinition(id).role)}</button>`;
     }).join('');
+    const reportParts = this.homePanel === 'report' ? this.buildBattleReportParts(state) : null;
+    this.battleReportKey = reportParts?.key ?? '';
+    const effectiveMode = reportParts?.effectiveMode ?? this.effectiveReportMode(state);
+    const formationHeader = `<div class="br-head">`
+      + `<div class="br-seg-group" role="group" aria-label="Home camp view">`
+        + `<button type="button" class="br-seg" data-home-panel="formation" ${control('home-panel-formation')} aria-pressed="${this.homePanel === 'formation'}">Formation</button>`
+        + `<button type="button" class="br-seg" data-home-panel="report" ${control('home-panel-report')} aria-pressed="${this.homePanel === 'report'}">Battle Report</button>`
+      + `</div>`
+      + (this.homePanel === 'report'
+        ? `<div class="br-seg-group br-sub-group" role="group" aria-label="Battle report timeframe">`
+          + `<button type="button" class="br-seg br-sub-seg" data-report-mode="last" ${control('report-mode-last')} aria-pressed="${effectiveMode === 'last'}">Last fight</button>`
+          + `<button type="button" class="br-seg br-sub-seg" data-report-mode="live" ${control('report-mode-live')} aria-pressed="${effectiveMode === 'live'}">Live</button>`
+        + `</div>`
+        : '')
+      + `</div>`;
+    const formationBody = this.homePanel === 'report' && reportParts
+      ? `<div class="br-meta" data-battle-report-meta>${reportParts.metaHtml}</div><div class="br-body" data-battle-report-body>${reportParts.bodyHtml}</div>`
+      : `<div class="px-home-party">${party}</div>`;
     const reserves = state.roster.filter(hero => !state.partyIds.includes(hero.id));
     const bench = reserves.slice(0, 5).map(hero => this.portrait(hero.id)).join('');
     const campaignAction = state.progress.kind !== 'HALL' && progress.kind === 'BOSS_READY' ? button('home-fight-boss', 'Fight boss', 'data-action="retry"', { primary: true, className: 'px-large-action' }) : '';
@@ -1191,7 +1344,7 @@ export class ManagementView {
       <section class="px-home-offline"><h3>Offline progress</h3><p class="camp-sub">Farm ${esc(state.offline.stageId)} · ${state.offline.capHours} hour cap</p>
         <dl class="camp-yields"><div><dt>Gold / hour</dt><dd>${fmt(state.offline.goldPerHour)}</dd></div><div><dt>XP / hero / hour</dt><dd>${fmt(state.offline.xpPerHour)}</dd></div></dl>
         <p class="camp-note">Estimated earnings. Chest progress carries over.</p></section>
-      <section class="px-home-formation"><h3>Formation</h3><div class="px-home-party">${party}</div></section>
+      <section class="px-home-formation" data-home-panel-view="${this.homePanel}">${formationHeader}${formationBody}</section>
       <section class="px-home-roster"><h3>Roster</h3><div class="roster-count"><b>${state.roster.length}</b> / ${CONFIG.heroes.length} heroes owned</div>
         <div class="roster-meter" aria-hidden="true">${CONFIG.heroes.map((_, i) => `<i class="${i < state.roster.length ? 'owned' : ''}"></i>`).join('')}</div>
         <p class="camp-sub"><i class="ticket-icon"></i> ${state.tickets} Normal · ${state.eliteTickets} Elite</p>

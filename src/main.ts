@@ -406,7 +406,7 @@ document.addEventListener('visibilitychange', () => {
 });
 const debug: GameDebug = {
   getState: () => cloneState(state),
-  step: (ticks = 1) => { if (hidden || restoring || checkpointBlocked || failedSave) throw new Error('Hidden state or save restoration blocks simulation input'); if (!paused) throw new Error('Pause before stepping'); step(state, ticks); render(); return cloneState(state); },
+  step: (ticks = 1) => { if (hidden || restoring || checkpointBlocked || failedSave) throw new Error('Hidden state or save restoration blocks simulation input'); if (!paused) throw new Error('Pause before stepping'); step(state, ticks); managementAuthority.observeBattle(); render(); return cloneState(state); },
   pause: () => { if (hidden || restoring || checkpointBlocked || failedSave) return; paused = true; managementAuthority.setPaused(true); render(); }, resume: () => { if (hidden || restoring || checkpointBlocked || failedSave) return; paused = false; managementAuthority.setPaused(false); lastFrame = performance.now(); render(); }, isPaused: () => paused,
   input: value => { action(value); return cloneState(state); },
   setSeed: seed => { if (hidden || restoring || checkpointBlocked || failedSave) throw new Error('Hidden state or save restoration blocks state changes'); replaceSelectedState(newSelectedState(seed)); renderer.ui.resetHistory(); accumulatorMs = 0; paused = true; managementAuthority.setPaused(true); render(); return cloneState(state); },
@@ -459,6 +459,9 @@ if (import.meta.env.DEV) window.__management = {
   openProgression: async (tab: 'levelUp' | 'evolve' | 'roster', heroId?: string, confirm = false) => {
     await openManagement('heroes'); managementView?.debugOpenProgression(tab, heroId, confirm);
   },
+  openBattleReport: async (mode?: 'last' | 'live') => {
+    await openManagement('home'); managementView?.debugOpenBattleReport(mode);
+  },
   freezeAnimation: (frozen: boolean) => { renderer.ui.animationFrozen = frozen; managementView?.freezeAnimation(frozen); render(); },
 };
 void startDesktop({ flushSave: () => { if (!hidden) save(); }, setQuit: handler => renderer.ui.setQuitHandler(handler),
@@ -469,11 +472,14 @@ void startDesktop({ flushSave: () => { if (!hidden) save(); }, setQuit: handler 
 if (new URLSearchParams(location.search).has('shot')) document.body.classList.add('shot');
 void debug.whenReady().then(() => { if (debug.getAssetErrors().length) showNotice('Some UI/art unavailable; see __game.getAssetErrors().'); });
 function frame(now: number): void {
-  if (!hidden && !restoring && !failedSave && !checkpointBlocked) absorbVisibleFrame(now - lastFrame);
+  if (!hidden && !restoring && !failedSave && !checkpointBlocked) {
+    absorbVisibleFrame(now - lastFrame);
+    managementAuthority.observeBattle();
+  }
   lastFrame = now; audio.consume(state.events); render();
   if (!hidden && now - lastSave >= CONFIG.runtime.autosaveSeconds * 1000) { save(); lastSave = now; }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-declare global { interface Window { __management?: { snapshot(): ReturnType<typeof managementAuthority.snapshot>; execute(value: unknown): ReturnType<typeof managementAuthority.execute>; compare(heroId: string, gearId: string): ReturnType<typeof managementAuthority.compareGear>; openGear(step: 'items' | 'drawer' | 'detail' | 'enhance' | 'picker' | 'result', heroId?: string, slot?: 'weapon' | 'armor' | 'charm', gearId?: string): Promise<void>; openRunes(step: 'tab' | 'drawer' | 'detail' | 'enhance' | 'picker' | 'result', heroId?: string, slot?: 1|2|3|4|5|6, runeId?: string): Promise<void>; openProgression(tab: 'levelUp' | 'evolve' | 'roster', heroId?: string, confirm?: boolean): Promise<void>; freezeAnimation(frozen: boolean): void } } }
+declare global { interface Window { __management?: { snapshot(): ReturnType<typeof managementAuthority.snapshot>; execute(value: unknown): ReturnType<typeof managementAuthority.execute>; compare(heroId: string, gearId: string): ReturnType<typeof managementAuthority.compareGear>; openGear(step: 'items' | 'drawer' | 'detail' | 'enhance' | 'picker' | 'result', heroId?: string, slot?: 'weapon' | 'armor' | 'charm', gearId?: string): Promise<void>; openRunes(step: 'tab' | 'drawer' | 'detail' | 'enhance' | 'picker' | 'result', heroId?: string, slot?: 1|2|3|4|5|6, runeId?: string): Promise<void>; openProgression(tab: 'levelUp' | 'evolve' | 'roster', heroId?: string, confirm?: boolean): Promise<void>; openBattleReport(mode?: 'last' | 'live'): Promise<void>; freezeAnimation(frozen: boolean): void } } }
