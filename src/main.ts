@@ -87,9 +87,11 @@ let rewardToastTimer = 0, goalChipAt = 0, goalChipKey = '';
 let rewardBaseline: LiveAlertBaseline | null = null;
 const pendingUnlockAlerts: UnlockAlert[] = [];
 let activeUnlockJump: UnlockJump | null = null;
+let unlockToastActive = false;
 function hideRewardToast(): void {
   window.clearTimeout(rewardToastTimer);
   rewardToastTimer = 0;
+  unlockToastActive = false;
   activeUnlockJump = null;
   rewardToast.dataset.interactive = 'false';
   rewardToast.hidden = true;
@@ -111,7 +113,7 @@ rewardToast.addEventListener('keydown', event => {
 });
 /** Compact reward toast (top-left loot row): what was gained, with icons. Hidden while management is open. */
 function showRewardToast(heading: string, lines: ToastLine[]): void {
-  if (!managementRoot.hidden || !lines.length || !legendaryToast.hidden || activeUnlockJump) return;
+  if (!managementRoot.hidden || !lines.length || !legendaryToast.hidden || unlockToastActive) return;
   activeUnlockJump = null;
   rewardToast.dataset.interactive = 'false';
   rewardToast.removeAttribute('tabindex');
@@ -132,6 +134,7 @@ function showRewardToast(heading: string, lines: ToastLine[]): void {
 function showUnlockToast(alert: UnlockAlert): void {
   if (!managementRoot.hidden || !legendaryToast.hidden) return;
   const interactive = !('__TAURI_INTERNALS__' in window);
+  unlockToastActive = true;
   activeUnlockJump = interactive ? alert.jump : null;
   rewardToast.dataset.interactive = String(interactive);
   if (interactive) {
@@ -164,7 +167,7 @@ function flushPendingUnlockAlerts(): void {
     managementView?.presentUnlockNotice(alert.heading, alert.detail);
     return;
   }
-  if (!legendaryToast.hidden || activeUnlockJump) return;
+  if (!legendaryToast.hidden || unlockToastActive) return;
   const alert = pendingUnlockAlerts.shift()!;
   showUnlockToast(alert);
 }
@@ -182,7 +185,7 @@ function trackRewards(): void {
     }
   }
   flushPendingUnlockAlerts();
-  if (liveToast && !activeUnlockJump) showRewardToast(liveToast.heading, liveToast.lines);
+  if (liveToast && !unlockToastActive) showRewardToast(liveToast.heading, liveToast.lines);
 }
 /** Speed toggle label and the compact next-goal chip (refreshed at most twice a second). */
 function renderCompactHud(): void {
