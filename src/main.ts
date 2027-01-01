@@ -89,7 +89,7 @@ const walletView = (value: GameState): WalletView => ({ gold: value.gold, ticket
   materials: { tomes: value.materials.tomes, rations: { ...value.materials.rations } }, roster: value.roster.map(hero => ({ id: hero.id, stones: hero.stones })) });
 /** Compact reward toast (top-left loot row): what was gained, with icons. Hidden while management is open. */
 function showRewardToast(heading: string, gains: Gain[]): void {
-  if (!managementRoot.hidden || !gains.length || !legendaryToast.hidden) return;
+  if (!managementRoot.hidden || renderer.ui.welcome !== null || !gains.length || !legendaryToast.hidden) return;
   rewardToast.replaceChildren();
   const title = document.createElement('b'); title.textContent = heading; rewardToast.append(title);
   for (const gain of gains.slice(0, 3)) {
@@ -104,7 +104,11 @@ function showRewardToast(heading: string, gains: Gain[]): void {
 }
 /** Live feedback: a finished walkthrough step, or Rations found in battle (stage clears and chests). Offline gains use the welcome panel. */
 function trackRewards(): void {
-  if (rewardBaseline?.state !== state) { rewardBaseline = { state, step: state.quests.step, wallet: walletView(state) }; return; }
+  if (rewardBaseline?.state !== state || renderer.ui.welcome !== null) {
+    if (renderer.ui.welcome !== null) rewardToast.hidden = true;
+    rewardBaseline = { state, step: state.quests.step, wallet: walletView(state) };
+    return;
+  }
   const before = rewardBaseline, after = walletView(state);
   if (state.quests.step > before.step && before.step < guideSteps.length) {
     const step = guideSteps[before.step]!;
@@ -123,7 +127,8 @@ function renderCompactHud(): void {
     speedButton.setAttribute('aria-label', `Battle speed ${state.speed}x. Activate for ${state.speed === 3 ? 1 : state.speed + 1}x. Offline rewards are not affected.`);
     speedButton.dataset.speed = String(state.speed); resize();
   }
-  const now = performance.now(); if (now - goalChipAt < 500) return; goalChipAt = now;
+  const now = performance.now(); if (now - goalChipAt < 500 && renderer.ui.welcome === null) return; goalChipAt = now;
+  if (renderer.ui.welcome !== null) { goalChipKey = ''; goalChip.hidden = true; return; }
   const goal = nextGoal(state);
   const key = goal ? `${goal.id}:${goal.value}/${goal.target}` : '';
   if (key === goalChipKey) return; goalChipKey = key;

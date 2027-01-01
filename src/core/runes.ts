@@ -87,11 +87,14 @@ export function clearRuneDrop(state: GameState, stage: number, first: boolean) {
   if (first) for (let i = 0; i < CONFIG.runes.firstClearCount; i++) addRune(state, stage);
   else if (draw(state) < CONFIG.runes.farmDropChance) addRune(state, stage);
 }
-export function offlineRuneDrops(state: GameState, stage: number, clears: number) {
-  if (state.highestCleared < CONFIG.runes.unlockStage || stage < CONFIG.runes.unlockStage) return 0;
-  let count = 0;
-  for (let i = 0; i < clears; i++) if (draw(state) < CONFIG.runes.offlineDropChance) { addRune(state, stage); count++; }
-  return count;
+export function offlineRuneDrops(state: GameState, stage: number, clears: number): { kept: number; salvaged: number } {
+  if (state.highestCleared < CONFIG.runes.unlockStage || stage < CONFIG.runes.unlockStage) return { kept: 0, salvaged: 0 };
+  let kept = 0, salvaged = 0;
+  for (let i = 0; i < clears; i++) if (draw(state) < CONFIG.runes.offlineDropChance) {
+    const rune = addRune(state, stage);
+    if (state.runes.at(-1)?.id === rune.id) kept++; else salvaged++;
+  }
+  return { kept, salvaged };
 }
 export function setRuneLocked(state: GameState, id: RuneId, locked: boolean) {
   const rune = state.runes.find(value => value.id === id); if (!rune) return false;

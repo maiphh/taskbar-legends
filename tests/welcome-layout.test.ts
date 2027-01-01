@@ -13,6 +13,7 @@ describe('welcome return layout', () => {
   it.each([480, 640, 960, 1280])('keeps every block inside the %i source-pixel frame without overlaps', width => {
     for (const rewards of [3, 4]) {
       const layout = welcomeLayout(width, rewards);
+      expect(layout.extras).toBeNull();
       expect(inside({ x: 0, y: 0, width, height: 488 }, layout.panel)).toBe(true);
       const local = { x: 0, y: 0, width: layout.panel.width, height: layout.panel.height };
       for (const item of [layout.close, layout.capBar, layout.party, layout.collect, ...layout.rewards, ...layout.heroes]) expect(inside(local, item)).toBe(true);
@@ -22,6 +23,26 @@ describe('welcome return layout', () => {
       for (let i = 1; i < layout.heroes.length; i += 1) expect(overlaps(layout.heroes[i - 1]!, layout.heroes[i]!)).toBe(false);
       for (const tile of layout.rewards) { expect(overlaps(tile, layout.party)).toBe(false); expect(overlaps(tile, layout.collect)).toBe(false); }
       for (const hero of layout.heroes) expect(overlaps(hero, layout.collect)).toBe(false);
+    }
+  });
+
+  it.each([480, 640, 960, 1280])('places the extras strip cleanly inside the %i frame without overlaps or cropped stands', width => {
+    for (const rewards of [3, 4]) {
+      const layout = welcomeLayout(width, rewards, 0, true);
+      expect(inside({ x: 0, y: 0, width, height: 488 }, layout.panel)).toBe(true);
+      expect(layout.extras).not.toBeNull();
+      const extras = layout.extras!;
+      const local = { x: 0, y: 0, width: layout.panel.width, height: layout.panel.height };
+      for (const item of [layout.close, layout.capBar, extras, layout.party, layout.collect, ...layout.rewards, ...layout.heroes]) {
+        expect(inside(local, item)).toBe(true);
+      }
+      for (const tile of layout.rewards) expect(overlaps(extras, tile)).toBe(false);
+      expect(overlaps(extras, layout.party)).toBe(false);
+      expect(overlaps(extras, layout.collect)).toBe(false);
+      for (const hero of layout.heroes) {
+        expect(overlaps(extras, hero)).toBe(false);
+        expect(hero.height - layout.badgeHeight).toBeGreaterThanOrEqual(TALLEST_HERO_PX);
+      }
     }
   });
 
