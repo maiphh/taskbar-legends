@@ -1030,12 +1030,72 @@ body.compact-shell #compact-menu-button { width:calc(48px * var(--z)); height:ca
 
 /* The stash and upgrade lists share the space above the footer with their inspector. */
 .px-menu[data-layout="v2"] main:has(.gear-collection) { display:flex; flex-direction:column; }
+.stash-shell { display:flex; flex-direction:column; flex:1; min-height:0; }
+.stash-header, .upgrades-header { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; flex:none; }
+.stash-header h2, .upgrades-header h2 { margin:0; }
+.stash-bag-count { color:#c6c0b9; font:12px/16px var(--game-font); margin-right:auto; }
+.stash-bag-count b { color:#f2e9cf; }
+.upgrades-sort-group { display:inline-flex; align-items:center; gap:6px; margin-left:auto; }
 .gear-collection { display:grid; flex:1; min-height:0; grid-template-columns:minmax(0,1fr) 280px; gap:12px; margin-bottom:48px; }
-[data-preset="960"] .gear-collection { margin-bottom:0; }
+[data-preset="960"] .gear-collection { margin-bottom:52px; }
 .gear-collection-list { display:flex; flex-direction:column; min-height:0; }
+.gear-collection-list .px-filters { position:static; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:8px; }
+.gear-collection-list .px-grid { display:grid; grid-template-columns:repeat(auto-fill, 48px); grid-auto-rows:48px; gap:6px; align-content:start; padding:2px; }
+.gear-collection-list .px-slot { width:48px; height:48px; }
 .gear-collection .px-urows { height:auto; }
-.gear-collection .gear-stash-inspector { padding:4px; }
-.gear-collection .gear-stash-inspector h3 { font-size:16px; }
+.gear-collection .gear-stash-inspector { padding:4px; display:flex; flex-direction:column; min-height:0; }
+.gear-collection .gear-stash-inspector h3 { font-size:16px; margin:0 0 2px; }
+.gear-collection .gear-stash-inspector p { margin:2px 0; }
+.stash-lock-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:6px; }
+.stash-insp-foot, .upgrades-insp-foot { flex-direction:column; gap:6px; }
+.stash-salvage-confirm { flex:none; padding:6px 8px; border-top:1px solid #536276; background:#1c2532; }
+.stash-salvage-confirm p { margin:0 0 6px; color:#f2e9cf; font:12px/16px var(--game-font); }
+.stash-salvage-confirm b { color:#ffe38c; }
+.stash-confirm-foot { padding:0; gap:6px; }
+.stash-confirm-foot .px-btn { min-width:0; }
+.px-urow-top { display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0; }
+.px-urow-sub { display:block; color:#d7d0c4; font:11px/15px var(--game-font); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.px-urow-badges { display:inline-flex; align-items:center; gap:4px; flex:none; }
+.px-urow-party, .px-urow-rate { display:inline-block; padding:1px 4px; font:700 10px/13px var(--game-font); border:1px solid #536276; background:#17212d; color:#b8c4cf; }
+.px-urow-party[data-party="true"] { border-color:#72a898; background:#182b2e; color:#a7e7d8; }
+.px-urow-rate[data-rate="high"] { border-color:#5b9c96; color:#80ded7; }
+.px-urow-rate[data-rate="mid"] { border-color:#a5894b; color:#e6bf73; }
+.px-urow-rate[data-rate="low"] { border-color:#a45e53; color:#eb9280; }
+.px-urow-rate[data-rate="max"] { border-color:#6d6758; color:#c6c0b9; }
+.upgrades-insp-meta { display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+.upgrades-stat-box { background:#1a2230; border:1px solid #48566a; padding:6px 8px; margin:4px 0; }
+.upgrades-stat-box small { display:block; margin-bottom:2px; }
+.upgrades-stat-current { color:#d8d2c7; font:12px/16px var(--game-font); }
+.upgrades-stat-next { color:#a7e7e1; font:700 12px/16px var(--game-font); }
+.upgrades-feedback { padding:5px 7px; border:1px solid #536276; background:#1b2633; font:700 11px/15px var(--game-font); margin-top:4px; }
+.upgrades-feedback[data-outcome="success"] { border-color:#6ca882; background:#1b2e26; color:#cbe8b8; }
+.upgrades-feedback[data-outcome="fail"] { border-color:#a86458; background:#2e1d20; color:#f0a899; }
+.bulk-salvage-modal { width:min(460px,calc(100% - 24px)); max-height:calc(100% - 24px); overflow:auto; display:flex; flex-direction:column; gap:10px; padding:14px 16px; color:#f2e9cf; font:12px/16px var(--game-font); }
+.bulk-salvage-modal h3 { margin:0; font:700 16px/20px var(--game-font); color:#f6e2ba; }
+.bulk-salvage-protect { margin:0; color:#a7e7d8; font:11px/15px var(--game-font); }
+.bulk-salvage-presets { display:flex; flex-wrap:wrap; gap:6px; }
+.bulk-salvage-presets .px-btn { flex:1 1 auto; }
+.bulk-salvage-guard { display:flex; align-items:center; }
+.px-menu[data-layout="v2"] .bulk-salvage-guard .px-toggle { min-height:28px; height:28px; }
+.bulk-salvage-summary { display:flex; flex-direction:column; gap:6px; padding:8px 10px; background:#171f2b; border:1px solid #536276; }
+.bulk-salvage-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.bulk-salvage-row b { color:#f2e9cf; }
+.bulk-salvage-breakdown { display:flex; flex-wrap:wrap; gap:6px 12px; font:11px/15px var(--game-font); color:#c6c0b9; }
+.bulk-salvage-tier { display:inline-flex; align-items:center; gap:4px; }
+.bulk-salvage-payout b { display:inline-flex; align-items:center; gap:4px; color:#ffe38c; font:700 14px/18px var(--game-font); }
+.bulk-salvage-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.px-menu[data-layout="v2"] .stash-header .px-btn,
+.px-menu[data-layout="v2"] .bulk-salvage-presets .px-btn,
+.px-menu[data-layout="v2"] .bulk-salvage-actions .px-btn,
+.px-menu[data-layout="v2"] .gear-stash-inspector .px-btn { height:32px; min-height:32px; }
+.px-menu[data-layout="v2"] .stash-header .px-btn-label,
+.px-menu[data-layout="v2"] .bulk-salvage-presets .px-btn-label,
+.px-menu[data-layout="v2"] .bulk-salvage-actions .px-btn-label,
+.px-menu[data-layout="v2"] .gear-stash-inspector .px-btn-label { overflow:visible; }
+[data-preset="960"] .stash-header, [data-preset="960"] .upgrades-header { margin-bottom:4px; gap:6px; }
+[data-preset="960"] .gear-collection { grid-template-columns:minmax(0,1fr) 264px; gap:8px; }
+[data-preset="960"] .gear-collection-list .px-filters { gap:4px; margin-bottom:6px; }
+[data-preset="960"] .bulk-salvage-modal { gap:8px; padding:10px 12px; }
 .gear-collection .px-urows > button + button { margin:0; }
 body.management-window #management-app[data-layout="v2"][data-preset="960"] main:has(.gear-collection) { height:calc(var(--px-v2-height,640px) - 184px); }
 

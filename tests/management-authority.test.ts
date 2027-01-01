@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/config';
+import { salvageGold } from '../src/core/economy';
 import { createState } from '../src/core/game';
 import { gearTemplateId, itemId } from '../src/core/model';
 import type { Gear } from '../src/core/model';
@@ -150,4 +151,85 @@ it('requires the exact wearer for removal and salvages a free unlocked item once
   const gold = Math.round(item.spent * CONFIG.runtime.salvageSpentPct + CONFIG.runtime.salvageBase * CONFIG.gear.rarityMult[item.rarity]);
   expect(sold.snapshot.gold).toBe(state.gold + gold);
   expect(authority.execute(request(1, 'confirm', salvage))).toEqual(sold);
+});
+
+describe('management authority salvageMany', () => {
+  it('commits exact gold payout, skips protected/enhanced/missing/duplicate IDs, increments revision once, and replays idempotently', () => {
+    const state = createState(72);
+    const freeCommon = sampleGear(state);
+    const freeRare: Gear = { ...sampleGear(state), rarity: 'rare', templateId: gearTemplateId('weapon', 'rare') };
+    const enhancedFree: Gear = { ...sampleGear(state), rarity: 'common', level: 2, spent: 250 };
+    const lockedFree: Gear = { ...sampleGear(state), rarity: 'common', locked: true };
+    const equippedItem = sampleGear(state);
+    const untouchedDrop = sampleGear(state);
+    state.inventory.push(freeCommon, freeRare, enhancedFree, lockedFree, equippedItem, untouchedDrop);
+    state.roster[0]!.equipment.weapon = equippedItem.id;
+    const missingId = itemId(state.seed, state.nextGearId + 50);
+    const authority = new ManagementAuthority(state);
+    const goldBefore = state.gold;
+
+    const action = {
+      type: 'salvageMany' as const,
+      gearIds: [freeCommon.id, freeCommon.id, freeRare.id, enhancedFree.id, lockedFree.id, equippedItem.id, missingId],
+      levelZeroOnly: true,
+    };
+    const reply = authority.execute(request(0, 'bulk:1', action));
+    expect(reply.accepted).toBe(true);
+    expect(reply.revision).toBe(1);
+    const expectedGold = salvageGold(freeCommon) + salvageGold(freeRare);
+    expect(reply.snapshot.gold).toBe(goldBefore + expectedGold);
+
+    const remainingIds = new Set(reply.snapshot.inventory.map(item => item.id));
+    expect(remainingIds.has(freeCommon.id)).toBe(false);
+    expect(remainingIds.has(freeRare.id)).toBe(false);
+    expect(remainingIds.has(enhancedFree.id)).toBe(true);
+    expect(remainingIds.has(lockedFree.id)).toBe(true);
+    expect(remainingIds.has(equippedItem.id)).toBe(true);
+    expect(remainingIds.has(untouchedDrop.id)).toBe(true);
+
+    // Idempotent replay on duplicate requestId.
+    expect(authority.execute(request(0, 'bulk:1', action))).toEqual(reply);
+    expect(authority.snapshot().revision).toBe(1);
+    expect(authority.snapshot().gold).toBe(goldBefore + expectedGold);
+  });
+
+  it('rejects cleanly with zero mutation when no supplied IDs are eligible or when expectedRevision is stale', () => {
+    const state = createState(73);
+    const enhanced = { ...sampleGear(state), level: 1, spent: 100 };
+    const locked = { ...sampleGear(state), locked: true as const };
+    const equipped = sampleGear(state);
+    state.inventory.push(enhanced, locked, equipped);
+    state.roster[0]!.equipment.weapon = equipped.id;
+    const authority = new ManagementAuthority(state);
+    const baseline = JSON.stringify(authority.getState());
+
+    const rejected = authority.execute(request(0, 'bulk:none', {
+      type: 'salvageMany',
+      gearIds: [enhanced.id, locked.id, equipped.id],
+      levelZeroOnly: true,
+    }));
+    expect(rejected).toMatchObject({ accepted: false, revision: 0, reason: 'No eligible items to salvage.' });
+    expect(JSON.stringify(authority.getState())).toBe(baseline);
+
+    const stale = authority.execute(request(5, 'bulk:stale', {
+      type: 'salvageMany',
+      gearIds: [enhanced.id],
+      levelZeroOnly: false,
+    }));
+    expect(stale.accepted).toBe(false);
+    expect(stale.revision).toBe(0);
+    expect(JSON.stringify(authority.getState())).toBe(baseline);
+
+    // Allowing enhanced (+1+) salvages the enhanced item cleanly.
+    const allowed = authority.execute(request(0, 'bulk:allow-plus', {
+      type: 'salvageMany',
+      gearIds: [enhanced.id, locked.id, equipped.id],
+      levelZeroOnly: false,
+    }));
+    expect(allowed.accepted).toBe(true);
+    expect(allowed.revision).toBe(1);
+    expect(allowed.snapshot.inventory.some(item => item.id === enhanced.id)).toBe(false);
+    expect(allowed.snapshot.inventory.some(item => item.id === locked.id)).toBe(true);
+    expect(allowed.snapshot.inventory.some(item => item.id === equipped.id)).toBe(true);
+  });
 });

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createState } from '../src/core/game';
-import { autoEnhance, enhance, quickEquip, unequipAll, upgradeCost, ENHANCE_SEED_XOR } from '../src/core/economy';
+import { autoEnhance, blankEquipment, enhance, quickEquip, salvageGold, unequipAll, upgradeCost, ENHANCE_SEED_XOR } from '../src/core/economy';
 import { displayPower } from '../src/core/power';
 import { decodeSave, encodeSave } from '../src/core/save';
 import { itemId, type Gear } from '../src/core/model';
-import { drawerItems } from '../src/management/equip-model';
+import { bulkSalvageCandidates, drawerItems, sortStashItems, sortUpgradeItems } from '../src/management/equip-model';
 import { TABS, resolveManagementTab } from '../src/management/view';
 
 function copyGear(state: ReturnType<typeof createState>, base: Gear, change: Partial<Gear> = {}): Gear {
@@ -93,5 +93,90 @@ describe('Heroes gear and enhancement', () => {
     expect(displayPower(loaded, loaded.roster.find(hero => hero.equipment[item.slot] === item.id)!)).toBe(before);
     expect(TABS).not.toContain('gear');
     expect(resolveManagementTab('gear')).toBe('heroes');
+  });
+
+  it('sorts stash items deterministically by score, rarity, level, and newest', () => {
+    const state = createState(41), base = state.inventory.find(item => item.slot === 'weapon')!;
+    const commonHighAtk = copyGear(state, base, { rarity: 'common', level: 1, acquiredAt: { tick: 100, source: 'drop' }, stats: { ...base.stats, atk: 50 } });
+    const rareLv3 = copyGear(state, base, { rarity: 'rare', level: 3, acquiredAt: { tick: 50, source: 'drop' }, stats: { ...base.stats, atk: 12 } });
+    const epicLv0 = copyGear(state, base, { rarity: 'epic', level: 0, acquiredAt: { tick: 200, source: 'drop' }, stats: { ...base.stats, atk: 20 } });
+    const epicLv0Tie = copyGear(state, base, { rarity: 'epic', level: 0, acquiredAt: { tick: 200, source: 'drop' }, stats: { ...base.stats, atk: 20 } });
+    const items = [commonHighAtk, rareLv3, epicLv0Tie, epicLv0];
+
+    expect(sortStashItems(items, 'score').map(i => i.id)).toEqual([commonHighAtk.id, epicLv0.id, epicLv0Tie.id, rareLv3.id]);
+    expect(sortStashItems(items, 'rarity').map(i => i.id)).toEqual([epicLv0.id, epicLv0Tie.id, rareLv3.id, commonHighAtk.id]);
+    expect(sortStashItems(items, 'level').map(i => i.id)).toEqual([rareLv3.id, commonHighAtk.id, epicLv0.id, epicLv0Tie.id]);
+    expect(sortStashItems(items, 'newest').map(i => i.id)).toEqual([epicLv0Tie.id, epicLv0.id, commonHighAtk.id, rareLv3.id]);
+  });
+
+  it('computes bulk salvage candidates across presets and +0-only guard while protecting equipped, locked, and legendary gear', () => {
+    const state = createState(42), base = state.inventory.find(item => item.slot === 'weapon')!;
+    const c0 = copyGear(state, base, { rarity: 'common', level: 0 });
+    const c1 = copyGear(state, base, { rarity: 'common', level: 1, spent: 50 });
+    const r0 = copyGear(state, base, { rarity: 'rare', level: 0 });
+    const e0 = copyGear(state, base, { rarity: 'epic', level: 0 });
+    const l0 = copyGear(state, base, { rarity: 'legendary', level: 0 });
+    const locked = copyGear(state, base, { rarity: 'common', level: 0, locked: true });
+    const equipped = copyGear(state, base, { rarity: 'common', level: 0 });
+    state.roster[0]!.equipment.weapon = equipped.id;
+    const inv = [c0, c1, r0, e0, l0, locked, equipped];
+
+    const commonLv0 = bulkSalvageCandidates(inv, state.roster, 'common', true);
+    expect(commonLv0.items.map(i => i.id)).toEqual([c0.id]);
+    expect(commonLv0.byRarity).toEqual({ common: 1, rare: 0, epic: 0 });
+    expect(commonLv0.totalGold).toBe(salvageGold(c0));
+
+    const commonAll = bulkSalvageCandidates(inv, state.roster, 'common', false);
+    expect(commonAll.items.map(i => i.id)).toEqual([c0.id, c1.id]);
+    expect(commonAll.byRarity).toEqual({ common: 2, rare: 0, epic: 0 });
+    expect(commonAll.totalGold).toBe(salvageGold(c0) + salvageGold(c1));
+
+    const rareLv0 = bulkSalvageCandidates(inv, state.roster, 'rare', true);
+    expect(rareLv0.items.map(i => i.id)).toEqual([c0.id, r0.id]);
+    expect(rareLv0.byRarity).toEqual({ common: 1, rare: 1, epic: 0 });
+    expect(rareLv0.totalGold).toBe(salvageGold(c0) + salvageGold(r0));
+
+    const epicAll = bulkSalvageCandidates(inv, state.roster, 'epic', false);
+    expect(epicAll.items.map(i => i.id)).toEqual([c0.id, c1.id, r0.id, e0.id]);
+    expect(epicAll.byRarity).toEqual({ common: 2, rare: 1, epic: 1 });
+    expect(epicAll.totalGold).toBe(salvageGold(c0) + salvageGold(c1) + salvageGold(r0) + salvageGold(e0));
+  });
+
+  it('sorts upgrade items by partyCost, lowestLevel, and highestRarity with F1/F2/F3 priority, affordability, and maxed demotion', () => {
+    const state = createState(43), base = state.inventory.find(item => item.slot === 'weapon')!;
+    const [f1, f2, f3] = state.partyIds.map(id => state.roster.find(h => h.id === id)!);
+    const benchHero = { id: 'wiz', level: 1, xp: 0, evolve: 0, stones: 0, equipment: blankEquipment() };
+    state.roster.push(benchHero);
+    for (const hero of state.roster) hero.equipment = blankEquipment();
+
+    const f1Expensive = copyGear(state, base, { rarity: 'epic', level: 4, dropStage: 5 });
+    const f2Cheap = copyGear(state, base, { rarity: 'common', level: 0, dropStage: 1 });
+    const f3Mid = copyGear(state, base, { rarity: 'rare', level: 1, dropStage: 1 });
+    const f1Maxed = copyGear(state, base, { rarity: 'legendary', level: 15, dropStage: 1, slot: 'armor' });
+    const benchCheap = copyGear(state, base, { rarity: 'common', level: 0, dropStage: 1 });
+
+    f1!.equipment.weapon = f1Expensive.id;
+    f1!.equipment.armor = f1Maxed.id;
+    f2!.equipment.weapon = f2Cheap.id;
+    f3!.equipment.weapon = f3Mid.id;
+    benchHero.equipment.weapon = benchCheap.id;
+
+    const inv = [f1Expensive, f1Maxed, f2Cheap, f3Mid, benchCheap];
+    const gold = upgradeCost(f3Mid); // affords f2Cheap, f3Mid, benchCheap; cannot afford f1Expensive
+
+    const partyCost = sortUpgradeItems(inv, state.roster, state.partyIds, gold, 'partyCost');
+    expect(partyCost.map(e => ({ id: e.gear.id, slot: e.partySlot, affordable: e.affordable, maxed: e.maxed }))).toEqual([
+      { id: f2Cheap.id, slot: 1, affordable: true, maxed: false },
+      { id: f3Mid.id, slot: 2, affordable: true, maxed: false },
+      { id: f1Expensive.id, slot: 0, affordable: false, maxed: false },
+      { id: benchCheap.id, slot: null, affordable: true, maxed: false },
+      { id: f1Maxed.id, slot: 0, affordable: false, maxed: true },
+    ]);
+
+    const lowestLevel = sortUpgradeItems(inv, state.roster, state.partyIds, gold, 'lowestLevel');
+    expect(lowestLevel.map(e => e.gear.id)).toEqual([f2Cheap.id, benchCheap.id, f3Mid.id, f1Expensive.id, f1Maxed.id]);
+
+    const highestRarity = sortUpgradeItems(inv, state.roster, state.partyIds, gold, 'highestRarity');
+    expect(highestRarity.map(e => e.gear.id)).toEqual([f1Expensive.id, f3Mid.id, f2Cheap.id, benchCheap.id, f1Maxed.id]);
   });
 });

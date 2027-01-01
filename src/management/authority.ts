@@ -6,7 +6,7 @@ import { evolveReason, feedReason } from '../core/hero-progression';
 import { unlockedFloors } from '../core/halls';
 import { z } from 'zod';
 import { activeSalvageRules, CONFIG, type Rarity } from '../config';
-import { recruitMeters, ticketBalance, heroStats, isEquipped, salvageGold, partyBasicDpsForStats, partyGearUtilityGain, upgradeCost, ENHANCE_TARGETS } from '../core/economy';
+import { recruitMeters, ticketBalance, heroStats, isEquipped, salvageGold, salvageManyGear, partyBasicDpsForStats, partyGearUtilityGain, upgradeCost, ENHANCE_TARGETS } from '../core/economy';
 import { goldChange } from '../core/events';
 import { input } from '../core/game';
 import { offlineProjection } from '../core/save';
@@ -22,6 +22,7 @@ const managementActionSchema = z.union([
   z.object({ type: z.literal('pullMany'), count: z.union([z.literal(1), z.literal(10)]), ticket: ticketTypeSchema.optional() }).strict(),
   z.object({ type: z.literal('unequip'), heroId: z.string(), gearId: itemIdSchema }).strict(),
   z.object({ type: z.literal('salvage'), gearId: itemIdSchema }).strict(),
+  z.object({ type: z.literal('salvageMany'), gearIds: z.array(itemIdSchema).min(1).max(CONFIG.gear.inventoryCap), levelZeroOnly: z.boolean().optional() }).strict(),
 ]);
 type ManagementAction = z.infer<typeof managementActionSchema>;
 export type ManagementCommand = ManagementAction;
@@ -119,6 +120,8 @@ export class ManagementAuthority {
           const index = draft.inventory.findIndex(item => item.id === action.gearId);
           const item = draft.inventory.splice(index, 1)[0]!;
           goldChange(draft, salvageGold(item), 'salvage');
+        } else if (action.type === 'salvageMany') {
+          salvageManyGear(draft, action.gearIds, { levelZeroOnly: action.levelZeroOnly });
         } else if (action.type === 'pullMany') {
           for (let i = 0; i < action.count; i++) input(draft, { type: 'pull', ticket: action.ticket });
         } else {
@@ -181,6 +184,15 @@ export class ManagementAuthority {
         if (!item) return 'That item is no longer in the stash.';
         if (item.locked) return 'Unlock the item before salvaging it.';
         return isEquipped(state, item.id) ? 'Unequip the item before salvaging it.' : undefined;
+      }
+      case 'salvageMany': {
+        const requested = new Set(action.gearIds);
+        const hasEligible = state.inventory.some(item =>
+          requested.has(item.id)
+          && !item.locked
+          && !isEquipped(state, item.id)
+          && !(action.levelZeroOnly && item.level > 0));
+        return hasEligible ? undefined : 'No eligible items to salvage.';
       }
       case 'equip':
         if (!state.roster.some(hero => hero.id === action.heroId)) return 'That hero is not owned.';
