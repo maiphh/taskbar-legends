@@ -3,6 +3,7 @@ import { CONFIG } from '../src/config';
 import { createState } from '../src/core/game';
 import { gearTemplateId, itemId } from '../src/core/model';
 import type { Gear } from '../src/core/model';
+import { addRune, runeEnhanceCost } from '../src/core/runes';
 import { ManagementAuthority } from '../src/management/authority';
 
 const request = (revision: number, requestId: string, action: unknown, clientId = 'view-a') => ({ clientId, requestId, expectedRevision: revision, action });
@@ -150,4 +151,26 @@ it('requires the exact wearer for removal and salvages a free unlocked item once
   const gold = Math.round(item.spent * CONFIG.runtime.salvageSpentPct + CONFIG.runtime.salvageBase * CONFIG.gear.rarityMult[item.rarity]);
   expect(sold.snapshot.gold).toBe(state.gold + gold);
   expect(authority.execute(request(1, 'confirm', salvage))).toEqual(sold);
+});
+
+it('exposes lastRuneEnhance in snapshots after an accepted enhanceRune command', () => {
+  const state = createState(72);
+  state.highestCleared = CONFIG.runes.unlockStage;
+  state.progress = { kind: 'PUSHING', stage: CONFIG.runes.unlockStage + 1 };
+  state.gold = 500_000;
+  const rune = addRune(state, 10);
+  const expectedCost = runeEnhanceCost(rune);
+  const authority = new ManagementAuthority(state);
+  expect(authority.snapshot().lastRuneEnhance).toBeUndefined();
+  const reply = authority.execute(request(0, 'rune-enh:1', { type: 'enhanceRune', runeId: rune.id }));
+  expect(reply.accepted).toBe(true);
+  expect(reply.snapshot.lastRuneEnhance).toEqual({
+    type: 'runeEnhance',
+    runeId: rune.id,
+    from: 0,
+    to: 1,
+    cost: expectedCost,
+    success: true,
+  });
+  expect(authority.snapshot().lastRuneEnhance).toEqual(reply.snapshot.lastRuneEnhance);
 });

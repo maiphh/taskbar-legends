@@ -44,6 +44,7 @@ export interface ManagementSnapshot {
   lastAutoEnhance?: Extract<GameState['events'][number]['data'], { type: 'autoEnhance' }>;
   lastQuickEquip?: Extract<GameState['events'][number]['data'], { type: 'quickEquip' }>;
   lastUseBestRunes?: Extract<GameState['events'][number]['data'], { type: 'useBestRunes' }>;
+  lastRuneEnhance?: Extract<GameState['events'][number]['data'], { type: 'runeEnhance' }>;
   lastRuneAutoEnhance?: Extract<GameState['events'][number]['data'], { type: 'runeAutoEnhance' }>;
 }
 export interface HeroGearComparison { before: ReturnType<typeof heroStats>; after: ReturnType<typeof heroStats>; delta: { maxHp: number; atk: number; def: number; spd: number; basicDps: number }; partyUtilityGain: number }
@@ -79,6 +80,7 @@ export class ManagementAuthority {
       lastAutoEnhance: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'autoEnhance' }> => data.type === 'autoEnhance'),
       lastQuickEquip: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'quickEquip' }> => data.type === 'quickEquip'),
       lastUseBestRunes: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'useBestRunes' }> => data.type === 'useBestRunes'),
+      lastRuneEnhance: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'runeEnhance' }> => data.type === 'runeEnhance'),
       lastRuneAutoEnhance: [...this.state.events].reverse().map(event => event.data).find((data): data is Extract<typeof data, { type: 'runeAutoEnhance' }> => data.type === 'runeAutoEnhance'),
       ...(pendingChoice ? { pendingChoice } : {}), stats, balance, ...(pityLegendary === undefined ? {} : { pityLegendary }), ...(pityNewHero === undefined ? {} : { pityNewHero }), ...(gearSinceLegendary === undefined ? {} : { gearFortune: gearSinceLegendary }) });
   }
