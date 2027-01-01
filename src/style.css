@@ -84,6 +84,7 @@ body.native-window #app { position: relative; bottom: auto; }
 #compact-menu-bar { --z: var(--px-z, 1); position: absolute; z-index: 12; right: calc(16px * var(--z)); bottom: calc(34px * var(--z)); display: flex; gap: calc(4px * var(--z)); }
 #compact-menu-bar button, #edit-overlay button { height: calc(28px * var(--z)); width: calc(56px * var(--z)); font-size: calc(12px * var(--z)); line-height: calc(12px * var(--z)); border-width: calc(8px * var(--z)); border-image-width: calc(8px * var(--z)); }
 #compact-menu-bar button[hidden] { display: inline-flex; visibility: hidden; }
+#compact-menu-bar button#compact-boss-button[hidden] { display: none; }
 #compact-menu-bar button#compact-edit-button { display: none; }
 body:not(.compact-shell) #compact-menu-bar { position: fixed; top: 4px; right: 6px; bottom: auto; }
 #edit-overlay { --z: var(--px-z, 1); position: fixed; z-index: 14; left: 0; right: 0; bottom: 0; height: calc(80px * var(--z)); pointer-events: none; }
@@ -419,9 +420,8 @@ body.management-window #management-app.px-menu[data-layout="v2"], #management.px
 .px-menu[data-layout="v2"] .px-stage-node.is-cleared { border-color:#90c99b; }
 .px-menu[data-layout="v2"] .px-stage-node.is-current { border-color:#e9bd68; color:#fff0ac; }
 .px-menu[data-layout="v2"] .px-stage-node.is-boss { border-color:#de7c80; }
-.px-menu[data-layout="v2"] .px-stage-detail { min-height:220px; }
-.px-menu[data-layout="v2"] .px-stage-detail > b { color:#f2e9cf; }
-.px-menu[data-layout="v2"] .px-stage-detail > div { display:flex; gap:8px; margin:12px 0; }
+.px-menu[data-layout="v2"] .px-stage-detail { min-height:220px; display:flex; flex-direction:column; gap:12px; font:12px/16px var(--game-font); }
+.px-menu[data-layout="v2"] .px-stage-detail.is-boss { border-color:#a85c62; }
 .px-menu[data-layout="v2"] .px-stage-detail small { color:#b0bcc8; }
 .px-menu[data-layout="v2"] main[data-view="recruit"] .px-banners { position:static; width:100%; height:220px; grid-template-columns:1fr 1fr 1.4fr; }
 .px-menu[data-layout="v2"] main[data-view="recruit"] .px-history { position:static; width:100%; height:220px; margin-top:12px; }
@@ -1508,8 +1508,93 @@ body.management-window #management-app[data-layout="v2"][data-preset="960"] main
 @media (prefers-reduced-motion: reduce) { .reward-pop { animation:none !important; } }
 .reward-pop[data-reduced-motion="true"], .px-menu[data-frozen="true"] .reward-pop { animation:none !important; }
 /* Compact lane */
+body.compact-shell #compact-menu-bar { align-items:center; }
+#compact-menu-bar button#compact-boss-button { position:relative; width:calc(48px * var(--z)); color:#ffe38c; text-shadow:0 1px 0 #101720; }
+body.compact-shell #compact-menu-bar button#compact-boss-button { height:calc(26px * var(--z)); }
+#compact-menu-bar button#compact-boss-button::after {
+  content:""; position:absolute; left:calc(-4px * var(--z)); right:calc(-4px * var(--z)); bottom:calc(-5px * var(--z));
+  height:calc(2px * var(--z)); background:#e9bd68; pointer-events:none;
+}
+#compact-menu-bar button#compact-boss-button[data-tone="boss"]::after {
+  background:#e9bd68; box-shadow:0 calc(-1px * var(--z)) 0 #de7c80;
+}
+#compact-menu-bar button#compact-boss-button[data-tone="hall"]::after { background:#8dbfe3; }
+@keyframes compact-boss-pulse { 0%, 100% { filter:brightness(1); } 50% { filter:brightness(1.18); } }
+#compact-menu-bar button#compact-boss-button:not([hidden]) { animation:compact-boss-pulse 1.6s steps(2, end) infinite; }
+@media (prefers-reduced-motion: reduce) { #compact-menu-bar button#compact-boss-button:not([hidden]) { animation:none !important; } }
+body[data-reduced-motion="true"] #compact-menu-bar button#compact-boss-button:not([hidden]) { animation:none !important; }
 #compact-menu-bar button#compact-speed-button { width:calc(36px * var(--z)); }
+body.compact-shell #compact-menu-bar button#compact-speed-button { height:calc(26px * var(--z)); }
 #compact-speed-button[data-speed="2"], #compact-speed-button[data-speed="3"] { color:#e9bd68; }
+
+/* Stage & Boss Intel panel (Management -> Stages) */
+.px-stage-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-bottom:8px; border-bottom:1px solid #495666; }
+.px-stage-head-title { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; min-width:0; }
+.px-stage-head-title h3 { margin:0; color:#f6dcad; font:700 18px/22px var(--game-font); }
+.px-stage-head-title span { color:#c3ccd4; font:12px/16px var(--game-font); }
+.px-stage-status { flex:none; padding:2px 8px; border:1px solid #536276; background:#17212d; color:#b0bcc8; font:11px/16px var(--game-font); }
+.px-stage-status[data-status="cleared"] { border-color:#90c99b; color:#90c99b; }
+.px-stage-status[data-status="current"] { border-color:#e9bd68; color:#ffe38c; }
+.px-stage-status[data-status="boss"] { border-color:#de7c80; background:#341f28; color:#ffb8bc; }
+.px-stage-intel-body { display:grid; grid-template-columns:minmax(0, 1.45fr) minmax(260px, 1fr); gap:14px; align-items:start; }
+.px-stage-intel-left, .px-stage-intel-right { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.px-stage-kicker { display:block; color:#e9bd68; font:11px/14px var(--game-font); }
+.px-stage-enemies { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+.px-stage-detail.is-boss .px-stage-enemies { grid-template-columns:minmax(0, 1.35fr) minmax(0, 0.85fr); }
+.px-stage-enemies:has(> :only-child), .px-stage-detail.is-boss .px-stage-enemies:has(> :only-child) { grid-template-columns:minmax(0, 1fr); }
+.px-stage-enemy { display:flex; align-items:center; gap:10px; padding:6px 8px; background:#17212d; border:1px solid #536276; min-width:0; }
+.px-stage-enemy.is-hazard { border-color:#d88a68; background:#29212a; }
+.px-stage-enemy.is-boss { border-color:#de7c80; background:#2c1d28; }
+.px-stage-enemy-art { flex:none; width:54px; height:58px; display:flex; align-items:flex-end; justify-content:center; background:#111822; border:1px solid #3c4959; }
+.px-stage-enemy.is-boss .px-stage-enemy-art { width:92px; height:102px; border-color:#7a4850; }
+.px-stage-enemy-art .px-portrait { flex:none; max-width:100%; max-height:100%; object-fit:contain; }
+.px-stage-enemy-meta { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.px-stage-enemy-title { display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
+.px-stage-enemy-title b { color:#f2e9cf; font:700 12px/16px var(--game-font); }
+.px-stage-enemy-count { color:#ffe38c; font:12px/16px var(--game-font); white-space:nowrap; }
+.px-stage-role-tag { display:inline-block; align-self:flex-start; padding:1px 5px; background:#243242; border:1px solid #4d6075; color:#c8d3dc; font:10px/14px var(--game-font); }
+.px-stage-role-tag.is-hazard { background:#3e2329; border-color:#de7c80; color:#ffc2c5; }
+.px-stage-boss-kit { padding:8px 10px; background:#2a1d26; border:1px solid #a85c62; border-left:3px solid #de7c80; display:flex; flex-direction:column; gap:4px; }
+.px-stage-boss-kit-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+.px-stage-boss-kit-head b { color:#ffd9dc; font:700 12px/16px var(--game-font); }
+.px-stage-boss-kit-head span { color:#ffe38c; font:11px/14px var(--game-font); white-space:nowrap; }
+.px-stage-boss-kit p { margin:0; color:#f2e9cf; font:12px/16px var(--game-font); }
+.px-stage-reward-block { padding:8px 10px; background:#17212d; border:1px solid #495666; display:flex; flex-direction:column; gap:4px; }
+.px-stage-reward-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; }
+.px-stage-reward { display:inline-flex; align-items:center; gap:5px; color:#d8e0e7; font:12px/16px var(--game-font); white-space:nowrap; }
+.px-stage-reward b { color:#ffe38c; font-weight:700; }
+.px-stage-unlocks { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:7px 10px; background:#26231d; border:1px solid #997d49; border-left:3px solid #e9bd68; }
+.px-stage-unlock-label { color:#e9bd68; font:700 11px/16px var(--game-font); }
+.px-stage-unlock-pill { padding:1px 7px; background:#3a3121; border:1px solid #e9bd68; color:#fff0ac; font:11px/16px var(--game-font); white-space:nowrap; }
+.px-stage-footer { display:flex; flex-direction:column; gap:6px; padding-top:8px; border-top:1px solid #495666; }
+.px-stage-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.px-stage-actions span { color:#c3ccd4; font:12px/16px var(--game-font); }
+.px-stage-footer small { color:#b0bcc8; font:11px/15px var(--game-font); }
+
+/* 960 preset density for Stages & Intel */
+.px-menu[data-layout="v2"][data-preset="960"] main[data-view="stages"] { padding:8px 8px 6px; }
+.px-menu[data-layout="v2"][data-preset="960"] main[data-view="stages"] > h2:not(.px-sr) { height:26px; margin-bottom:4px; font-size:20px; line-height:26px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-chapter-rail { margin-bottom:6px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-chapter { height:32px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-chapter-rail .px-btn { height:32px; min-height:32px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-grid { grid-template-rows:repeat(2, 52px); gap:5px; margin-bottom:6px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-node { gap:1px; line-height:14px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-detail { min-height:0; padding:8px 12px; gap:6px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-head { padding-bottom:4px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-head-title h3 { font-size:16px; line-height:20px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-intel-body { grid-template-columns:minmax(0, 1.45fr) minmax(220px, 1fr); gap:10px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-intel-left,
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-intel-right { gap:5px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-enemies { gap:6px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-enemy { padding:4px 6px; gap:7px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-enemy-art { width:50px; height:54px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-enemy.is-boss .px-stage-enemy-art { width:58px; height:92px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-boss-kit { padding:5px 8px; gap:2px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-boss-kit p { font-size:11px; line-height:14px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-reward-block { padding:5px 8px; gap:3px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-unlocks { padding:5px 8px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-footer { padding-top:5px; gap:3px; }
+.px-menu[data-layout="v2"][data-preset="960"] .px-stage-actions .px-btn { height:30px; min-height:30px; }
 body.native-shell #goal-chip { pointer-events:none; }
 #goal-chip:not([hidden]) { position:absolute; z-index:2; right:4px; bottom:4px; zoom:var(--px-z,1); max-width:min(320px, calc(100% - 12px)); height:18px; margin:0; padding:0 4px 0 3px;
   display:flex; align-items:center; gap:4px; color:#f2e9cf; background:#282430; border:0; border-left:2px solid #e9bd68; font:12px/16px var(--game-font); white-space:nowrap; cursor:pointer; image-rendering:pixelated; }

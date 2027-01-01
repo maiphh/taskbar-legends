@@ -15,7 +15,7 @@ import { skillEffects } from './skill-model';
 import type { Gear, HallId, EvolveHero, RankSkill, TicketType, Rune, RuneId } from '../core/model';
 import { activeRuneSets, expectedRuneEnhanceCost, runeBonuses, runeDrawerItems, runeEnhanceCost, runeEnhanceRate, runeIcon, runeMainValue, runeShape, runeSlots } from '../core/runes';
 import { displayPower, runeUtility } from '../core/power';
-import { campaignPresentation } from '../core/selectors';
+import { campaignPresentation, stageIntel } from '../core/selectors';
 import { getPartyHeroDefinition } from '../core/party-definitions';
 import type { GameState } from '../core/model';
 import type { HeroGearComparison, ManagementCommand, ManagementReply, ManagementSnapshot } from './authority';
@@ -677,6 +677,21 @@ export class ManagementView {
     if (!canvas) return 1;
     return Math.max(1, Math.min(5, Math.floor(Math.min(width / canvas.width, height / canvas.height)))) as 1 | 2 | 3 | 4 | 5;
   }
+  /** Integer-scaled portrait for any atlas key (enemies, bosses, or heroes), reusing the portrait cache. */
+  private atlasPortrait(key: string, maxW: number, maxH: number): string {
+    if (!key || !this.atlas) return '<span class="px-portrait px-portrait-empty"></span>';
+    let entry = this.portraits.get(key);
+    if (entry === undefined) {
+      const canvas = this.atlas.portrait(key);
+      entry = canvas ? `${canvas.toDataURL()}|${canvas.width}|${canvas.height}` : '';
+      if (canvas) this.portraits.set(key, entry);
+    }
+    const [url, rawW, rawH] = entry.split('|');
+    const w = Number(rawW), h = Number(rawH);
+    if (!url || !w || !h) return '<span class="px-portrait px-portrait-empty"></span>';
+    const scale = Math.max(1, Math.min(5, Math.floor(Math.min(maxW / w, maxH / h))));
+    return `<img class="px-portrait" data-atlas-key="${esc(key)}" data-scale="${scale}" src="${url}" alt="" draggable="false" width="${w * scale}" height="${h * scale}" style="width:${w * scale}px;height:${h * scale}px">`;
+  }
   private heroAvatar(heroId: string, size: number): string {
     const key = CONFIG.view.heroAssets[heroId as keyof typeof CONFIG.view.heroAssets];
     if (!key) return '';
@@ -1212,11 +1227,70 @@ export class ManagementView {
     if (this.stagePage !== 'campaign') return this.halls(state, this.stagePage);
     const progress = state.progress.kind === 'HALL' ? state.progress.campaign : state.progress;
     const current = progress.kind === 'BOSS_READY' ? progress.bossStage : progress.stage, chapter = this.stageChapter || (this.stageChapter = Math.ceil(current / 10));
-    const nodes = Array.from({length: 10}, (_, i) => { const n = (chapter - 1) * 10 + i + 1, cleared = n <= state.highestCleared, active = n === current, selected = (this.stageSelection || current) === n; return `<button class="px-stage-node${cleared ? ' is-cleared' : ''}${active || selected ? ' is-current' : ''}${i === 9 ? ' is-boss' : ''}" data-stage-node="${n}" ${control(`stage-${n}`)} aria-pressed="${selected}"><b>${chapter}-${i + 1}</b><span>${i === 9 ? 'BOSS' : '3 waves'}</span><small>${cleared ? 'Cleared' : active ? 'Current' : 'Locked'}</small></button>`; }).join('');
+    const selected = this.stageSelection || current;
+    const nodes = Array.from({length: 10}, (_, i) => { const n = (chapter - 1) * 10 + i + 1, cleared = n <= state.highestCleared, active = n === current, isSelected = selected === n; return `<button class="px-stage-node${cleared ? ' is-cleared' : ''}${active || isSelected ? ' is-current' : ''}${i === 9 ? ' is-boss' : ''}" data-stage-node="${n}" ${control(`stage-${n}`)} aria-pressed="${isSelected}"><b>${chapter}-${i + 1}</b><span>${i === 9 ? 'BOSS' : '3 waves'}</span><small>${cleared ? 'Cleared' : active ? 'Current' : 'Locked'}</small></button>`; }).join('');
     const campaign = campaignPresentation(state.progress, state.paused);
-    const selected = this.stageSelection || current, selectedInfo = CONFIG.stages[selected - 1];
-    const clock = selectedInfo?.isBoss ? `Boss · ${selectedInfo.timeoutSec}s timer` : `${selectedInfo?.waves.length ?? 3} waves · no stage timer`;
-    return [`<h2>Stages</h2><div class="px-chapter-rail" aria-label="Choose chapter"><button class="px-chapter${chapter === 1 ? ' active' : ''}" ${control('chapter-1')} data-chapter="1" aria-pressed="${chapter === 1}">Ch 1</button><button class="px-chapter${chapter === 2 ? ' active' : ''}" ${control('chapter-2')} data-chapter="2" aria-pressed="${chapter === 2}">Ch 2</button>${button('halls-overview', 'Reliquary Halls', 'data-hall-page="overview"', { icon: 'sword' })}</div><div class="px-stage-grid">${nodes}</div><section class="px-stage-detail"><b>Stage ${esc(selectedInfo?.id ?? '1-1')}</b><p>Chapter ${chapter} · ${clock}</p><p>First clear: ${selectedInfo?.firstClearTickets ?? 0} ticket${selectedInfo?.firstClearTickets === 1 ? '' : 's'}. Full heal between stages; HP carries between waves.</p><div>${state.progress.kind === 'HALL' ? this.unpinButton(state) : ''}${campaign.action ? button('stage-push', campaign.action, 'data-action="retry"', { primary: true }) : ''}<span>Farm destination: ${esc(state.offline.stageId)}</span></div><small>${esc(campaign.management)}. Non-boss farm is time-scaled. Boss is not auto-retried.</small></section>`, ''];
+    const intel = stageIntel(selected);
+    const narrow = this.root.dataset.preset === '960';
+    const clock = intel.isBoss ? `Boss · ${intel.timeoutSec}s timer` : `${intel.waveCount} waves · no timer`;
+    const cleared = selected <= state.highestCleared;
+    const isBossReady = progress.kind === 'BOSS_READY' && selected === progress.bossStage;
+    const statusKind = cleared ? 'cleared' : isBossReady ? 'boss' : selected === current ? 'current' : 'locked';
+    const statusLabel = cleared ? 'Cleared' : isBossReady ? 'Boss ready' : selected === current ? 'Current' : 'Locked';
+    const enemies = intel.enemies.map(enemy => {
+      const boxW = enemy.isBoss ? (narrow ? 56 : 92) : (narrow ? 50 : 52);
+      const boxH = enemy.isBoss ? (narrow ? 92 : 102) : (narrow ? 54 : 56);
+      return `<div class="px-stage-enemy${enemy.isBoss ? ' is-boss' : ''}${enemy.isHazard ? ' is-hazard' : ''}">
+        <span class="px-stage-enemy-art">${this.atlasPortrait(enemy.atlasKey, boxW, boxH)}</span>
+        <span class="px-stage-enemy-meta">
+          <span class="px-stage-enemy-title"><b>${esc(enemy.name)}</b><span class="px-stage-enemy-count">×${enemy.count}</span></span>
+          <small class="px-stage-role-tag${enemy.isHazard ? ' is-hazard' : ''}">${esc(enemy.roleTag)}</small>
+        </span>
+      </div>`;
+    }).join('');
+    const bossKit = intel.boss ? `<div class="px-stage-boss-kit">
+      <div class="px-stage-boss-kit-head"><b>${esc(intel.boss.name)}</b><span>${intel.boss.timeoutSec}s timer</span></div>
+      <p>Cleave every ${intel.boss.cleaveEvery} attacks · Enrage at ${Math.round(intel.boss.enrageHpPct * 100)}% HP (×${intel.boss.enrageAtkMult} ATK)</p>
+    </div>` : '';
+    const unlocks = intel.unlocks.length ? `<div class="px-stage-unlocks">
+      <span class="px-stage-unlock-label">Unlocks:</span>
+      ${intel.unlocks.map(name => `<span class="px-stage-unlock-pill">${esc(name)}</span>`).join('')}
+    </div>` : '';
+    const firstClear = `<div class="px-stage-reward-block">
+      <span class="px-stage-kicker">First clear${cleared ? ' · Claimed' : ''}</span>
+      <div class="px-stage-reward-row">
+        <span class="px-stage-reward"><i class="ticket-icon"></i><b>${intel.firstClearTickets}</b> ${intel.firstClearTickets === 1 ? 'ticket' : 'tickets'}</span>
+        ${intel.firstClearChest ? `<span class="px-stage-reward">${icon('chest')}<b>1</b> chest</span>` : ''}
+      </div>
+    </div>`;
+    return [`<h2>Stages</h2><div class="px-chapter-rail" aria-label="Choose chapter"><button class="px-chapter${chapter === 1 ? ' active' : ''}" ${control('chapter-1')} data-chapter="1" aria-pressed="${chapter === 1}">Ch 1</button><button class="px-chapter${chapter === 2 ? ' active' : ''}" ${control('chapter-2')} data-chapter="2" aria-pressed="${chapter === 2}">Ch 2</button>${button('halls-overview', 'Reliquary Halls', 'data-hall-page="overview"', { icon: 'sword' })}</div><div class="px-stage-grid">${nodes}</div><section class="px-stage-detail${intel.isBoss ? ' is-boss' : ''}">
+      <header class="px-stage-head">
+        <div class="px-stage-head-title"><h3>Stage ${esc(intel.id)}</h3><span>Chapter ${intel.chapter} · ${clock}</span></div>
+        <span class="px-stage-status" data-status="${statusKind}">${statusLabel}</span>
+      </header>
+      <div class="px-stage-intel-body">
+        <div class="px-stage-intel-left">
+          <span class="px-stage-kicker">${intel.isBoss ? 'Boss & adds' : 'Enemy lineup'}</span>
+          <div class="px-stage-enemies">${enemies}</div>
+          ${bossKit}
+        </div>
+        <div class="px-stage-intel-right">
+          <div class="px-stage-reward-block px-stage-rewards">
+            <span class="px-stage-kicker">Per clear</span>
+            <div class="px-stage-reward-row">
+              <span class="px-stage-reward">${icon('gold')}<b>${fmt(intel.rewards.gold)}</b> Gold</span>
+              <span class="px-stage-reward"><b>${fmt(intel.rewards.xp)}</b> XP / hero</span>
+            </div>
+          </div>
+          ${firstClear}
+          ${unlocks}
+        </div>
+      </div>
+      <footer class="px-stage-footer">
+        <div class="px-stage-actions">${state.progress.kind === 'HALL' ? this.unpinButton(state) : ''}${campaign.action ? button('stage-push', campaign.action, 'data-action="retry"', { primary: true }) : ''}<span>Farm destination: ${esc(state.offline.stageId)}</span></div>
+        <small>${esc(campaign.management)}. Full heal between stages; HP carries between waves. Non-boss farm is time-scaled. Boss is not auto-retried.</small>
+      </footer>
+    </section>`, ''];
   }
   private unpinButton(state: ManagementSnapshot): string {
     return button('hall-unpin', state.highestCleared === CONFIG.stages.length ? 'Unpin · Farm 2-10' : 'Unpin · Resume campaign', 'data-action="unpin-hall"');
