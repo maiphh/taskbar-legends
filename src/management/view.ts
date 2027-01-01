@@ -20,7 +20,7 @@ import { getPartyHeroDefinition } from '../core/party-definitions';
 import type { GameState } from '../core/model';
 import type { HeroGearComparison, ManagementCommand, ManagementReply, ManagementSnapshot } from './authority';
 import type { CompactPrefs } from '../platform/desktop/compact-geometry';
-import { formationDrop } from './formation';
+import { formationDrop, formationMissingRoles, formationSwapPreview, partyOpeningTurnOrder, pendingFormationSlots, type FormationSwapPreview, type PartyPreset } from './formation';
 import { ManagementTooltip } from './tooltip';
 import { drawerItems, type EquipSlot } from './equip-model';
 import { shouldRunManagementAnimation } from './animation';
@@ -223,6 +223,9 @@ export class ManagementView {
   private showAbilities = false;
   private readonly rosterPanning: () => boolean;
   private powerDelta: { id: string; value: number; timer: number } | null = null;
+  private formationPowerDelta: { value: number; timer: number } | null = null;
+  private formationPreview: { heroId: string; slot?: number } | null = null;
+  private lastRenderedTab: Tab | null = null;
   private openDropdown: string | null = null;
   private message = '';
   private closed = true;
@@ -289,11 +292,15 @@ export class ManagementView {
     this.nav.addEventListener('click', event => {
       if (this.closed) return; const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-tab]') : null; if (!target?.dataset.tab) return;
       // Any tab click (including Recruit itself) leaves the reveal and shows that tab's body.
-      this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal(); if (this.tab !== target.dataset.tab) this.client.cue?.('ui_click');
+      this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal(); if (this.tab !== target.dataset.tab) { this.clearFormationPowerDelta(); this.formationPreview = null; this.client.cue?.('ui_click'); }
       this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts'; this.skillReview = null; this.evolveReview = null; this.equipOpen = false; this.tab = target.dataset.tab as Tab; if (this.tab === 'heroes') this.enterHeroes(); this.lockedHeroId = ''; this.openDropdown = null; this.contentKey = ''; this.renderContent(); this.renderNav();
     }, { signal: this.abort.signal });
     this.header.querySelector('[data-close]')?.addEventListener('click', () => this.close(), { signal: this.abort.signal });
     this.root.addEventListener('click', event => this.onClick(event), { signal: this.abort.signal });
+    this.root.addEventListener('pointerover', event => this.onFormationHover(event), { signal: this.abort.signal });
+    this.root.addEventListener('pointerout', event => this.onFormationLeave(event), { signal: this.abort.signal });
+    this.root.addEventListener('focusin', event => this.onFormationFocusIn(event), { signal: this.abort.signal });
+    this.root.addEventListener('focusout', event => this.onFormationFocusOut(event), { signal: this.abort.signal });
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => this.syncAnimationClock(), { signal: this.abort.signal });
     document.addEventListener('visibilitychange', () => this.syncAnimationClock(), { signal: this.abort.signal });
     this.root.addEventListener('keydown', event => this.onKey(event), { signal: this.abort.signal });
@@ -344,6 +351,9 @@ export class ManagementView {
     window.clearTimeout(this.enhanceFeedbackTimer);
     if (this.powerDelta) window.clearTimeout(this.powerDelta.timer);
     this.powerDelta = null;
+    this.clearFormationPowerDelta();
+    this.formationPreview = null;
+    this.lastRenderedTab = null;
     this.generation += 1; window.clearInterval(this.timer); this.timer = 0;
     if (this.closed) return;
     this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal(); this.openDropdown = null;
@@ -446,12 +456,41 @@ export class ManagementView {
       if (!prior || this.contentSignature(prior) !== this.contentSignature(fresh)) { if (!this.dragging) this.renderContent(); }
     } catch (error) { if (this.isLive(generation)) { this.message = `Management could not refresh: ${String(error)}`; this.renderStatus(); } }
   }
+  private clearFormationPowerDelta(): void {
+    if (this.formationPowerDelta) {
+      window.clearTimeout(this.formationPowerDelta.timer);
+      this.formationPowerDelta = null;
+    }
+  }
+  private formationMetrics(state: ManagementSnapshot): { powerByHeroId: Record<string, number>; spdByHeroId: Record<string, number>; totalPower: number } {
+    const powerByHeroId: Record<string, number> = {};
+    const spdByHeroId: Record<string, number> = {};
+    for (const hero of state.roster) {
+      powerByHeroId[hero.id] = displayPower(state, hero);
+      spdByHeroId[hero.id] = Math.max(1, state.heroStats[hero.id]?.spd ?? 1);
+    }
+    const totalPower = state.partyIds.reduce((sum, id) => sum + (powerByHeroId[id] ?? 0), 0);
+    return { powerByHeroId, spdByHeroId, totalPower };
+  }
   private acceptSnapshot(next: ManagementSnapshot): void {
     const previous = this.snapshotValue;
     this.snapshotValue = next;
+    if (!previous) return;
+    const formationDelta = this.formationMetrics(next).totalPower - this.formationMetrics(previous).totalPower;
+    if (formationDelta) {
+      this.clearFormationPowerDelta();
+      this.formationPowerDelta = {
+        value: formationDelta,
+        timer: window.setTimeout(() => {
+          this.formationPowerDelta = null;
+          this.contentKey = '';
+          this.renderContent();
+        }, CONFIG.view.stageCueSeconds * 1000),
+      };
+    }
     const hero = next.roster.find(h => h.id === this.selectedHero);
-    const old = previous?.roster.find(h => h.id === this.selectedHero);
-    if (!previous || !hero || !old) return;
+    const old = previous.roster.find(h => h.id === this.selectedHero);
+    if (!hero || !old) return;
     const delta = powerParts(hero, next.heroStats[hero.id]!, runeUtility(next,hero)).total - powerParts(old, previous.heroStats[old.id]!, runeUtility(previous,old)).total;
     if (!delta) return;
     if (this.powerDelta) window.clearTimeout(this.powerDelta.timer);
@@ -798,13 +837,24 @@ export class ManagementView {
         gesture.started = true; this.tooltip.hide(); this.root.querySelector('.px-formation-view')?.classList.add('is-dragging');
         this.root.querySelector<HTMLElement>(`[data-drag-hero="${CSS.escape(gesture.heroId)}"]`)?.setAttribute('data-dragging', 'true');
         try { this.root.setPointerCapture(event.pointerId); } catch { /* synthetic event environments */ }
+        this.formationPreview = { heroId: gesture.heroId };
+        this.updateFormationPreviewInPlace();
       }
       if (gesture.started) {
         event.preventDefault();
+        const prevTarget = gesture.target;
         const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-party-slot]') ?? null;
         gesture.target = hit && this.root.contains(hit) ? hit : null;
-        this.root.querySelectorAll('[data-party-slot]').forEach(node => node.removeAttribute('data-drop-target'));
-        gesture.target?.setAttribute('data-drop-target', 'true');
+        if (gesture.target !== prevTarget) {
+          this.root.querySelectorAll('[data-party-slot]').forEach(node => node.removeAttribute('data-drop-target'));
+          gesture.target?.setAttribute('data-drop-target', 'true');
+          const slotAttr = gesture.target?.dataset.partySlot;
+          const targetSlot = slotAttr !== undefined ? Number(slotAttr) : undefined;
+          this.formationPreview = targetSlot !== undefined && Number.isInteger(targetSlot)
+            ? { heroId: gesture.heroId, slot: targetSlot }
+            : { heroId: gesture.heroId };
+          this.updateFormationPreviewInPlace();
+        }
       }
       return gesture.started;
     }
@@ -828,11 +878,105 @@ export class ManagementView {
     const gesture = this.formationGesture; if (!gesture) return;
     if (gesture.started) this.armFormationClickSuppression(gesture);
     this.formationGesture = null;
+    this.formationPreview = null;
     this.root.querySelector('.px-formation-view')?.classList.remove('is-dragging');
     this.root.querySelectorAll('[data-dragging], [data-drop-target]').forEach(node => { node.removeAttribute('data-dragging'); node.removeAttribute('data-drop-target'); });
     try { if (this.root.hasPointerCapture(gesture.pointerId)) this.root.releasePointerCapture(gesture.pointerId); } catch { /* capture may already be gone */ }
     this.tooltip.hide();
     if (this.deferredFormationRender) { this.deferredFormationRender = false; this.contentKey = ''; this.renderContent(); }
+    else this.updateFormationPreviewInPlace();
+  }
+  private onFormationHover(event: PointerEvent): void {
+    if (this.closed || this.tab !== 'formation' || this.formationGesture?.started) return;
+    const card = event.target instanceof Element ? event.target.closest<HTMLElement>('.px-formation-roster [data-hero]') : null;
+    if (!card?.dataset.hero) return;
+    if (this.formationPreview?.heroId === card.dataset.hero && this.formationPreview.slot === undefined) return;
+    this.formationPreview = { heroId: card.dataset.hero };
+    this.updateFormationPreviewInPlace();
+  }
+  private onFormationLeave(event: PointerEvent): void {
+    if (this.closed || this.tab !== 'formation' || this.formationGesture?.started) return;
+    const roster = this.root.querySelector('.px-formation-roster');
+    if (!roster || !(event.target instanceof Node) || !roster.contains(event.target)) return;
+    if (event.relatedTarget instanceof Node && roster.contains(event.relatedTarget)) return;
+    const focusedHero = document.activeElement instanceof Element && roster.contains(document.activeElement)
+      ? document.activeElement.closest<HTMLElement>('[data-hero]')?.dataset.hero
+      : undefined;
+    const next = focusedHero ? { heroId: focusedHero } : null;
+    if (this.formationPreview?.heroId === next?.heroId && this.formationPreview?.slot === undefined) return;
+    this.formationPreview = next;
+    this.updateFormationPreviewInPlace();
+  }
+  private onFormationFocusIn(event: FocusEvent): void {
+    if (this.closed || this.tab !== 'formation' || this.formationGesture?.started) return;
+    const card = event.target instanceof Element ? event.target.closest<HTMLElement>('.px-formation-roster [data-hero]') : null;
+    if (!card?.dataset.hero) return;
+    if (this.formationPreview?.heroId === card.dataset.hero && this.formationPreview.slot === undefined) return;
+    this.formationPreview = { heroId: card.dataset.hero };
+    this.updateFormationPreviewInPlace();
+  }
+  private onFormationFocusOut(event: FocusEvent): void {
+    if (this.closed || this.tab !== 'formation' || this.formationGesture?.started) return;
+    const roster = this.root.querySelector('.px-formation-roster');
+    if (!roster || !(event.target instanceof Node) || !roster.contains(event.target)) return;
+    if (event.relatedTarget instanceof Node && roster.contains(event.relatedTarget)) return;
+    if (this.formationPreview === null) return;
+    this.formationPreview = null;
+    this.updateFormationPreviewInPlace();
+  }
+  private formatSwapPreview(preview: FormationSwapPreview): string {
+    const slotNames = ['Front', 'Middle', 'Rear'] as const;
+    const hero = esc(shortName(preview.candidateId));
+    const target = slotNames[preview.targetSlot];
+    const skill = esc(activeSkillName(preview.candidateId));
+    const signed = (value: number): string => value > 0 ? `+${fmt(value)}` : value < 0 ? `-${fmt(Math.abs(value))}` : '+0';
+    if (preview.kind === 'same-slot') {
+      return `<span class="px-formation-diff-main">${hero} · Already in ${target} · ${skill}</span>`;
+    }
+    const shiftTag = preview.turnOrderChanged ? '<span class="px-formation-diff is-shift">Turn order shifts</span>' : '';
+    if (preview.kind === 'swap') {
+      const source = slotNames[preview.sourceSlot!];
+      return `<span class="px-formation-diff-main">Swap ${source} ↔ ${target} · Same Power · ${skill}</span>${shiftTag}`;
+    }
+    const powerClass = preview.powerDelta > 0 ? 'is-up' : preview.powerDelta < 0 ? 'is-down' : '';
+    const spdClass = preview.spdDelta > 0 ? 'is-up' : preview.spdDelta < 0 ? 'is-down' : '';
+    const dropped = preview.droppedRoles.length
+      ? `<span class="px-formation-diff is-warn">Drops ${esc(preview.droppedRoles.join(', '))}</span>`
+      : '';
+    const covered = preview.coveredRoles.length
+      ? `<span class="px-formation-diff is-cover">Covers ${esc(preview.coveredRoles.join(', '))}</span>`
+      : '';
+    return `<span class="px-formation-diff-main">${hero} → ${target} · <span class="px-formation-diff ${powerClass}">Power ${signed(preview.powerDelta)}</span> · <span class="px-formation-diff ${spdClass}">SPD ${fmt(preview.candidateSpd)} (${signed(preview.spdDelta)})</span> · ${skill}</span>${shiftTag}${dropped}${covered}`;
+  }
+  private renderFormationPreviewMarkup(
+    state: ManagementSnapshot,
+    metrics: { powerByHeroId: Record<string, number>; spdByHeroId: Record<string, number> },
+    fallbackHeroId?: string,
+  ): string {
+    const candidateId = this.formationPreview?.heroId ?? fallbackHeroId ?? '';
+    const targetSlot = this.formationPreview?.slot ?? this.selectedPartySlot;
+    if (!candidateId) return '<span class="px-muted">Select or hover a hero to preview swap</span>';
+    const preview = formationSwapPreview({
+      partyIds: state.partyIds,
+      ownedIds: state.roster.map(hero => hero.id),
+      candidateId,
+      targetSlot,
+      preset: (state.partyPreset ?? 'balanced') as PartyPreset,
+      powerByHeroId: metrics.powerByHeroId,
+      spdByHeroId: metrics.spdByHeroId,
+    });
+    if (!preview) return `<span class="px-muted">${esc(shortName(candidateId))}</span>`;
+    return this.formatSwapPreview(preview);
+  }
+  private updateFormationPreviewInPlace(): void {
+    const state = this.snapshotValue;
+    if (!state || this.closed || this.tab !== 'formation') return;
+    const host = this.main.querySelector<HTMLElement>('[data-formation-preview]');
+    if (!host) return;
+    const selected = state.roster.find(hero => hero.id === this.selectedHero) ?? state.roster.find(hero => hero.id === state.partyIds[0]);
+    const metrics = this.formationMetrics(state);
+    const html = this.renderFormationPreviewMarkup(state, metrics, selected?.id);
+    if (host.innerHTML !== html) host.innerHTML = html;
   }
   private armFormationClickSuppression(gesture: FormationGesture): void {
     if (this.suppressFormationClick) window.clearTimeout(this.suppressFormationClick.timer);
@@ -1042,16 +1186,18 @@ export class ManagementView {
     if (button.dataset.hero && this.tab === 'formation') {
       const heroId = button.dataset.hero;
       if (this.formationPending) return;
+      this.selectedHero = heroId;
+      this.formationPreview = null;
       const ids = formationDrop(state.partyIds, state.roster.map(hero => hero.id), heroId, this.selectedPartySlot);
       if (ids) void this.submitFormation(ids, state.revision);
-      else { this.selectedHero = heroId; this.contentKey = ''; this.renderContent(); }
+      else { this.contentKey = ''; this.renderContent(); }
       return;
     }
     if (button.dataset.hero) { if (button.dataset.hero !== this.selectedHero) { this.evolveReview = null; this.skillReview = null; } this.selectedHero = button.dataset.hero; this.loadoutItemOpen = false; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.partyWorkspace === 'heroes' || button.dataset.partyWorkspace === 'formation') { this.cancelFormationGesture(); this.partyWorkspace = button.dataset.partyWorkspace; this.tab = button.dataset.partyWorkspace; if (this.tab === 'heroes') this.enterHeroes(); this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
     if (button.dataset.heroDetail && isHeroTab(button.dataset.heroDetail)) { if (button.dataset.heroDetail === 'evolve' && guideSteps[state.quests.step] === 'evolve') void this.command({ type: 'openEvolve' }); this.heroDetailTab = button.dataset.heroDetail; if (this.heroDetailTab !== 'evolve') this.evolveReview = null; if (this.heroDetailTab !== 'skills') this.skillReview = null; this.contentKey = ''; this.renderContent(); return; }
-    if (button.dataset.partySlot !== undefined) { const index = Number(button.dataset.partySlot); this.selectedPartySlot = index === 1 || index === 2 ? index : 0; this.contentKey = ''; this.renderContent(); return; }
-    if (button.dataset.assign) { if (this.formationPending) return; const ids = formationDrop(state.partyIds, state.roster.map(hero => hero.id), button.dataset.assign, this.selectedPartySlot); if (ids) void this.submitFormation(ids, state.revision); else { this.message = 'Choose a different owned hero for that slot.'; this.renderStatus(); } return; }
+    if (button.dataset.partySlot !== undefined) { const index = Number(button.dataset.partySlot); this.selectedPartySlot = index === 1 || index === 2 ? index : 0; this.formationPreview = null; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.assign) { if (this.formationPending) return; this.formationPreview = null; const ids = formationDrop(state.partyIds, state.roster.map(hero => hero.id), button.dataset.assign, this.selectedPartySlot); if (ids) void this.submitFormation(ids, state.revision); else { this.message = 'Choose a different owned hero for that slot.'; this.renderStatus(); } return; }
     if (button.dataset.lockHero) { void this.command({ type: 'lockHero', heroId: button.dataset.lockHero, locked: button.dataset.locked !== 'true' }); return; }
     if (action === 'manage-item') {
       const item = state.inventory.find(value => value.id === this.selectedGear);
@@ -1119,9 +1265,14 @@ export class ManagementView {
   }
   private renderContent(): void {
     const state = this.snapshotValue; if (!state || this.closed) return;
+    if (this.lastRenderedTab !== null && this.lastRenderedTab !== this.tab) {
+      this.clearFormationPowerDelta();
+      this.formationPreview = null;
+    }
+    this.lastRenderedTab = this.tab;
     if (this.evolveReview && !state.roster.some(hero => hero.id === this.evolveReview?.action.heroId)) this.evolveReview = null;
     const evolveToken = this.evolveReview ? `${this.evolveReview.action.heroId}:${this.evolveReview.action.rank}` : '';
-    const signature = `${this.root.dataset.preset}:${this.tab}:${this.gearPage}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${evolveToken}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.enhancePanel}:${this.enhancePicker}:${this.enhanceTarget}:${this.enhanceResult?.attempts}:${this.enhanceFeedback}:${this.runeOpen}:${this.runeSlot}:${this.runeItem}:${this.runeFilter}:${this.runeEnhance}:${this.runePicker}:${this.runeTarget}:${this.runeResult?.attempts}:${this.runeNote}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}`;
+    const signature = `${this.root.dataset.preset}:${this.tab}:${this.gearPage}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${evolveToken}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.enhancePanel}:${this.enhancePicker}:${this.enhanceTarget}:${this.enhanceResult?.attempts}:${this.enhanceFeedback}:${this.runeOpen}:${this.runeSlot}:${this.runeItem}:${this.runeFilter}:${this.runeEnhance}:${this.runePicker}:${this.runeTarget}:${this.runeResult?.attempts}:${this.runeNote}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}:${this.formationPowerDelta?.value ?? 0}`;
     if (signature === this.contentKey || this.rosterPanning()) return;
     if (this.formationGesture) { this.deferredFormationRender = true; return; }
     this.tooltip.hide();
@@ -1415,21 +1566,53 @@ export class ManagementView {
       `}</div>`;
   }
   private itemStatLine(item: ManagementSnapshot['inventory'][number]): string { const mult=1+CONFIG.gear.upgrade.mainPerLevel*item.level; const values=[item.stats.hp?`HP +${fmt(item.stats.hp*mult)}`:'',item.stats.atk?`ATK +${fmt(item.stats.atk*mult)}`:'',item.stats.def?`DEF +${fmt(item.stats.def*mult)}`:'',item.stats.hpPct?`HP +${fmt(item.stats.hpPct*mult*100)}%`:'',item.stats.atkPct?`ATK +${fmt(item.stats.atkPct*mult*100)}%`:'',item.stats.speedPct?`SPD +${fmt(item.stats.speedPct*mult*100)}%`:'',item.stats.critChance?`CRIT +${fmt(item.stats.critChance*mult*100)}%`:'',item.stats.critDamage?`CRIT DMG +${fmt(item.stats.critDamage*mult*100)}%`:''].filter(Boolean); return values.join(' · '); }
-  /** Party (§7.1): preset row, coverage, three 96×88 formation slots, 88×80 roster cards (scroll), inspector with Assign/Lock pinned. */
+  /** Party (§7.1): preset row, tactical summary, three formation slots, roster cards, and full-width assign/swap preview footer. */
   private party(state: ManagementSnapshot): [string, string] {
     if (this.partyWorkspace === 'heroes') return this.heroLoadout(state);
     const selected = state.roster.find(hero => hero.id === this.selectedHero) ?? state.roster.find(hero => hero.id === state.partyIds[0]);
     if (!this.selectedHero && selected) this.selectedHero = selected.id;
-    const definitions = state.partyIds.map(id => getPartyHeroDefinition(id));
-    const preset = state.partyPreset ?? 'balanced';
-    const missing = preset === 'fastFarm' ? [!definitions.some(value => value.tags.includes('aoe') && value.role === 'dps') && 'AoE damage', !definitions.some(value => value.role === 'dps' && !value.tags.includes('aoe')) && 'single target damage', !definitions.some(value => value.role === 'tank') && 'tank']
-      : preset === 'bossSustain' ? [!definitions.some(value => value.role === 'tank') && 'tank', !definitions.some(value => value.role === 'dps' && !value.tags.includes('aoe')) && 'single target damage', !definitions.some(value => value.tags.includes('healer')) && 'healer']
-      : [!definitions.some(value => value.role === 'tank') && 'tank', !definitions.some(value => value.role === 'dps') && 'damage', !definitions.some(value => value.role === 'support') && 'support'];
-    const coverage = missing.filter((value): value is string => !!value);
-    const owned = state.roster.map(hero => { const role = getPartyHeroDefinition(hero.id).role; return `<button type="button" class="px-card px-dnd-source${hero.id === selected?.id ? ' px-sel' : ''}" ${control(`hero-${hero.id}`)} data-hero="${esc(hero.id)}" data-drag-hero="${esc(hero.id)}" aria-label="${esc(`${heroName(hero.id)}, ${role}, level ${hero.level}${state.partyIds.includes(hero.id) ? `, deployed ${['Front', 'Middle', 'Rear'][state.partyIds.indexOf(hero.id)]}` : ', on bench'}. Select or drag to a slot.`)}" aria-pressed="${hero.id === selected?.id}" data-help="${esc(`${heroName(hero.id)} · ${role} · level ${hero.level} · ${state.partyIds.includes(hero.id) ? `deployed ${['Front', 'Middle', 'Rear'][state.partyIds.indexOf(hero.id)]}` : 'bench'} · drag to a slot or select and Assign.`)}">${this.portrait(hero.id)}<span class="px-name">${esc(shortName(hero.id))}</span>${roleBadge(role)}<span class="px-card-lv">${esc(heroRankLabel(hero.level, hero.evolve))}</span><span class="px-drag-grip" data-drag-grip="${esc(hero.id)}" aria-hidden="true"></span></button>`; }).join('');
-    const formationSlots = state.partyIds.map((id, index) => { const hero = state.roster.find(value => value.id === id), role = getPartyHeroDefinition(id).role; return `<article class="px-formation px-wide-formation px-dnd-target${this.selectedPartySlot === index ? ' px-sel' : ''}" data-drag-hero="${esc(id)}"><button type="button" class="px-slot-select" ${heroFrameStyle(heroConfig(id).rarity)} ${control(`party-slot-${index}`)} data-party-slot="${index}" aria-label="Select ${['Front', 'Middle', 'Rear'][index]} slot" aria-pressed="${this.selectedPartySlot === index}" data-help="${esc(`${['Front', 'Middle', 'Rear'][index]} · changes apply at the next encounter.`)}"><span class="px-index">${['FRONT', 'MIDDLE', 'REAR'][index]}</span>${this.portrait(id, this.portraitScale(id, this.root.dataset.preset === '960' ? 96 : 112, this.root.dataset.preset === '960' ? 96 : 112))}<span class="px-slot-name">${esc(shortName(id))} · ${title(heroConfig(id).rarity)}</span><span class="px-stars">${esc(heroRankLabel(hero?.level ?? 1, hero?.evolve ?? 0))}</span>${roleBadge(role)}</button><div class="px-slot-actions"><button type="button" class="px-v2-slot-equip" ${control(`formation-equip-${id}`)} data-equip-slot="weapon" aria-label="Equip gear for ${esc(shortName(id))}">Equip</button><button type="button" class="px-btn px-v2-slot-detail" data-open-hero="${esc(id)}" ${control(`formation-detail-${id}`)} aria-label="Open ${esc(shortName(id))} details">Details</button></div><span class="px-drag-grip" data-drag-grip="${esc(id)}" aria-hidden="true"></span>${hero?.partyLocked ? '<i class="px-lock" aria-label="Preset locked"></i>' : ''}</article>`; }).join('');
-    const changed = state.partyIds.some((id, i) => state.deployedPartyIds?.[i] !== id);
-    return [`<h2 >Formation</h2><section class="px-formation-view" aria-label="Party formation"><div class="px-formation-toolbar"><div class="px-formation-tools">${this.dropdown('party-preset', 'Preset', PRESETS, preset, 142, 'data-setting="party-preset"')}${button('auto-party', 'Apply preset', 'data-action="auto-party"', { primary: true })}${button('auto-equip', 'Auto-equip', 'data-action="auto-equip"')}</div><div class="px-formation-tools">${button('workspace-heroes', 'Heroes', 'data-party-workspace="heroes"', { selected: false })}${button('workspace-formation', 'Formation', 'data-party-workspace="formation"', { selected: true })}${button('formation-help', '?', 'data-help-toggle data-help="Front is nearest the enemy. Drag heroes between slots to swap or from the roster to replace. Manual assignments override preset locks and apply at the next encounter."', { aria: 'Formation help' })}</div></div><div class="px-formation-help-row"><span class="px-coverage ${coverage.length ? 'px-warn' : ''}" ${coverage.length ? `data-help="${esc(`Coverage missing: ${coverage.join(', ')}. Choose a different preset or assign heroes manually.`)}"` : 'data-help="Role coverage is complete for this preset."'}>${coverage.length ? `Missing: ${coverage.join(', ')}` : 'Coverage complete'}</span><span>${changed ? 'Formation applies at the next encounter.' : 'Drag a hero to a slot, or select and Assign.'}</span></div><div class="px-formations px-formations-large">${formationSlots}</div><div class="px-formation-roster" data-scroll="formation-roster" aria-label="Owned heroes">${owned}</div><div class="px-formation-assign">${button(`assign-${selected?.id ?? ''}`, `Assign to ${['Front', 'Middle', 'Rear'][this.selectedPartySlot]}`, `data-assign="${esc(selected?.id ?? '')}"`, { primary: true, disabled: !selected || this.formationPending, aria: `Assign ${selected ? heroName(selected.id) : 'selected hero'} to ${['Front', 'Middle', 'Rear'][this.selectedPartySlot]}` })}${selected ? button(`formation-lock-${selected.id}`, selected.partyLocked ? 'Unlock preset slot' : 'Lock preset slot', `data-lock-hero="${esc(selected.id)}" data-locked="${selected.partyLocked === true}"`, { selected: selected.partyLocked === true, disabled: this.formationPending }) : ''}<span class="px-muted">${selected ? esc(shortName(selected.id)) : 'Select a hero'}</span></div></section>`, '<span></span>'];
+    const preset: PartyPreset = state.partyPreset ?? 'balanced';
+    const metrics = this.formationMetrics(state);
+    const coverage = formationMissingRoles(state.partyIds, preset);
+    const turnOrder = partyOpeningTurnOrder(state.partyIds, metrics.spdByHeroId);
+    const pending = pendingFormationSlots(state.partyIds, state.deployedPartyIds);
+    const slotLabels = ['Front', 'Middle', 'Rear'] as const;
+    const slotUpper = ['FRONT', 'MIDDLE', 'REAR'] as const;
+    const ordinals = ['1st', '2nd', '3rd'] as const;
+    const narrow = this.root.dataset.preset === '960';
+    const powerDelta = this.formationPowerDelta?.value ?? 0;
+    const powerDeltaHtml = powerDelta
+      ? `<span class="px-formation-power-delta ${powerDelta > 0 ? 'is-up' : 'is-down'}" role="status">${powerDelta > 0 ? '+' : '-'}${fmt(Math.abs(powerDelta))}</span>`
+      : '';
+    const turnOrderHtml = turnOrder.map((entry, idx) => `<span><b>${ordinals[idx]}</b> ${esc(shortName(entry.id))}</span>`).join(' · ');
+    const owned = state.roster.map(hero => {
+      const role = getPartyHeroDefinition(hero.id).role;
+      const power = metrics.powerByHeroId[hero.id] ?? 0;
+      const spd = metrics.spdByHeroId[hero.id] ?? 1;
+      const deployedIndex = state.partyIds.indexOf(hero.id);
+      const placement = deployedIndex >= 0 ? `deployed ${slotLabels[deployedIndex]}` : 'bench';
+      return `<button type="button" class="px-card px-dnd-source${hero.id === selected?.id ? ' px-sel' : ''}" ${control(`hero-${hero.id}`)} data-hero="${esc(hero.id)}" data-drag-hero="${esc(hero.id)}" aria-label="${esc(`${heroName(hero.id)}, ${role}, level ${hero.level}, Power ${fmt(power)}, SPD ${fmt(spd)}, ${deployedIndex >= 0 ? placement : 'on bench'}. Select or drag to a slot.`)}" aria-pressed="${hero.id === selected?.id}" data-help="${esc(`${heroName(hero.id)} · ${role} · ${heroRankLabel(hero.level, hero.evolve)} · Power ${fmt(power)} · SPD ${fmt(spd)} · ${placement} · drag to a slot or select and Assign.`)}">${this.portrait(hero.id)}<span class="px-name">${esc(shortName(hero.id))}</span><span class="px-card-stats">${fmt(power)} · SPD ${fmt(spd)}</span>${roleBadge(role)}<span class="px-card-lv">${esc(heroRankLabel(hero.level, hero.evolve))}</span><span class="px-drag-grip" data-drag-grip="${esc(hero.id)}" aria-hidden="true"></span></button>`;
+    }).join('');
+    const formationSlots = state.partyIds.map((id, index) => {
+      const hero = state.roster.find(value => value.id === id);
+      const role = getPartyHeroDefinition(id).role;
+      const power = metrics.powerByHeroId[id] ?? 0;
+      const spd = metrics.spdByHeroId[id] ?? 1;
+      const isPending = pending[index] === true;
+      const scale = this.portraitScale(id, narrow ? 88 : 112, narrow ? 76 : 108);
+      return `<article class="px-formation px-wide-formation px-dnd-target${this.selectedPartySlot === index ? ' px-sel' : ''}${isPending ? ' is-pending' : ''}" data-drag-hero="${esc(id)}"><button type="button" class="px-slot-select" ${heroFrameStyle(heroConfig(id).rarity)} ${control(`party-slot-${index}`)} data-party-slot="${index}" aria-label="Select ${slotLabels[index]} slot: ${esc(shortName(id))}, Power ${fmt(power)}, SPD ${fmt(spd)}${isPending ? ', queued for next fight' : ''}" aria-pressed="${this.selectedPartySlot === index}" data-help="${esc(`${slotLabels[index]} · Power ${fmt(power)} · SPD ${fmt(spd)} · changes apply at the next encounter.`)}"><span class="px-index">${slotUpper[index]}</span>${isPending ? '<span class="px-slot-pending">NEXT FIGHT</span>' : ''}${this.portrait(id, scale)}<span class="px-slot-name">${esc(shortName(id))} · ${title(heroConfig(id).rarity)}</span><span class="px-slot-stats">PWR ${fmt(power)} · SPD ${fmt(spd)}</span><span class="px-slot-meta"><span class="px-stars">${esc(heroRankLabel(hero?.level ?? 1, hero?.evolve ?? 0))}</span>${roleBadge(role)}</span></button><div class="px-slot-actions"><button type="button" class="px-v2-slot-equip" ${control(`formation-equip-${id}`)} data-equip-slot="weapon" aria-label="Equip gear for ${esc(shortName(id))}">Equip</button><button type="button" class="px-btn px-v2-slot-detail" data-open-hero="${esc(id)}" ${control(`formation-detail-${id}`)} aria-label="Open ${esc(shortName(id))} details">Details</button></div><span class="px-drag-grip" data-drag-grip="${esc(id)}" aria-hidden="true"></span>${hero?.partyLocked ? '<i class="px-lock" aria-label="Preset locked"></i>' : ''}</article>`;
+    }).join('');
+    const selectedPreview = selected ? formationSwapPreview({
+      partyIds: state.partyIds,
+      ownedIds: state.roster.map(hero => hero.id),
+      candidateId: selected.id,
+      targetSlot: this.selectedPartySlot,
+      preset,
+      powerByHeroId: metrics.powerByHeroId,
+      spdByHeroId: metrics.spdByHeroId,
+    }) : null;
+    const previewHtml = this.renderFormationPreviewMarkup(state, metrics, selected?.id);
+    return [`<h2>Formation</h2><section class="px-formation-view" aria-label="Party formation"><div class="px-formation-toolbar"><div class="px-formation-tools">${this.dropdown('party-preset', 'Preset', PRESETS, preset, 142, 'data-setting="party-preset"')}${button('auto-party', 'Apply preset', 'data-action="auto-party"', { primary: true })}${button('auto-equip', 'Auto-equip', 'data-action="auto-equip"')}</div><div class="px-formation-tools">${button('workspace-heroes', 'Heroes', 'data-party-workspace="heroes"', { selected: false })}${button('workspace-formation', 'Formation', 'data-party-workspace="formation"', { selected: true })}${button('formation-help', '?', 'data-help-toggle data-help="Front is nearest the enemy. Drag heroes between slots to swap or from the roster to replace. Manual assignments override preset locks and apply at the next encounter."', { aria: 'Formation help' })}</div></div><div class="px-formation-summary" aria-label="Formation tactical summary"><span class="px-formation-power">Formation Power <b>${fmt(metrics.totalPower)}</b>${powerDeltaHtml}</span><span class="px-formation-turn-order" title="Opening party turn order based on SPD; equal-SPD ties break Front > Middle > Rear">Party turn order: ${turnOrderHtml}</span><span class="px-coverage ${coverage.length ? 'px-warn' : ''}" ${coverage.length ? `data-help="${esc(`Coverage missing: ${coverage.join(', ')}. Choose a different preset or assign heroes manually.`)}"` : 'data-help="Role coverage is complete for this preset."'}>${coverage.length ? `Missing: ${coverage.join(', ')}` : 'Coverage complete'}</span></div><div class="px-formations px-formations-large">${formationSlots}</div><div class="px-formation-roster" data-scroll="formation-roster" aria-label="Owned heroes">${owned}</div><div class="px-formation-assign"><div class="px-formation-assign-controls">${button(`assign-${selected?.id ?? ''}`, `Assign to ${slotLabels[this.selectedPartySlot]}`, `data-assign="${esc(selected?.id ?? '')}"`, { primary: true, disabled: !selected || this.formationPending || selectedPreview?.kind === 'same-slot', aria: `Assign ${selected ? heroName(selected.id) : 'selected hero'} to ${slotLabels[this.selectedPartySlot]}` })}${selected ? button(`formation-lock-${selected.id}`, selected.partyLocked ? 'Unlock preset slot' : 'Lock preset slot', `data-lock-hero="${esc(selected.id)}" data-locked="${selected.partyLocked === true}"`, { selected: selected.partyLocked === true, disabled: this.formationPending }) : ''}</div><div class="px-formation-preview" data-formation-preview aria-live="polite">${previewHtml}</div></div></section>`, '<span></span>'];
   }
 
   private handleSkillClick(control: string): void {
