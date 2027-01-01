@@ -91,6 +91,16 @@ function activeDescription(id: string, rank = 0) {
 
 export const TABS: readonly Tab[] = ['home', 'heroes', 'formation', 'recruit', 'stages', 'quests', 'settings'];
 export const resolveManagementTab = (tab: Tab | 'gear'): Tab => tab === 'gear' ? 'heroes' : tab;
+const GUIDE_HINTS = {
+  battle: ['home', '.campaign-scene', 'Your party is fighting. Clear a campaign battle to begin.'],
+  formation: ['formation', '[data-action="auto-party"]', 'In Formation, apply a preset or assign a hero.'],
+  summon: ['recruit', '[data-action="pull-one"]', 'Spend a ticket in Recruit to summon a hero.'],
+  equip: ['heroes', '[data-action="equip-selected"], [data-equip-item]:not([aria-pressed="true"]), [data-action="quick-equip"], [data-loadout-slot="weapon"]', 'In Heroes → Items, use best gear or pick a slot to equip.'],
+  journal: ['quests', '', 'Open Quests to see your rewards.'],
+  claim: ['quests', '[data-claim], [data-quest-group="Newbie"]', 'Collect a ready reward. Some give Rations for Level Up.'],
+  levelUp: ['heroes', '[data-progression-control="next"], [data-hero-detail="levelUp"]', 'In Heroes → Level Up, feed Rations to raise a hero.'],
+  evolve: ['heroes', '[data-hero-detail="evolve"]', 'Open Evolve. Each rank uses one of that hero\'s Stones plus gold.'],
+} as const;
 const TAB_LABEL: Record<Tab, string> = { home: 'Home', heroes: 'Heroes', formation: 'Formation', recruit: 'Recruit', stages: 'Stages', quests: 'Quests', settings: 'Settings' };
 const GEAR_SLOTS = ['weapon', 'armor', 'charm'] as const;
 type GearItem = ManagementSnapshot['inventory'][number];
@@ -508,6 +518,45 @@ export class ManagementView {
   }
   /** Banner click: open the goal's tab, hero page, or quest group. */
   openGoal(): void { this.jumpToGoal(); }
+  /** Open Heroes directly on the first party hero with the requested detail tab, clearing overlays/drawers. */
+  openHeroTab(heroTab: HeroTab): void {
+    const state = this.snapshotValue;
+    this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal();
+    this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts';
+    this.skillReview = null; this.evolveReview = null;
+    this.equipOpen = false; this.runeOpen = false; this.runeEnhance = false; this.runePicker = false;
+    this.enhancePanel = false; this.enhancePicker = false; this.loadoutItemOpen = false; this.lockedHeroId = '';
+    this.openDropdown = null; this.bulkRevision = null;
+    this.tab = 'heroes'; this.partyWorkspace = 'heroes';
+    this.enterHeroes();
+    if (state) this.selectedHero = state.partyIds[0] ?? state.roster[0]?.id ?? '';
+    this.heroDetailTab = heroTab;
+    this.contentKey = ''; this.renderNav(); this.renderContent();
+  }
+  /** Open Stages directly on a Reliquary Hall at its highest unlocked floor. */
+  openHall(hall: HallId): void {
+    const state = this.snapshotValue;
+    this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal();
+    this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts';
+    this.skillReview = null; this.evolveReview = null;
+    this.equipOpen = false; this.runeOpen = false; this.runeEnhance = false; this.runePicker = false;
+    this.enhancePanel = false; this.enhancePicker = false; this.loadoutItemOpen = false; this.lockedHeroId = '';
+    this.openDropdown = null; this.bulkRevision = null;
+    this.tab = 'stages';
+    this.stagePage = hall;
+    this.hallFloor = state ? Math.max(1, unlockedFloors(state, hall)) : 1;
+    this.contentKey = ''; this.renderNav(); this.renderContent();
+  }
+  /** Surface a milestone unlock toast inside Management if an unlock fires while the panel is open. */
+  presentUnlockNotice(heading: string, detail: string): void {
+    if (this.closed) return;
+    const toast = this.root.querySelector<HTMLElement>('.px-reward-toast'); if (!toast) return;
+    toast.dataset.reducedMotion = String(this.reducedMotionValue || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches));
+    toast.innerHTML = `<b>${esc(heading)}</b><small>${esc(detail)}</small>`;
+    toast.hidden = false; toast.classList.remove('reward-pop'); void toast.offsetWidth; toast.classList.add('reward-pop');
+    window.clearTimeout(this.rewardToastTimer);
+    this.rewardToastTimer = window.setTimeout(() => { toast.hidden = true; }, 4500);
+  }
   private jumpToGoal(): void {
     const state = this.snapshotValue, goal = state?.goal; if (!state || !goal) return;
     this.client.cue?.('ui_click');
@@ -1688,9 +1737,18 @@ export class ManagementView {
       + this.dropdown('hero-rarity','Rarity',[{value:'all',label:'All rarities'}, ...raritySchema.options.map(value => ({value,label:title(value)}))],this.heroRarityFilter,120);
     const help = "Power is a quick estimate from final stats: attack × speed, HP and defence, boosted by skill rank. Higher is generally stronger; it doesn't change combat.";
     const detail = entry ? this.heroDossier(state, entry) : '<p>No owned heroes match these filters.</p>';
-    const book = `<section class="hero-book"><header class="book-heading"><h2>Heroes</h2>${this.detailsOpener === 'formation' ? button('details-close','Back to Formation','data-details-close') : ''}
+    const guideStep = guideSteps[state.quests.step];
+    const showGuideBar = !equipHero && Boolean(guideStep) && this.tab === 'heroes'
+      && !this.equipOpen && !this.runeOpen && !this.skillReview && !this.evolveReview
+      && !this.lockedHeroId && this.gearPage === 'loadouts' && this.bulkRevision === null;
+    const guideBar = showGuideBar && guideStep ? (() => {
+      const [, , hint] = GUIDE_HINTS[guideStep];
+      const reward = rewardGains(CONFIG.quests.newbie[guideStep]).map(gainLabel).join(' · ');
+      return `<aside class="hero-guide-bar" aria-label="Newbie walkthrough"><b class="hero-guide-step">Step ${state.quests.step + 1}/${guideSteps.length}</b><span class="hero-guide-copy">${esc(hint)}</span>${reward ? `<small class="hero-guide-reward">${esc(reward)}</small>` : ''}<div class="hero-guide-actions">${button('skip-step', 'Skip step', 'data-skip="step"')}${button('skip-guide', 'Skip tutorial', 'data-skip="all"')}</div></aside>`;
+    })() : '';
+    const book = `<section class="hero-book${showGuideBar ? ' has-guide' : ''}"><header class="book-heading"><h2>Heroes</h2>${this.detailsOpener === 'formation' ? button('details-close','Back to Formation','data-details-close') : ''}
       <span>Formation Power <b>${fmt(total)}</b></span>${button('hero-power-help','?',`data-help-toggle data-help="${esc(help)}"`,{aria:'About Power'})}</header>
-      ${detail}<div class="roster-toolbar"><h3>Roster</h3><small>${state.roster.length} / ${CONFIG.heroes.length} owned</small>${filters}<span class="roster-order" title="Formation heroes first, then highest Power">Order: Formation → Power</span></div>
+      ${guideBar}${detail}<div class="roster-toolbar"><h3>Roster</h3><small>${state.roster.length} / ${CONFIG.heroes.length} owned</small>${filters}<span class="roster-order" title="Formation heroes first, then highest Power">Order: Formation → Power</span></div>
       <div class="hero-shelf"><section class="hero-strip" data-scroll="hero-strip" aria-label="Hero roster" data-control="roster-strip" tabindex="0">${cards}${locked}</section><input class="roster-rail" aria-label="Scroll hero roster" data-control="roster-rail" type="range" min="0" max="100" value="0"></div></section>`;
     if (this.skillReview && entry) return [`<div inert class="hero-backdrop">${book}</div>${this.skillScreen(state, entry.hero, true)}`, ''];
     if (this.evolveReview && entry && this.evolveReview.action.heroId === entry.id) return [`<div inert class="hero-backdrop">${book}</div>${renderEvolveConfirm(state, entry.hero, this.progressionIcons())}`, ''];
@@ -1892,17 +1950,7 @@ export class ManagementView {
     const step = guideSteps[state.quests.step];
     this.root.querySelector('.guide-target')?.classList.remove('guide-target');
     if (!step || this.closed || this.bulkRevision !== null) { box.hidden = true; return; }
-    const hints = {
-      battle: ['home', '.campaign-scene', 'Your party is fighting. Clear a campaign battle to begin.'],
-      formation: ['formation', '[data-action="auto-party"]', 'In Formation, apply a preset or assign a hero.'],
-      summon: ['recruit', '[data-action="pull-one"]', 'Spend a ticket in Recruit to summon a hero.'],
-      equip: ['heroes', '[data-action="equip-selected"], [data-equip-item]:not([aria-pressed="true"]), [data-loadout-slot="weapon"]', 'In Heroes → Items, choose a slot and equip an item.'],
-      journal: ['quests', '', 'Open Quests to see your rewards.'],
-      claim: ['quests', '[data-claim], [data-quest-group="Newbie"]', 'Collect a ready reward. Some give Rations for Level Up.'],
-      levelUp: ['heroes', '[data-progression-control="next"], [data-hero-detail="levelUp"]', 'In Heroes → Level Up, feed Rations to raise a hero.'],
-      evolve: ['heroes', '[data-hero-detail="evolve"]', 'Open Evolve. Each rank uses one of that hero\'s own Stones (from duplicate summons) plus gold.'],
-    } as const;
-    const [tab, selectors, hint] = hints[step];
+    const [tab, selectors, hint] = GUIDE_HINTS[step];
     // Prefer the actual action over earlier controls that lead to it.
     const actionTarget = this.tab === tab && selectors
       ? selectors.split(', ').map(selector => this.root.querySelector<HTMLElement>(selector)).find(Boolean)

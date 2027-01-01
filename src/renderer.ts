@@ -31,6 +31,12 @@ import { LegendaryEffects } from './legendary-effects';
 import { consumeNewEvents, triggerLegendaryEvent } from './legendary-events';
 import { effectRandom } from './legendary-effects';
 import { dropCardSize, LanePositionCache, presentationHitstop, PresentationLaneClock } from './legendary-presentation';
+import {
+  extractLevelUpCallouts,
+  layoutLevelUpCallout,
+  LEVEL_UP_CALLOUT_TICKS,
+  type LevelUpCallout,
+} from './live-progression';
 import { CombatVfxLayer } from './vfx-layer';
 export interface HitRegion { kind: 'hud' | 'panel'; id: string; x: number; y: number; width: number; height: number }
 export class Renderer {
@@ -57,12 +63,13 @@ export class Renderer {
   readonly legendaryEffects = new LegendaryEffects();
   private readonly bursts = new DungeonEffects();
   private readonly combatVfx = new CombatVfxLayer();
+  private readonly levelUpCallouts = new Map<string, LevelUpCallout>();
   private marchOffset = 0;
   private previousTick = 0;
   private marching = false;
   private effectEventSeq = 0;
   private effectEventsInitialized = false;
-  baselineLegendaryEvents(seq: number): void { this.effectEventSeq = seq; this.effectEventsInitialized = true; this.legendaryEffects.clear(); this.bursts.clear(); this.combatVfx.clear(); this.previousTick = 0; this.marchOffset = 0; this.laneClock.reset(); this.lanePositions.reset(); }
+  baselineLegendaryEvents(seq: number): void { this.effectEventSeq = seq; this.effectEventsInitialized = true; this.legendaryEffects.clear(); this.bursts.clear(); this.combatVfx.clear(); this.levelUpCallouts.clear(); this.previousTick = 0; this.marchOffset = 0; this.laneClock.reset(); this.lanePositions.reset(); }
   private holySheet: HTMLImageElement | null = null;
   private signatureSheet: HTMLImageElement | null = null;
   private treasureSheet: HTMLImageElement | null = null;
@@ -273,7 +280,7 @@ export class Renderer {
     if (age(hurt) < (key ? this.atlases.durationMs(key, 'hit') ?? CONFIG.view.hurtFallbackMs : CONFIG.view.hurtFallbackMs)) return { name: 'hit', ageMs: age(hurt) };
     return { name: unit.moving || (this.marching && unit.side === 'hero') ? 'run' : 'idle', ageMs: Math.max(0, now - (unit.nativeBornTick ?? unit.bornTick)) * TICK_MS };
   }
-  render(state: GameState, paused = false): void {
+  render(state: GameState, paused = false, managementOpen = false): void {
     this.rendering = true;
     this.framePaused = paused;
     this.frameCamera = null;
@@ -291,6 +298,22 @@ export class Renderer {
     this.effectEventSeq = consumeNewEvents(state.eventSeq, this.effectEventSeq, state.events, event => {
       triggerLegendaryEvent(event, state.party, state.enemies, value => this.legendaryEffects.trigger(value.kind, performance.now(), value.label, value));
       const data = event.data;
+      if (data.type === 'xp' && data.levels?.length) {
+        if (!managementOpen && state.tick - event.tick < 8) {
+          for (const callout of extractLevelUpCallouts([event], event.seq - 1, state.party, state.tick)) {
+            this.levelUpCallouts.set(callout.unitId, callout);
+            if (this.levelUpCallouts.size > 12) {
+              const oldest = this.levelUpCallouts.keys().next().value;
+              if (oldest !== undefined) this.levelUpCallouts.delete(oldest);
+            }
+            if (!still) {
+              const unit = state.party.find(u => u.id === callout.unitId);
+              if (unit) this.bursts.add('levelUp', this.position(unit, state), baselineY - unit.slot * 4 - 22, event.tick, 1, false);
+            }
+          }
+        }
+        return;
+      }
       if (still || state.tick - event.tick >= 8) return;
       if (data.type !== 'hit' && data.type !== 'death' && data.type !== 'heal' && data.type !== 'gear') return;
       const targetId = data.type === 'gear' ? state.party[0]?.id : data.type === 'death' ? data.unitId : data.targetId;
@@ -549,6 +572,28 @@ export class Renderer {
       const y = Math.max(8, baselineY - 56);
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) this.ui.text(ctx, text, x + (dx ?? 0), y + (dy ?? 0), palette.ink, BODY, true);
       this.ui.text(ctx, text, x, y, color, BODY, true);
+    }
+    // Battlefield level-up callouts (sim-tick clock so pause freezes cleanly and rest transitions preserve them).
+    const calloutField = { x: field.x, width: field.width, minY: coreY - 80 + 36, maxY: coreY - 2 };
+    for (const [unitId, callout] of this.levelUpCallouts) {
+      const ageTicks = state.tick - callout.tick;
+      if (ageTicks < 0 || ageTicks >= LEVEL_UP_CALLOUT_TICKS) {
+        if (ageTicks >= LEVEL_UP_CALLOUT_TICKS || ageTicks < -1) this.levelUpCallouts.delete(unitId);
+        continue;
+      }
+      const anchor = anchors.get(unitId);
+      if (!anchor) continue;
+      const label = `LV ${callout.levelAfter}!`;
+      const width = Math.ceil(this.ui.measureText(label, BODY, true));
+      const laid = layoutLevelUpCallout(callout, anchor, calloutField, ageTicks, still, width);
+      if (!laid.visible || laid.alpha <= 0) continue;
+      ctx.save();
+      ctx.globalAlpha = laid.alpha;
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+        this.ui.text(ctx, laid.label, laid.x + dx, laid.y + dy, '#101720', laid.size, true);
+      }
+      this.ui.text(ctx, laid.label, laid.x, laid.y, '#fff4bf', laid.size, true);
+      ctx.restore();
     }
     ctx.restore();
     ctx.save();

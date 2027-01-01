@@ -1517,7 +1517,37 @@ body.native-shell #goal-chip { pointer-events:none; }
 #goal-chip span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
 #goal-chip img { flex:none; }
 #goal-chip:focus-visible { outline:1px solid #f2e9cf; outline-offset:-2px; }
-#reward-toast:not([hidden]) { position:absolute; z-index:3; top:32px; left:4px; zoom:var(--px-z,1); height:18px; display:flex; align-items:center; gap:6px; padding:0 6px 0 3px;
-  border-left:2px solid #e9bd68; background:#282430; color:#ffe38c; font:12px/16px var(--game-font); white-space:nowrap; pointer-events:none; image-rendering:pixelated; }
+#reward-toast:not([hidden]) { position:absolute; z-index:3; top:32px; left:4px; zoom:var(--px-z,1); max-width:calc(100% - 8px); height:18px; display:flex; align-items:center; gap:6px; padding:0 6px 0 3px;
+  border-left:2px solid #e9bd68; background:#282430; color:#ffe38c; font:12px/16px var(--game-font); white-space:nowrap; overflow:hidden; pointer-events:none; image-rendering:pixelated; }
+#reward-toast[data-interactive="true"] { pointer-events:auto; cursor:pointer; border-left-color:#fff4bf; background:#2d293a; }
+#reward-toast[data-interactive="true"]:hover { background:#3a3449; }
+#reward-toast[data-interactive="true"]:focus-visible { outline:1px solid #f2e9cf; outline-offset:-2px; }
+body.native-shell #reward-toast { pointer-events:none; cursor:default; }
 #reward-toast b { color:#fff4bf; font-weight:400; }
 #reward-toast span { display:inline-flex; align-items:center; gap:3px; }
+#reward-toast .reward-toast-cta { color:#f2e9cf; margin-left:2px; }
+
+/* Docked single-row walkthrough ribbon on Heroes */
+.hero-book.has-guide { grid-template-rows:auto auto minmax(0,1fr) auto 148px; gap:6px; }
+.hero-book.has-guide .hero-card { padding:3px 5px 5px; }
+.hero-book.has-guide .roster-toolbar { padding-top:4px; }
+.hero-guide-bar { display:flex; align-items:center; gap:8px; min-height:28px; padding:1px 8px; background:#232736; border:1px solid #6b6156; border-left:3px solid #e9bd68; color:#f4e3c4; font:12px/16px var(--game-font); }
+.hero-guide-step { flex:none; color:#f3cd85; white-space:nowrap; }
+.hero-guide-copy { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hero-guide-reward { flex:none; color:#ffe38c; font:11px/14px var(--game-font); white-space:nowrap; }
+.hero-guide-actions { flex:none; display:flex; align-items:center; gap:6px; }
+.px-menu[data-layout="v2"] .hero-guide-actions .px-btn { height:24px; min-height:24px; padding:0 2px; font:11px/14px var(--game-font); }
+.px-menu[data-preset="960"] .hero-book.has-guide { grid-template-rows:auto auto minmax(0,1fr) auto 124px; gap:3px; }
+.px-menu[data-preset="960"]:has(.management-status:not(:empty):not([data-quiet="true"])) .hero-book.has-guide { grid-template-rows:auto auto minmax(0,1fr) auto 92px; }
+.px-menu[data-preset="960"] .hero-book.has-guide .book-heading h2 { font:700 20px/24px var(--game-font); }
+.px-menu[data-preset="960"] .hero-guide-bar { min-height:24px; padding:1px 6px; gap:6px; font:11px/14px var(--game-font); }
+.px-menu[data-preset="960"] .hero-guide-reward { font:10px/12px var(--game-font); }
+.px-menu[data-preset="960"] .hero-guide-actions { gap:4px; }
+.px-menu[data-preset="960"] .hero-guide-actions .px-btn { height:22px; min-height:22px; font:10px/12px var(--game-font); }
+.px-menu[data-preset="960"] .hero-book.has-guide .hero-card { padding:2px 4px 3px; font:10px/13px var(--game-font); }
+.px-menu[data-preset="960"] .hero-book.has-guide .hero-card .card-scene { min-height:40px; overflow:hidden; }
+.px-menu[data-preset="960"] .hero-book.has-guide .hero-card .card-scene .px-portrait { max-height:42px; width:auto; }
+.px-menu[data-preset="960"] .hero-book.has-guide .roster-toolbar { padding-top:2px; }
+.px-menu[data-preset="960"] .hero-book.has-guide .level-up { gap:2px; }
+.px-menu[data-preset="960"] .hero-book.has-guide .level-actions .px-btn,
+.px-menu[data-preset="960"] .hero-book.has-guide .ration-pill .px-btn { height:28px; min-height:28px; }
