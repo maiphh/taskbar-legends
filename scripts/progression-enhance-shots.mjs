@@ -257,6 +257,18 @@ try {
     assert.ok(runeFailText?.includes('Enhancement failed') && runeFailText?.includes('G spent'), `Unexpected rune fail text: ${runeFailText}`);
     await shoot(page, `rune-enhance-fail-${width}`);
 
+    // Verify running Auto Enhance immediately after a failed single enhance clears stale banner/outcome.
+    await page.locator('[data-action="rune-picker"]').click();
+    await page.locator('[data-action="rune-auto"]').waitFor();
+    await page.locator('[data-action="rune-auto"]').click();
+    await page.locator('[data-action="rune-result-close"]').waitFor();
+    assert.equal(await page.locator('.gear-enhance-feedback').getAttribute('data-outcome'), '');
+    assert.equal((await page.locator('.gear-enhance-feedback').textContent())?.trim(), '');
+    assert.equal(await page.locator('.gear-enhance-art').getAttribute('data-feedback'), '');
+    await page.locator('[data-action="rune-result-close"]').click();
+    assert.equal(await page.locator('.gear-enhance-feedback').getAttribute('data-outcome'), '');
+    assert.equal(await page.locator('.gear-enhance-art').getAttribute('data-feedback'), '');
+
     // 6. Gear enhancement feedback after a single enhance attempt.
     await page.evaluate((gearId) => window.__management.openGear('enhance', 'mw1', 'weapon', gearId), ids.weaponId);
     await page.locator('[data-action="enhance-one"]').waitFor();
@@ -266,6 +278,15 @@ try {
     const gearSuccessText = await page.locator('.gear-enhance-feedback').textContent();
     assert.ok(gearSuccessText?.includes('Enhanced to +3!'), `Unexpected gear feedback: ${gearSuccessText}`);
     await shoot(page, `gear-enhance-feedback-${width}`);
+
+    // Verify gear Auto Enhance clears prior single-enhance feedback.
+    await page.locator('[data-action="enhance-picker"]').click();
+    await page.locator('[data-action="enhance-auto"]').waitFor();
+    await page.locator('[data-action="enhance-auto"]').click();
+    await page.locator('[data-action="enhance-result-close"]').waitFor();
+    assert.equal(await page.locator('.gear-enhance-feedback').getAttribute('data-outcome'), '');
+    assert.equal((await page.locator('.gear-enhance-feedback').textContent())?.trim(), '');
+    assert.equal(await page.locator('.gear-enhance-art').getAttribute('data-feedback'), '');
 
     if (errors.length) failures.push(`${width} pageerror ${errors.join(' | ')}`);
     await context.close();

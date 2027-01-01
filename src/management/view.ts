@@ -654,12 +654,11 @@ export class ManagementView {
       if (reply.accepted && action.type === 'autoEnhanceRune') {
         const beforeRune = current.runes.find(rune => rune.id === action.runeId);
         const afterRune = reply.snapshot.runes.find(rune => rune.id === action.runeId);
+        this.clearRuneFeedback();
         this.runeResult = reply.snapshot.lastRuneAutoEnhance;
         this.runePicker = false;
         this.runeSubDiff = beforeRune && afterRune ? diffRuneSubstats(beforeRune.subs, afterRune.subs) : [];
         this.runeFeedbackNonce += 1;
-        window.clearTimeout(this.runeFeedbackTimer);
-        this.runeFeedbackTimer = 0;
       }
       const gearAction = reply.accepted && (action.type === 'quickEquip' || action.type === 'unequipAll');
       this.gearNote = gearAction ? this.message : ''; this.gearNoteHero = gearAction ? this.selectedHero : '';
@@ -677,7 +676,11 @@ export class ManagementView {
         window.clearTimeout(this.enhanceFeedbackTimer);
         this.enhanceFeedbackTimer = window.setTimeout(() => { this.clearEnhanceFeedback(); this.contentKey = ''; this.renderContent(); }, 3600);
       }
-      if (reply.accepted && action.type === 'autoEnhance') { this.enhanceResult = reply.snapshot.lastAutoEnhance; this.enhancePicker = false; }
+      if (reply.accepted && action.type === 'autoEnhance') {
+        this.clearEnhanceFeedback();
+        this.enhanceResult = reply.snapshot.lastAutoEnhance;
+        this.enhancePicker = false;
+      }
       if (reply.accepted && action.type === 'feedRations') {
         const beforeHero = current.roster.find(hero => hero.id === action.heroId);
         const afterHero = reply.snapshot.roster.find(hero => hero.id === action.heroId);
@@ -1183,7 +1186,20 @@ export class ManagementView {
     if (button.dataset.chapter) { this.stageChapter = Number(button.dataset.chapter) === 2 ? 2 : 1; this.stageSelection = (this.stageChapter - 1) * 10 + 1; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.stageNode) { this.stageSelection = Number(button.dataset.stageNode); this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.helpToggle !== undefined) { this.tooltip.toggle(button); return; }
-    if (button.dataset.detailsOpen !== undefined) { this.detailsReturnFocusControl = button.dataset.control ?? ''; this.restoreFocusControl = this.detailsReturnFocusControl; this.detailsOpener = 'heroes'; if (button.dataset.hero) this.selectedHero = button.dataset.hero; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.detailsOpen !== undefined) {
+      this.detailsReturnFocusControl = button.dataset.control ?? '';
+      this.restoreFocusControl = this.detailsReturnFocusControl;
+      this.detailsOpener = 'heroes';
+      if (button.dataset.hero) {
+        if (button.dataset.hero !== this.selectedHero) {
+          this.evolveReview = null;
+          this.skillReview = null;
+          this.clearProgressionFeedback();
+        }
+        this.selectedHero = button.dataset.hero;
+      }
+      this.contentKey = ''; this.renderContent(); return;
+    }
     if (button.dataset.detailsClose !== undefined) { this.tab = this.detailsOpener; this.restoreFocusControl = this.detailsReturnFocusControl; this.renderNav(); this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.loadoutClose !== undefined) { this.loadoutItemOpen = false; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.loadoutSlot) {
