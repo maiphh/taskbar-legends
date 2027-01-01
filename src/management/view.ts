@@ -8,6 +8,7 @@ import type { Goal } from '../core/goals';
 import { gainIcon, gainLabel, rewardGains, walletGains, type Gain } from '../reward-feedback';
 import { ticketBalance, ticketRates, upgradeCost, salvageGold, enhanceRate, expectedEnhanceCost, ENHANCE_TARGETS, heroStats } from '../core/economy';
 import { hallDrops, hallIds, hallLabel, rationSizes, unlockedFloors } from '../core/halls';
+import { hallFloorForecast, type OfflineMaterialTotals } from '../core/save';
 import { adjacentTab, heroTabs, isHeroTab, selectedEntry, sortedHeroes, type HeroTab } from './hero-model';
 import { altarReason, releasePayout, type AltarAction } from '../core/shard-altar';
 import { rankedActive, skillRankReason } from '../core/skill-tomes';
@@ -48,6 +49,22 @@ export interface ManagementClient {
 type Tab = 'home' | 'heroes' | 'formation' | 'recruit' | 'stages' | 'quests' | 'settings';
 const esc = (value: string): string => value.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] ?? ch);
 const fmt = (value: number): string => Math.round(value).toLocaleString();
+const fmtEn = (value: number): string => Math.round(value).toLocaleString('en-US');
+const formatChestCountdown = (seconds: number): string => {
+  const remaining = Math.max(0, Math.ceil(seconds));
+  if (remaining >= 3600) {
+    const hours = Math.floor(remaining / 3600);
+    const mins = Math.ceil((remaining % 3600) / 60);
+    return mins === 60 ? `${hours + 1}h 0m` : `${hours}h ${mins}m`;
+  }
+  return `${Math.ceil(remaining / 60)}m`;
+};
+const formatHourlyRate = (value: number): string => {
+  if (value >= 100) return Math.round(value).toLocaleString('en-US');
+  if (value >= 10) return String(Math.round(value));
+  if (value >= 1) return value.toFixed(1).replace(/\.0$/, '');
+  return value.toFixed(2);
+};
 const heroName = (id: string): string => heroConfig(id).name
   .replace(/\s*\([^)]*\)/g, '')
   .replace(/\s*(?:\||[-–])\s*(?:asset|pack|sprite|sheet)\b.*$/ig, '').trim();
@@ -111,6 +128,32 @@ export type ManagementVariant = 'browser' | 'native';
 type FormationGesture = { pointerId: number; heroId: string; sourceSlot: string | null; startX: number; startY: number; revision: number; partyIds: string[]; started: boolean; target: HTMLElement | null };
 const asset = (path: string): string => new URL(`${import.meta.env.BASE_URL}${path}`, window.location.href).href;
 const icon = (name: string): string => `<img class="px-icon" src="${asset(`ui/icon-${name}.png`)}" alt="" width="16" height="16">`;
+const runeChipIcon = (): string => `<img class="px-icon" src="${asset('assets/runes/bastion-hex-rare.png')}" alt="" width="16" height="16">`;
+interface HourlyExtra { iconHtml: string; shortLabel: string; plainText: string }
+function hourlyExtras(rations: OfflineMaterialTotals, tomesPerHour: number, runesPerHour = 0): HourlyExtra[] {
+  const out: HourlyExtra[] = [];
+  if (rations.basic > 0) {
+    const rate = formatHourlyRate(rations.basic);
+    out.push({ iconHtml: icon('ration-basic'), shortLabel: `${rate} Basic/h`, plainText: `${rate} Basic/h` });
+  }
+  if (rations.fine > 0) {
+    const rate = formatHourlyRate(rations.fine);
+    out.push({ iconHtml: icon('ration-fine'), shortLabel: `${rate} Fine/h`, plainText: `${rate} Fine/h` });
+  }
+  if (rations.rich > 0) {
+    const rate = formatHourlyRate(rations.rich);
+    out.push({ iconHtml: icon('ration-rich'), shortLabel: `${rate} Rich/h`, plainText: `${rate} Rich/h` });
+  }
+  if (tomesPerHour > 0) {
+    const rate = formatHourlyRate(tomesPerHour);
+    out.push({ iconHtml: icon('tome'), shortLabel: `${rate} Tomes/h`, plainText: `${rate} Tomes/h` });
+  }
+  if (runesPerHour > 0) {
+    const rate = formatHourlyRate(runesPerHour);
+    out.push({ iconHtml: runeChipIcon(), shortLabel: `${rate} Runes/h`, plainText: `${rate} Runes/h` });
+  }
+  return out;
+}
 const control = (id: string): string => `data-control="${esc(id)}"`;
 const shortGold = (value: number): string => value >= 1e6 ? `${(value / 1e6).toFixed(1)}M` : value >= 1e4 ? `${(value / 1e3).toFixed(1)}K` : fmt(value);
 const step = (value: number): number => Math.round(Math.min(1, Math.max(0, Math.round(value / VOLUME_STEP) * VOLUME_STEP)) * 100) / 100;
@@ -1182,15 +1225,20 @@ export class ManagementView {
     const campaignAction = state.progress.kind !== 'HALL' && progress.kind === 'BOSS_READY' ? button('home-fight-boss', 'Fight boss', 'data-action="retry"', { primary: true, className: 'px-large-action' }) : '';
     const chapter = Math.ceil(stage / 10), info = CONFIG.stages[stage - 1];
     const steps = Array.from({ length: 10 }, (_, i) => `<i class="${i === 9 ? 'boss-step ' : ''}${i < (stage - 1) % 10 ? 'cleared' : i === (stage - 1) % 10 ? 'current' : ''}"></i>`).join('');
+    const chestTime = formatChestCountdown(state.offline.secondsUntilNextChest);
+    const offlineExtras = hourlyExtras(state.offline.rationsPerHour, state.offline.tomesPerHour, state.offline.runesPerHour);
+    const extrasStrip = offlineExtras.length
+      ? `<div class="camp-extras" aria-label="Hourly materials and runes">${offlineExtras.map(extra => `<span class="camp-extra">${extra.iconHtml}<span>${esc(extra.shortLabel)}</span></span>`).join('')}</div>`
+      : '';
     return [`<h2>Dungeon camp</h2><div class="px-home-layout">
       <section class="px-home-campaign"><div class="campaign-scene">
         <h3>Chapter ${chapter} · Campaign</h3><strong>Stage ${esc(info?.id ?? '1-1')}</strong>
         <p>${state.progress.kind === 'HALL' ? esc(campaignPresentation(state.progress, false).management) : esc(label)} · ${info?.isBoss ? 'Boss encounter' : `${info?.waves.length ?? 3} waves`}</p>
       </div><div class="campaign-route" aria-label="Chapter ${chapter}, boss at stage 10">${steps}<span>Boss ${chapter}-10</span></div>
       <div class="px-home-actions">${button('home-stages', 'Open Stages', 'data-tab="stages"', { primary: !campaignAction, className: 'px-large-action' })}${button('home-formation', 'Edit formation', 'data-tab="formation"')}${campaignAction}</div></section>
-      <section class="px-home-offline"><h3>Offline progress</h3><p class="camp-sub">Farm ${esc(state.offline.stageId)} · ${state.offline.capHours} hour cap</p>
-        <dl class="camp-yields"><div><dt>Gold / hour</dt><dd>${fmt(state.offline.goldPerHour)}</dd></div><div><dt>XP / hero / hour</dt><dd>${fmt(state.offline.xpPerHour)}</dd></div></dl>
-        <p class="camp-note">Estimated earnings. Chest progress carries over.</p></section>
+      <section class="px-home-offline"><div class="camp-offline-head"><h3>Offline progress</h3><span class="px-badge ${state.offline.earned ? 'px-green' : ''}">${state.offline.earned ? 'Earned' : 'Estimate'}</span></div><p class="camp-sub">Farm ${esc(state.offline.stageId)} · ${state.offline.capHours}h cap · Chest ${esc(chestTime)}</p>
+        <dl class="camp-yields"><div><dt>Gold / hour</dt><dd>${fmtEn(state.offline.goldPerHour)}</dd></div><div><dt>XP / hero / hour</dt><dd>${fmtEn(state.offline.xpPerHour)}</dd></div></dl>
+        ${extrasStrip}</section>
       <section class="px-home-formation"><h3>Formation</h3><div class="px-home-party">${party}</div></section>
       <section class="px-home-roster"><h3>Roster</h3><div class="roster-count"><b>${state.roster.length}</b> / ${CONFIG.heroes.length} heroes owned</div>
         <div class="roster-meter" aria-hidden="true">${CONFIG.heroes.map((_, i) => `<i class="${i < state.roster.length ? 'owned' : ''}"></i>`).join('')}</div>
@@ -1236,17 +1284,33 @@ export class ManagementView {
     if (page === 'overview') {
       const cards = hallIds.map(hall => {
         const def = CONFIG.halls[hall], available = unlockedFloors(state, hall), hero = hall === 'embers' ? 'fw' : 'ew2';
-        const status = available ? `${state.halls.best[hall].length} / ${CONFIG.halls.gold.length} floors cleared` : `Locked · Clear ${CONFIG.stages[def.unlockStage - 1]!.id}`;
+        const clearedCount = state.halls.best[hall].length;
+        const status = available ? `${clearedCount} / ${CONFIG.halls.gold.length} floors cleared` : `Locked · Clear ${CONFIG.stages[def.unlockStage - 1]!.id}`;
+        let forecastLine = '';
+        if (available > 0) {
+          const sampleFloor = clearedCount > 0 ? clearedCount : 1;
+          const forecast = hallFloorForecast(state.halls, hall, sampleFloor, state.offline.campaignBaseline);
+          const floorTag = forecast.measured ? `F${sampleFloor}` : `F${sampleFloor} Est.`;
+          const mats = hourlyExtras(forecast.rationsPerHour, forecast.tomesPerHour).map(extra => extra.plainText).join(' · ');
+          forecastLine = `<p class="hall-card-forecast">${esc(floorTag)} · ~${fmtEn(forecast.goldPerHour)} gold/h${mats ? ` · ${esc(mats)}` : ''}</p>`;
+        }
         return `<article class="hall-card hall-panel" data-hall="${hall}">
           <div class="hall-scene"><div>${this.portrait(hero, this.portraitScale(hero, 136, 136))}</div></div>
           <section><small>${def.echo} Echo</small><h3>${def.name}</h3>
           <p>${hall === 'embers' ? 'Rations' : 'Skill Tomes'} · ${status}</p>
+          ${forecastLine}
           ${button('hall-' + hall, 'View floors', `data-hall-page="${hall}"`, { primary: !!available })}</section></article>`;
       }).join('');
       return [`<h2>Reliquary Halls</h2>${bar}<div class="hall-cards">${cards}</div>${inventory}`, ''];
     }
     const def = CONFIG.halls[page], floor = this.hallFloor, unlocked = unlockedFloors(state, page);
     const odds = hallDrops(page, floor), best = state.halls.best[page], pinned = pin?.hall === page && pin.floor === floor;
+    const forecast = hallFloorForecast(state.halls, page, floor, state.offline.campaignBaseline);
+    const vsBadge = forecast.vsCampaignGoldPct !== null && forecast.vsCampaignStageId
+      ? `<span class="px-badge ${forecast.vsCampaignGoldPct >= 0 ? 'px-green hall-vs-pos' : 'hall-vs-neg'}">${forecast.vsCampaignGoldPct >= 0 ? `+${forecast.vsCampaignGoldPct}` : forecast.vsCampaignGoldPct}% vs ${esc(forecast.vsCampaignStageId)}</span>`
+      : '';
+    const forecastMats = hourlyExtras(forecast.rationsPerHour, forecast.tomesPerHour)
+      .map(extra => `<span class="hall-forecast-chip">${extra.iconHtml}<span>${esc(extra.shortLabel)}</span></span>`).join('');
     const oddsText = (chance: number) => `${Number((chance * 100).toFixed(2))}%`;
     const materials = page === 'embers' ? odds.rations.flatMap((chance, i) => chance ? [`${title(rationSizes[i]!)} · ${oddsText(chance)}`] : []).join(' / ') : `Skill Tome · ${oddsText(odds.tomes)}`;
     const nodes = CONFIG.halls.gold.map((_, i) => {
@@ -1262,8 +1326,10 @@ export class ManagementView {
       <section class="hall-detail hall-panel" data-hall="${page}"><div><small>${def.echo} Echo</small><h3>Floor ${floor}</h3>
       <p>Best clear · ${best[floor - 1] ? best[floor - 1]!.toFixed(2) + ' s' : 'Uncleared'}</p>
       <p>Cleave every ${def.cleaveEvery} attacks · Enrage at ${oddsText(def.enrageHpPct)} HP</p></div>
-      <div><small>Per clear</small><p>${icon('gold')} ${fmt(CONFIG.halls.gold[floor - 1]!)} gold · ${oddsText(CONFIG.rewards.farmTicketChance)} ticket chance</p>
+      <div><small>Per clear</small><p>${icon('gold')} ${fmtEn(CONFIG.halls.gold[floor - 1]!)} gold · ${oddsText(CONFIG.rewards.farmTicketChance)} ticket chance</p>
       <p>${page === 'embers' ? 'Rations · ' : ''}${materials}</p>
+      <div class="hall-forecast"><div class="hall-forecast-head"><small>Hourly yield</small>${!forecast.measured ? '<span class="px-badge hall-est-badge">Est.</span>' : ''}${vsBadge}</div>
+      <div class="hall-forecast-row"><span class="hall-forecast-gold">${icon('gold')} ~${fmtEn(forecast.goldPerHour)} gold/h</span>${forecastMats}</div>${!forecast.measured ? '<small class="hall-forecast-note">Clear floor to measure</small>' : ''}</div>
       <div class="hall-actions">${action}${hint ? `<span>${hint}</span>` : ''}</div></div></section>${inventory}`, ''];
   }
 
@@ -1980,10 +2046,11 @@ export class ManagementView {
   /** Settings (§7.5): pause and mute toggles, four volume sliders (master + buses), zoom pair, placement dropdown, notes. */
   private settings(state: ManagementSnapshot): [string, string] {
     const prefs = this.compactPrefs, width = this.root.dataset.preset === '960' ? 280 : 400, zoom = String(prefs?.zoom ?? 1);
-    const nextChest = Math.max(0, Math.ceil(state.offline.secondsUntilNextChest)), chestTime = nextChest >= 3600
-      ? `${Math.floor(nextChest / 3600)}h ${Math.ceil(nextChest % 3600 / 60)}m` : `${Math.ceil(nextChest / 60)}m`;
+    const chestTime = formatChestCountdown(state.offline.secondsUntilNextChest);
+    const extraRates = hourlyExtras(state.offline.rationsPerHour, state.offline.tomesPerHour, state.offline.runesPerHour)
+      .map(extra => extra.plainText).join(' · ');
     return [`<h2>Settings</h2><div class="px-settings px-v2-settings">
-      <section class="px-offline-summary px-setting-group" aria-label="Offline progress"><div class="px-offline-rate"><h3>Offline progress</h3><span class="px-badge ${state.offline.earned ? 'px-green' : ''}">${state.offline.earned ? 'Earned' : 'Estimate'}</span></div><p>Farm ${esc(state.offline.stageId)} · ~${fmt(state.offline.goldPerHour)} gold/h · ~${fmt(state.offline.xpPerHour)} XP/h per hero</p><p>Cap ${state.offline.capHours} hours · next chest in ${chestTime}. Partial gold, XP, tickets, and chest progress carry across visits.</p></section>
+      <section class="px-offline-summary px-setting-group" aria-label="Offline progress"><div class="px-offline-rate"><h3>Offline progress</h3><span class="px-badge ${state.offline.earned ? 'px-green' : ''}">${state.offline.earned ? 'Earned' : 'Estimate'}</span></div><p>Farm ${esc(state.offline.stageId)} · ~${fmtEn(state.offline.goldPerHour)} gold/h · ~${fmtEn(state.offline.xpPerHour)} XP/h per hero${extraRates ? ` · ${esc(extraRates)}` : ''}</p><p>Cap ${state.offline.capHours} hours · next chest in ${esc(chestTime)}. Partial gold, XP, tickets, and chest progress carry across visits.</p></section>
       <section class="px-setting-group" aria-label="Simulation and audio"><h3>Simulation and audio</h3><div class="px-srow">${toggle('pause', 'pause', !state.paused, state.paused ? 'Resume simulation' : 'Pause simulation', 'Simulation running')}</div><div class="px-srow">${toggle('mute', 'mute', this.audioValue.muted, this.audioValue.muted ? 'Unmute audio' : 'Mute audio', 'Audio muted')}</div><div class="px-srow">${toggle('reduced-motion', 'reduced-motion', this.reducedMotionValue, this.reducedMotionValue ? 'Reduced motion on' : 'Reduced motion off', 'Reduce visual motion')}</div>${slider('master', 'Volume', this.audioValue.volume, width)}${slider('music', 'Music', this.sliderValue('music'), width)}${slider('sfx', 'SFX', this.sliderValue('sfx'), width)}${slider('ui', 'UI', this.sliderValue('ui'), width)}</section>
       <section class="px-setting-group" aria-label="Window"><h3>Window</h3><div class="px-srow px-zoomrow"><span class="px-slider-label">Zoom</span><span class="px-pair" role="group" aria-label="Zoom">${['1', '2'].map(value => button(`zoom-${value}`, `${value}×`, `data-zoom="${value}"`, { selected: zoom === value, className: 'px-zoom' })).join('')}</span></div><div class="px-srow">${this.dropdown('placement', 'Placement', [{ value: 'free', label: 'Free' }, { value: 'snapped', label: 'Snap to bottom' }], prefs?.placement ?? 'free', 160, 'data-setting="placement"')}${button('reset-size', 'Reset size', 'data-action="reset-size"')}</div><p>Integer zoom. Letterbox instead of fractional scaling.</p></section>
       <section class="px-setting-group" aria-label="Recovery"><h3>Save recovery</h3><p>If a save cannot be loaded, use the game window recovery panel to export it or discard it.</p>${button('recovery-help', 'Recovery help', 'data-help-toggle data-help="If a save cannot be loaded, use the game window recovery panel to export it or discard it."', { aria: 'Explain save recovery' })}</section></div>`, ''];

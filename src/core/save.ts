@@ -10,7 +10,7 @@ import { cloneState, gearSchema, gearTemplateId, gearV1Schema, itemId, parseStat
 import type { GameState, Gear } from './model';
 import { partyWaveKinds } from './party-enemies';
 import { partyKillReward, stageClearReward } from './rewards';
-import { offlineFarmContext } from './farm-proof';
+import { campaignFarmContext, offlineFarmContext } from './farm-proof';
 import { offlineRuneDrops, RUNE_DROP_XOR, RUNE_ENHANCE_XOR } from './runes';
 
 /** What a SaveStore persists: the game state plus the wall-clock bookkeeping for offline catch-up. */
@@ -152,14 +152,48 @@ function splitWhole(value: number): { whole: number; fraction: number } {
 const accrual = (state: GameState) => state.offlineAccrual ?? {
   goldFraction: 0, xpFraction: 0, clearFraction: 0, normalChestFraction: 0, expeditionChestFraction: 0, secondsFraction: 0,
 };
+export interface OfflineMaterialTotals { basic: number; fine: number; rich: number }
 export interface OfflineProjection {
   stage: number; stageId: string; clearSeconds: number; goldPerHour: number; xpPerHour: number;
+  rationsPerHour: OfflineMaterialTotals; tomesPerHour: number; runesPerHour: number;
+  campaignBaseline: { stage: number; stageId: string; goldPerHour: number; earned: boolean } | null;
   wallClearSeconds: number; earned: boolean; reason: 'no-earned-clear' | 'formation-or-combat-changed' | null;
   chestKind: 'chest' | 'expedition'; secondsUntilNextChest: number; capHours: number; partialRewards: boolean;
 }
-/** Read-only current rates and chest threshold for Settings; uses the same rates as applyOffline. */
+export interface HallFloorForecast {
+  measured: boolean;
+  clearSeconds: number;
+  goldPerHour: number;
+  rationsPerHour: OfflineMaterialTotals;
+  tomesPerHour: number;
+  vsCampaignGoldPct: number | null;
+  vsCampaignStageId: string | null;
+}
+/** Read-only current rates and chest threshold for Home, Settings, and Halls; uses the same rates as applyOffline. */
 export function offlineProjection(state: GameState): OfflineProjection {
   const farm = offlineFarmContext(state), stage = farm.stage, rewards = expectedFarmRewards(stage, farm.hall), seconds = farm.hall ? farm.wallSeconds : farm.nativeSeconds;
+  const clearsPerHour = 3600 / seconds;
+  const drops = farm.hall ? hallDrops(farm.hall, stage - CONFIG.halls[farm.hall].stageOffset) : null;
+  const rationsPerHour: OfflineMaterialTotals = drops
+    ? { basic: clearsPerHour * (drops.rations[0] ?? 0), fine: clearsPerHour * (drops.rations[1] ?? 0), rich: clearsPerHour * (drops.rations[2] ?? 0) }
+    : { basic: clearsPerHour * CONFIG.heroProgression.stageBasicChance, fine: 0, rich: 0 };
+  const tomesPerHour = drops ? clearsPerHour * drops.tomes : 0;
+  const runeStage = farm.hall ? state.highestCleared : stage;
+  const runesPerHour = state.highestCleared >= CONFIG.runes.unlockStage && runeStage >= CONFIG.runes.unlockStage
+    ? clearsPerHour * CONFIG.runes.offlineDropChance : 0;
+  let campaignBaseline: OfflineProjection['campaignBaseline'] = null;
+  if (state.highestCleared > 0) {
+    const camp = campaignFarmContext(state);
+    const campStage = camp.earned ? camp.stage : state.highestCleared;
+    const campSeconds = camp.earned ? camp.nativeSeconds : CONFIG.idle.avgFarmClearSecDefault;
+    const campRewards = expectedFarmRewards(campStage);
+    campaignBaseline = {
+      stage: campStage,
+      stageId: stageConfig(campStage).id,
+      goldPerHour: campRewards.gold / campSeconds * 3600 * CONFIG.idle.offlineEfficiency,
+      earned: camp.earned,
+    };
+  }
   const expedition = CONFIG.v14.offline.expeditionChestsPerHour > 0;
   const fraction = expedition ? accrual(state).expeditionChestFraction : accrual(state).normalChestFraction;
   const unitsPerSecond = expedition ? CONFIG.v14.offline.expeditionChestsPerHour / 3600 : 1 / (CONFIG.idle.offlineChestEveryHours * 3600);
@@ -167,10 +201,36 @@ export function offlineProjection(state: GameState): OfflineProjection {
   return { stage, stageId: farm.hall ? hallLabel(farm.hall, stage - CONFIG.halls[farm.hall].stageOffset) : stageConfig(stage).id, clearSeconds: seconds,
     goldPerHour: rewards.gold / seconds * 3600 * CONFIG.idle.offlineEfficiency,
     xpPerHour: rewards.xp / seconds * 3600 * CONFIG.idle.offlineEfficiency,
+    rationsPerHour, tomesPerHour, runesPerHour, campaignBaseline,
     wallClearSeconds: farm.wallSeconds, earned: farm.earned, reason: farm.reason,
     chestKind: expedition ? 'expedition' : 'chest', secondsUntilNextChest: (1 - fraction) / unitsPerSecond,
     capHours: CONFIG.idle.offlineCapHours, partialRewards: bank.goldFraction > 0 || bank.xpFraction > 0 || bank.clearFraction > 0 || bank.normalChestFraction > 0 || bank.expeditionChestFraction > 0,
   };
+}
+/** Pure read-only hourly yield forecast for one Reliquary Hall floor, compared against the Campaign baseline. */
+export function hallFloorForecast(
+  halls: GameState['halls'],
+  hall: HallId,
+  floor: number,
+  campaignBaseline: OfflineProjection['campaignBaseline'],
+): HallFloorForecast {
+  const recorded = halls.best[hall][floor - 1];
+  const measured = typeof recorded === 'number' && Number.isFinite(recorded) && recorded > 0;
+  const clearSeconds = measured ? recorded : CONFIG.idle.avgFarmClearSecDefault;
+  const clearsPerHour = 3600 / clearSeconds;
+  const goldPerHour = CONFIG.halls.gold[floor - 1]! / clearSeconds * 3600 * CONFIG.idle.offlineEfficiency;
+  const drops = hallDrops(hall, floor);
+  const rationsPerHour: OfflineMaterialTotals = {
+    basic: clearsPerHour * (drops.rations[0] ?? 0),
+    fine: clearsPerHour * (drops.rations[1] ?? 0),
+    rich: clearsPerHour * (drops.rations[2] ?? 0),
+  };
+  const tomesPerHour = clearsPerHour * drops.tomes;
+  const vsCampaignGoldPct = campaignBaseline && campaignBaseline.goldPerHour > 0
+    ? Math.round((goldPerHour / campaignBaseline.goldPerHour - 1) * 100)
+    : null;
+  const vsCampaignStageId = campaignBaseline?.stageId ?? null;
+  return { measured, clearSeconds, goldPerHour, rationsPerHour, tomesPerHour, vsCampaignGoldPct, vsCampaignStageId };
 }
 export function applyOffline(state: GameState, elapsedMs: number) {
   if (!Number.isFinite(elapsedMs)) throw new Error('Invalid elapsed time');
@@ -180,6 +240,7 @@ export function applyOffline(state: GameState, elapsedMs: number) {
   const away = CONFIG.v14.offline, expedition = away.expeditionChestsPerHour > 0;
   const extra = { ...(expedition ? { expeditionChests: 0 } : {}), ...(away.ticketRateVsOnline > 0 ? { tickets: 0 } : {}) };
   if (seconds <= 0) return { seconds, rawSeconds, clears: 0, gold: 0, xp: 0, chests: 0,
+    rations: { basic: 0, fine: 0, rich: 0 } as OfflineMaterialTotals, tomes: 0, runes: 0, runesSalvaged: 0,
     heroes: state.partyIds.map(id => { const level = state.roster.find(hero => hero.id === id)?.level ?? 1; return { id, levelBefore: level, levelAfter: level }; }),
     stage: farm.stage, earned: farm.earned, farmReason: farm.reason, partialClears: accrual(state).clearFraction, ...extra,
     capped: elapsedMs > CONFIG.idle.offlineCapHours * 3_600_000 };
@@ -187,21 +248,26 @@ export function applyOffline(state: GameState, elapsedMs: number) {
   const stage = farm.stage;
   const rewards = expectedFarmRewards(stage, farm.hall);
   const clearWork = seconds / average, bank = accrual(state);
+  const rations: OfflineMaterialTotals = { basic: 0, fine: 0, rich: 0 };
+  let tomes = 0;
   if (farm.hall) {
     const drops = hallDrops(farm.hall, stage - CONFIG.halls[farm.hall].stageOffset);
     const fractions = state.halls.fractions ??= emptyMaterials();
     for (const [index, size] of rationSizes.entries()) {
       const amount = splitWhole(fractions.rations[size] + clearWork * (drops.rations[index] ?? 0));
       state.materials.rations[size] += amount.whole;
+      rations[size] = amount.whole;
       fractions.rations[size] = amount.fraction;
     }
-    const tomes = splitWhole(fractions.tomes + clearWork * drops.tomes);
-    state.materials.tomes += tomes.whole;
-    fractions.tomes = tomes.fraction;
+    const tomeSplit = splitWhole(fractions.tomes + clearWork * drops.tomes);
+    state.materials.tomes += tomeSplit.whole;
+    tomes = tomeSplit.whole;
+    fractions.tomes = tomeSplit.fraction;
   }
   if (!farm.hall) {
     const ration = splitWhole((bank.stageRationFraction ?? 0) + clearWork * CONFIG.heroProgression.stageBasicChance);
     state.materials.rations.basic += ration.whole;
+    rations.basic = ration.whole;
     bank.stageRationFraction = ration.fraction;
   }
   const goldSplit = splitWhole(bank.goldFraction + clearWork * rewards.gold * CONFIG.idle.offlineEfficiency);
@@ -218,14 +284,14 @@ export function applyOffline(state: GameState, elapsedMs: number) {
   goldChange(state, gold, 'offline');
   const heroes = xp ? grantXp(state, xp, state.partyIds) : state.partyIds.map(id => { const level = state.roster.find(hero => hero.id === id)?.level ?? 1; return { id, levelBefore: level, levelAfter: level }; });
   for (let index = 0; index < chests; index += 1) chest(state, stage, expedition ? 'expedition' : 'chest');
-  offlineRuneDrops(state, farm.hall ? state.highestCleared : stage, clears);
+  const runeDrops = offlineRuneDrops(state, farm.hall ? state.highestCleared : stage, clears);
   const tickets = away.ticketRateVsOnline > 0 ? offlineTickets(state, seconds, away.ticketRateVsOnline, farm.wallSeconds) : null;
   state.stats.offlineClears += clears;
   state.stats.offlineSeconds += splitWhole(bank.secondsFraction + seconds).whole;
   // Offline does not advance open ticks, progression, retry deadlines, or summon tickets.
   const grantExtra = { ...(expedition ? { expeditionChests: chests } : {}), ...(tickets === null ? {} : { tickets }) };
   if (seconds) emit(state, { type: 'offline', seconds, rawSeconds, clears, gold, xp, chests, heroes, ...grantExtra });
-  return { seconds, rawSeconds, clears, gold, xp, chests, heroes, stage, ...(farm.hall ? { hall: farm.hall } : {}), earned: farm.earned, farmReason: farm.reason, partialClears: clearSplit.fraction, ...grantExtra, capped: elapsedMs > CONFIG.idle.offlineCapHours * 3_600_000 };
+  return { seconds, rawSeconds, clears, gold, xp, chests, rations, tomes, runes: runeDrops.kept, runesSalvaged: runeDrops.salvaged, heroes, stage, ...(farm.hall ? { hall: farm.hall } : {}), earned: farm.earned, farmReason: farm.reason, partialClears: clearSplit.fraction, ...grantExtra, capped: elapsedMs > CONFIG.idle.offlineCapHours * 3_600_000 };
 }
 /** Wall-clock seconds per repeat farm clear (the online ticket clock), over the same sample window as offline clears. */
 export function avgWallFarmClearSec(state: GameState): number {

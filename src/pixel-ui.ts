@@ -32,9 +32,16 @@ export interface RevealPull { heroId: string; rarity: Rarity; pity: boolean; bad
 interface Reveal { plan: RevealSchedule; count: 1 | 10; pulls: RevealPull[]; startedAt: number; skipped: boolean; cued: boolean; flash: boolean | null }
 /** What the welcome-back panel shows: the offline result (already credited) plus the farm stage and best item. */
 export interface WelcomeData { seconds: number; rawSeconds: number; capped: boolean; clears: number; gold: number; xp: number; chests: number;
+  rations?: { basic: number; fine: number; rich: number }; tomes?: number; runes?: number; runesSalvaged?: number;
   heroes: readonly { id: string; levelBefore: number; levelAfter: number }[]; expeditionChests?: number; tickets?: number; stage: number; hall?: HallId; partialClears?: number;
   earned: boolean; farmReason: 'no-earned-clear' | 'formation-or-combat-changed' | null;
   best: { rarity: Rarity; slot: string } | null; choices: number }
+/** True when offline catch-up earned any Rations, Skill Tomes, or Runes (kept or overflow-salvaged). */
+export function hasWelcomeExtras(data: WelcomeData): boolean {
+  const rations = data.rations;
+  return (rations?.basic ?? 0) > 0 || (rations?.fine ?? 0) > 0 || (rations?.rich ?? 0) > 0
+    || (data.tomes ?? 0) > 0 || (data.runes ?? 0) > 0 || (data.runesSalvaged ?? 0) > 0;
+}
 export interface AudioControls { muted: boolean; volume: number }
 // Face centers in the padded idle portraits. Weapons and spell particles contribute
 // to the atlas bounds, so the geometric center often misses the face in a 16px crop.
@@ -134,8 +141,12 @@ export class PixelUI {
   private async load(): Promise<void> {
     try {
       await loadFonts();
-      const files = [...raritySchema.options.map(heroFrameFile), 'dungeon/panel.png', 'dungeon/button.png', 'dungeon/hover.png', 'dungeon/pressed.png', 'dungeon/disabled.png', 'icon-sword.png', 'icon-armor.png', 'icon-chest.png', 'icon-potion.png', 'icon-gold.png', 'icon-ticket.png', 'icon-role-tank.png', 'icon-role-dps.png', 'icon-role-support.png', 'dungeon/insignia.png', 'dungeon/corridor.png', 'dungeon/summoning-hall.png'];
-      await Promise.all(files.map(async file => { const image = new Image(); image.src = new URL(file, rootUrl()).href; await image.decode(); this.images.set(file, image); }));
+      const files = [...raritySchema.options.map(heroFrameFile), 'dungeon/panel.png', 'dungeon/button.png', 'dungeon/hover.png', 'dungeon/pressed.png', 'dungeon/disabled.png', 'icon-sword.png', 'icon-armor.png', 'icon-chest.png', 'icon-potion.png', 'icon-gold.png', 'icon-ticket.png', 'icon-ration-basic.png', 'icon-ration-fine.png', 'icon-ration-rich.png', 'icon-tome.png', 'icon-role-tank.png', 'icon-role-dps.png', 'icon-role-support.png', 'dungeon/insignia.png', 'dungeon/corridor.png', 'dungeon/summoning-hall.png'];
+      const aliased: readonly (readonly [string, string])[] = [['icon-rune.png', '../assets/runes/bastion-hex-rare.png']];
+      await Promise.all([
+        ...files.map(async file => { const image = new Image(); image.src = new URL(file, rootUrl()).href; await image.decode(); this.images.set(file, image); }),
+        ...aliased.map(async ([key, path]) => { const image = new Image(); image.src = new URL(path, rootUrl()).href; await image.decode(); this.images.set(key, image); }),
+      ]);
       this.readyFlag = true;
     } catch (error) { this.errors.push(String(error)); }
   }
@@ -155,7 +166,7 @@ export class PixelUI {
   /** Welcome back (offline-rewards.md): shows when â‰¥ 60 s away and something was credited; Collect only acknowledges. */
   showWelcome(data: WelcomeData): void {
     const spec = CONFIG.ui.offlineRewards;
-    if (data.rawSeconds < spec.minSecondsToShow || (data.gold === 0 && data.xp === 0 && data.chests === 0 && !data.tickets)) return;
+    if (data.rawSeconds < spec.minSecondsToShow || (data.gold === 0 && data.xp === 0 && data.chests === 0 && !data.tickets && !hasWelcomeExtras(data))) return;
     const wasOpen = this.isOpen();
     if (this.reveal) this.reveal = null;
     this.panel = null; this.welcome = data; this.welcomeAt = this.clock(); this.welcomeCloseAt = null; this.onCue(CONFIG.ui.gacha.audio.open);
@@ -310,7 +321,7 @@ export class PixelUI {
   height(): number { return this.welcome ? CONFIG.ui.expanded.height : this.compactMode ? CONFIG.ui.closed.height : this.isOpen() ? CONFIG.ui.expanded.height : CONFIG.ui.closed.height; }
   panelRect(): Rect {
     if (this.welcome) {
-      return welcomeLayout(this.width, (this.welcome.tickets ?? 0) > 0 ? 4 : 3, this.compactControlInset).panel;
+      return welcomeLayout(this.width, (this.welcome.tickets ?? 0) > 0 ? 4 : 3, this.compactControlInset, hasWelcomeExtras(this.welcome)).panel;
     }
     const width = this.width >= 736 ? CONFIG.ui.expanded.panelWidth : Math.max(608, this.width - 16);
     return { x: Math.max(8, this.width - width - CONFIG.ui.expanded.panelRightInset), y: 0, width, height: CONFIG.ui.expanded.panelHeight };
@@ -673,7 +684,7 @@ export class PixelUI {
   drawWelcome(ctx: CanvasRenderingContext2D, state: GameState, data: WelcomeData): void {
     const spec = CONFIG.ui.offlineRewards;
     const showTickets = (data.tickets ?? 0) > 0;
-    const layout = welcomeLayout(this.width, showTickets ? 4 : 3, this.compactControlInset);
+    const layout = welcomeLayout(this.width, showTickets ? 4 : 3, this.compactControlInset, hasWelcomeExtras(data));
     const panel = layout.panel, ox = panel.x, oy = panel.y;
     if (this.welcomeCloseAt !== null && this.clock() >= this.welcomeCloseAt) queueMicrotask(() => this.closeWelcome());
     const ms = this.welcomeMs(), rm = this.reducedMotion, closing = this.welcomeCloseAt !== null, capH = spec.capHours;
@@ -704,8 +715,57 @@ export class PixelUI {
       this.icon(ctx, tile.icon, iconX, iconY, iconScale);
       const textX = iconX + iconSize + 8, textWidth = Math.max(8, box.x + box.width - textX - 8);
       this.text(ctx, tile.label, textX, box.y + 8, palette.muted, BODY, false, textWidth);
-      this.text(ctx, tile.value, textX, box.y + (layout.compact ? 28 : 32), tile.color, HEADING, true, textWidth);
+      const valueSize = this.measureText(tile.value, HEADING, true) > textWidth ? (this.measureText(tile.value, 16, true) > textWidth ? BODY : 16) : HEADING;
+      this.text(ctx, tile.value, textX, box.y + (layout.compact ? 28 : 32) + Math.floor((HEADING - valueSize) / 2), tile.color, valueSize, true, textWidth);
     });
+
+    if (layout.extras) {
+      const extrasBox = { ...layout.extras, x: ox + layout.extras.x, y: oy + layout.extras.y };
+      this.frame(ctx, extrasBox, 'dungeon/button.png');
+      const chips: { icon: string; label: string; color: string }[] = [];
+      const basic = data.rations?.basic ?? 0, fine = data.rations?.fine ?? 0, rich = data.rations?.rich ?? 0;
+      const tomes = data.tomes ?? 0, runes = data.runes ?? 0, runesSalvaged = data.runesSalvaged ?? 0;
+      if (basic > 0) chips.push({ icon: 'ration-basic', label: `${rewardLabel(countUp(basic, ms, spec.countUp.xpStartMs, rm))} Basic`, color: palette.gold });
+      if (fine > 0) chips.push({ icon: 'ration-fine', label: `${rewardLabel(countUp(fine, ms, spec.countUp.xpStartMs, rm))} Fine`, color: palette.blue });
+      if (rich > 0) chips.push({ icon: 'ration-rich', label: `${rewardLabel(countUp(rich, ms, spec.countUp.xpStartMs, rm))} Rich`, color: '#ddc2ef' });
+      if (tomes > 0) {
+        const shown = countUp(tomes, ms, spec.countUp.xpStartMs, rm);
+        chips.push({ icon: 'tome', label: `${rewardLabel(shown)} ${shown === 1 ? 'Tome' : 'Tomes'}`, color: '#ddc2ef' });
+      }
+      if (runes > 0 || runesSalvaged > 0) {
+        const shownKept = countUp(runes, ms, spec.countUp.xpStartMs, rm);
+        const shownSalvaged = countUp(runesSalvaged, ms, spec.countUp.xpStartMs, rm);
+        const label = runes > 0
+          ? `${rewardLabel(shownKept)} ${shownKept === 1 ? 'Rune' : 'Runes'}${runesSalvaged > 0 ? ` (${rewardLabel(shownSalvaged)} full)` : ''}`
+          : `${shownSalvaged.toLocaleString('en-US')} ${shownSalvaged === 1 ? 'Rune' : 'Runes'} full`;
+        chips.push({ icon: 'rune', label, color: runes > 0 ? palette.green : palette.muted });
+      }
+      if (chips.length) {
+        const padX = 8, iconGap = 4, iconW = 16;
+        const avail = Math.max(1, extrasBox.width - padX * 2);
+        const widths = chips.map(chip => iconW + iconGap + Math.ceil(this.measureText(chip.label, BODY, true)));
+        const chipGap = chips.length > 1 ? Math.min(16, Math.max(8, Math.floor((avail - widths.reduce((sum, w) => sum + w, 0)) / (chips.length - 1)))) : 0;
+        const total = widths.reduce((sum, w) => sum + w, 0) + chipGap * Math.max(0, chips.length - 1);
+        const iconY = extrasBox.y + Math.floor((extrasBox.height - 16) / 2);
+        const textY = extrasBox.y + Math.floor((extrasBox.height - LINE_BOX) / 2);
+        if (total <= avail) {
+          let cursor = extrasBox.x + Math.floor((extrasBox.width - total) / 2);
+          chips.forEach((chip, i) => {
+            this.icon(ctx, chip.icon, cursor, iconY);
+            this.text(ctx, chip.label, cursor + iconW + iconGap, textY, chip.color, BODY, true, undefined, { exactY: true });
+            cursor += widths[i]! + chipGap;
+          });
+        } else {
+          const tightGap = 6;
+          const slotW = Math.max(24, Math.floor((avail - tightGap * (chips.length - 1)) / chips.length));
+          chips.forEach((chip, i) => {
+            const x = extrasBox.x + padX + i * (slotW + tightGap);
+            this.icon(ctx, chip.icon, x, iconY);
+            this.text(ctx, chip.label, x + iconW + iconGap, textY, chip.color, BODY, true, Math.max(8, slotW - iconW - iconGap), { exactY: true });
+          });
+        }
+      }
+    }
 
     const stageId = data.hall ? hallLabel(data.hall, data.stage - CONFIG.halls[data.hall].stageOffset) : stageConfig(Math.max(1, data.stage)).id;
     const farm = `Farmed ${stageId}`;
@@ -722,7 +782,15 @@ export class PixelUI {
       const levelWidth = Math.min(this.measureText(level, BODY, leveled), box.width - 4);
       this.text(ctx, level, box.x + Math.floor((box.width - levelWidth) / 2), floorY + 2, leveled ? palette.green : palette.muted, BODY, leveled, box.width - 4);
     });
-    const tooltip = `Collect (Enter): rewards already saved. ${data.gold.toLocaleString('en-US')} gold, ${data.xp.toLocaleString('en-US')} XP per hero, ${data.chests} chests, ${data.clears.toLocaleString('en-US')} clears.`;
+    const extraParts: string[] = [];
+    if (data.rations?.basic) extraParts.push(`${rewardLabel(data.rations.basic)} Basic Rations`);
+    if (data.rations?.fine) extraParts.push(`${rewardLabel(data.rations.fine)} Fine Rations`);
+    if (data.rations?.rich) extraParts.push(`${rewardLabel(data.rations.rich)} Rich Rations`);
+    if (data.tomes) extraParts.push(`${rewardLabel(data.tomes)} Skill ${data.tomes === 1 ? 'Tome' : 'Tomes'}`);
+    if (data.runes) extraParts.push(`${rewardLabel(data.runes)} ${data.runes === 1 ? 'Rune' : 'Runes'}`);
+    if (data.runesSalvaged) extraParts.push(`${data.runesSalvaged.toLocaleString('en-US')} overflow ${data.runesSalvaged === 1 ? 'Rune' : 'Runes'} salvaged`);
+    const extraSummary = extraParts.length ? `, ${extraParts.join(', ')}` : '';
+    const tooltip = `Collect (Enter): rewards already saved. ${data.gold.toLocaleString('en-US')} gold, ${data.xp.toLocaleString('en-US')} XP per hero, ${data.chests} chests${extraSummary}, ${data.clears.toLocaleString('en-US')} clears.`;
     this.button(ctx, 'welcome-collect', 'Collect', { ...layout.collect, x: ox + layout.collect.x, y: oy + layout.collect.y }, () => this.collect(), { primary: true, bold: true, disabled: closing, tooltip });
     void state;
   }

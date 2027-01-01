@@ -114,5 +114,23 @@ export function offlineFarmContext(state: GameState): OfflineFarmContext {
   return { stage: 1, nativeSeconds: CONFIG.idle.avgFarmClearSecDefault, wallSeconds: CONFIG.idle.avgFarmClearSecDefault, earned: false, reason };
 }
 
+/** Select the highest earned compatible Campaign proof (ignoring hall proofs) for baseline comparisons. */
+export function campaignFarmContext(state: GameState): OfflineFarmContext {
+  const ceiling = Math.max(1, state.highestCleared);
+  const signature = currentFarmRulesSignature();
+  const proofs = [...(state.farmProofs ?? [])]
+    .filter(proof => !proof.hall && proof.stage <= ceiling)
+    .sort((a, b) => b.stage - a.stage);
+  const found = proofs.find(proof => compatible(proof, state, signature));
+  if (found) {
+    const nativeSeconds = found.nativeSeconds.reduce((sum, value) => sum + value, 0) / found.nativeSeconds.length;
+    const wallSeconds = found.wallSeconds.reduce((sum, value) => sum + value, 0) / found.wallSeconds.length;
+    if (Number.isFinite(nativeSeconds) && nativeSeconds > 0 && Number.isFinite(wallSeconds) && wallSeconds > 0)
+      return { stage: found.stage, nativeSeconds, wallSeconds, earned: true, reason: null };
+  }
+  const reason = proofs.length ? 'formation-or-combat-changed' : 'no-earned-clear';
+  return { stage: 1, nativeSeconds: CONFIG.idle.avgFarmClearSecDefault, wallSeconds: CONFIG.idle.avgFarmClearSecDefault, earned: false, reason };
+}
+
 /** Only used in tests/reports to validate ids while old signatures remain valid-but-incompatible data. */
 export function isKnownFarmHero(id: string): boolean { return CONFIG.heroes.some(hero => hero.id === id) && !!heroConfig(id); }
