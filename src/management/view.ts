@@ -1,4 +1,4 @@
-import { CONFIG, heroConfig, raritySchema, runeSetSchema, type RuneSlot } from '../config';
+import { CONFIG, heroConfig, raritySchema, runeSetSchema, type RuneSlot, type RuneStat } from '../config';
 import audioManifest from '../audio-manifest.json';
 import { AtlasLibrary } from '../atlas';
 import { loadFonts } from '../font';
@@ -13,7 +13,7 @@ import { altarReason, releasePayout, type AltarAction } from '../core/shard-alta
 import { rankedActive, skillRankReason } from '../core/skill-tomes';
 import { skillEffects } from './skill-model';
 import type { Gear, HallId, EvolveHero, RankSkill, TicketType, Rune, RuneId } from '../core/model';
-import { activeRuneSets, expectedRuneEnhanceCost, runeBonuses, runeDrawerItems, runeEnhanceCost, runeEnhanceRate, runeIcon, runeMainValue, runeShape, runeSlots } from '../core/runes';
+import { activeRuneSets, compareRune, expectedRuneEnhanceCost, runeBonuses, runeDrawerItems, runeEnhanceCost, runeEnhanceRate, runeIcon, runeMainShort, runeMainValue, runeSalvageGold, runeShape, runeSlotMainStats, runeSlots, type RuneSetDelta } from '../core/runes';
 import { displayPower, runeUtility } from '../core/power';
 import { campaignPresentation } from '../core/selectors';
 import { getPartyHeroDefinition } from '../core/party-definitions';
@@ -72,6 +72,31 @@ function activeSkillName(id: string): string {
   return names[id] ?? 'Signature Skill';
 }
 const pct = (value: number): string => `${Number((value * 100).toFixed(2))}%`;
+const fmtRunePct = (value: number): string => {
+  const n = Math.round(value * 1000) / 10;
+  return `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
+};
+const runeStatToRow: Record<string, string> = {
+  hp: 'HP', hpPct: 'HP', atk: 'ATK', atkPct: 'ATK', def: 'DEF', defPct: 'DEF',
+  spd: 'SPD', spdPct: 'SPD', critChance: 'Crit rate', critDamage: 'Crit dmg',
+};
+function runeTouchedStats(chosen: Rune, current: Rune | undefined, setChanges: RuneSetDelta[]): Set<string> {
+  const touched = new Set<string>();
+  const mark = (stat: string) => { const row = runeStatToRow[stat]; if (row) touched.add(row); };
+  for (const rune of current ? [chosen, current] : [chosen]) {
+    mark(rune.main.stat);
+    for (const sub of rune.subs) mark(sub.stat);
+  }
+  for (const change of setChanges) {
+    if (change.gained2pc || change.lost2pc) {
+      for (const key of Object.keys(CONFIG.runes.sets[change.set].two)) mark(key);
+    }
+    if (change.gained4pc || change.lost4pc) {
+      for (const key of Object.keys(CONFIG.runes.sets[change.set].four)) mark(key);
+    }
+  }
+  return touched;
+}
 function activeDescription(id: string, rank = 0) {
   const definition = getPartyHeroDefinition(id), ability = rankedActive(id, rank);
   switch (ability.kind) {
@@ -200,6 +225,10 @@ export class ManagementView {
   private runeSlot: RuneSlot = 1;
   private runeItem = '';
   private runeFilter = 'all';
+  private runeFreeOnly = false;
+  private runeMainFilter: RuneStat | 'all' = 'all';
+  private runeSalvageReview = '';
+  private runeSalvageRevision = 0;
   private runeEnhance = false;
   private runePicker = false;
   private runeTarget = 3;
@@ -290,7 +319,7 @@ export class ManagementView {
       if (this.closed) return; const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-tab]') : null; if (!target?.dataset.tab) return;
       // Any tab click (including Recruit itself) leaves the reveal and shows that tab's body.
       this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal(); if (this.tab !== target.dataset.tab) this.client.cue?.('ui_click');
-      this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts'; this.skillReview = null; this.evolveReview = null; this.equipOpen = false; this.tab = target.dataset.tab as Tab; if (this.tab === 'heroes') this.enterHeroes(); this.lockedHeroId = ''; this.openDropdown = null; this.contentKey = ''; this.renderContent(); this.renderNav();
+      this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts'; this.skillReview = null; this.evolveReview = null; this.equipOpen = false; this.runeOpen = false; this.runeEnhance = false; this.runeSalvageReview = ''; this.tab = target.dataset.tab as Tab; if (this.tab === 'heroes') this.enterHeroes(); this.lockedHeroId = ''; this.openDropdown = null; this.contentKey = ''; this.renderContent(); this.renderNav();
     }, { signal: this.abort.signal });
     this.header.querySelector('[data-close]')?.addEventListener('click', () => this.close(), { signal: this.abort.signal });
     this.root.addEventListener('click', event => this.onClick(event), { signal: this.abort.signal });
@@ -311,7 +340,7 @@ export class ManagementView {
     this.cancelFormationGesture();
     this.stopReveal(); this.openDropdown = null; this.tooltip.hide();
     this.skillReview = null; this.evolveReview = null;
-    this.gearPage = 'loadouts'; this.equipOpen = false; this.enhancePanel = false; this.enhancePicker = false; this.enhanceResult = undefined; this.enhanceFeedback = ''; this.loadoutItemOpen = false; this.lockedHeroId = '';
+    this.gearPage = 'loadouts'; this.equipOpen = false; this.runeOpen = false; this.runeEnhance = false; this.runePicker = false; this.runeSalvageReview = ''; this.enhancePanel = false; this.enhancePicker = false; this.enhanceResult = undefined; this.enhanceFeedback = ''; this.loadoutItemOpen = false; this.lockedHeroId = '';
     this.altarPage = null; this.altarReview = null;
     this.bulkRevision = null;
     this.tab = resolveManagementTab(tab);
@@ -413,7 +442,7 @@ export class ManagementView {
     const state = this.snapshotValue; if (!state) return;
     this.tab = 'heroes'; this.gearPage = 'loadouts'; this.heroDetailTab = 'runes';
     this.selectedHero = heroId ?? state.partyIds[0] ?? state.roster[0]?.id ?? '';
-    this.runeOpen = step !== 'tab'; this.runeSlot = slot; this.runeItem = runeId ?? state.runes.find(rune => rune.slot === slot)?.id ?? '';
+    this.runeOpen = step !== 'tab'; this.runeSlot = slot; this.runeFilter = 'all'; this.runeFreeOnly = false; this.runeMainFilter = 'all'; this.runeSalvageReview = ''; this.runeItem = runeId ?? state.runes.find(rune => rune.slot === slot)?.id ?? '';
     this.runeEnhance = ['enhance','picker','result'].includes(step); this.runePicker = step === 'picker';
     const rune = state.runes.find(value => value.id === this.runeItem);
     this.runeTarget = ENHANCE_TARGETS.find(level => level > (rune?.level ?? 0)) ?? 15;
@@ -513,7 +542,7 @@ export class ManagementView {
     this.client.cue?.('ui_click');
     this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal();
     this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts'; this.skillReview = null; this.evolveReview = null;
-    this.equipOpen = false; this.loadoutItemOpen = false; this.lockedHeroId = ''; this.openDropdown = null; this.bulkRevision = null;
+    this.equipOpen = false; this.runeOpen = false; this.runeEnhance = false; this.runeSalvageReview = ''; this.loadoutItemOpen = false; this.lockedHeroId = ''; this.openDropdown = null; this.bulkRevision = null;
     const jump = goal.jump;
     if (jump.tab === 'quests' && guideSteps[state.quests.step] === 'journal') void this.command({ type: 'openQuests' });
     this.tab = jump.tab;
@@ -722,6 +751,7 @@ export class ManagementView {
         if (this.runeResult) this.runeResult = undefined;
         else if (this.runePicker) this.runePicker = false;
         else if (this.runeEnhance) this.runeEnhance = false;
+        else if (this.runeSalvageReview) { this.runeSalvageReview = ''; this.restoreFocusControl = 'rune-salvage'; }
         else this.runeOpen = false;
         this.contentKey = ''; this.renderContent(); return;
       }
@@ -948,18 +978,38 @@ export class ManagementView {
       return;
     }
     if (button.dataset.openHero) { this.enterHeroes(); this.detailsReturnFocusControl = button.dataset.control ?? ''; this.restoreFocusControl = 'open-' + this.heroDetailTab; this.detailsOpener = this.tab === 'formation' ? 'formation' : 'heroes'; this.selectedHero = button.dataset.openHero; this.tab = 'heroes'; this.contentKey = ''; this.renderNav(); this.renderContent(); return; }
-    if (button.dataset.runeSlot) { this.runeSlot = Number(button.dataset.runeSlot) as RuneSlot; this.runeOpen = true; this.runeFilter = 'all'; this.runeItem = ''; this.contentKey = ''; this.renderContent(); return; }
-    if (button.dataset.runeSelect) { this.runeSlot = Number(button.dataset.runeSelect) as RuneSlot; this.runeItem = ''; this.contentKey = ''; this.renderContent(); return; }
-    if (button.dataset.runeFilter) { this.runeFilter = button.dataset.runeFilter; this.runeItem = ''; this.contentKey = ''; this.renderContent(); return; }
-    if (button.dataset.runeItem) { this.runeItem = button.dataset.runeItem; this.contentKey = ''; this.renderContent(); return; }
-    if (action === 'rune-close') { this.runeOpen = false; this.runeEnhance = false; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.runeSlot) { this.runeSlot = Number(button.dataset.runeSlot) as RuneSlot; this.runeOpen = true; this.runeFilter = 'all'; this.runeFreeOnly = false; this.runeMainFilter = 'all'; this.runeItem = ''; this.runeSalvageReview = ''; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.runeSelect) { this.runeSlot = Number(button.dataset.runeSelect) as RuneSlot; this.runeMainFilter = 'all'; this.runeItem = ''; this.runeSalvageReview = ''; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.runeFilter) { this.runeFilter = button.dataset.runeFilter; this.runeItem = ''; this.runeSalvageReview = ''; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.runeMain) { this.runeMainFilter = button.dataset.runeMain as RuneStat | 'all'; this.runeItem = ''; this.runeSalvageReview = ''; this.contentKey = ''; this.renderContent(); return; }
+    if (action === 'rune-free') { this.runeFreeOnly = !this.runeFreeOnly; this.runeItem = ''; this.runeSalvageReview = ''; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.runeItem) { this.runeItem = button.dataset.runeItem; this.runeSalvageReview = ''; this.contentKey = ''; this.renderContent(); return; }
+    if (action === 'rune-close') { this.runeOpen = false; this.runeEnhance = false; this.runeSalvageReview = ''; this.contentKey = ''; this.renderContent(); return; }
     if (action === 'rune-best') { void this.command({ type: 'useBestRunes', heroId: this.selectedHero }); return; }
     if (action === 'rune-unequip-all') { void this.command({ type: 'unequipAllRunes', heroId: this.selectedHero }); return; }
-    if (action === 'rune-equip' && this.runeItem) { void this.command({ type: 'equipRune', heroId: this.selectedHero, runeId: this.runeItem as RuneId }); return; }
-    if (action === 'rune-remove') { void this.command({ type: 'unequipRune', heroId: this.selectedHero, slot: this.runeSlot }); return; }
-    if (action === 'rune-lock' && this.runeItem) { const rune = state.runes.find(value => value.id === this.runeItem); if (rune) void this.command({ type: 'lockRune', runeId: rune.id, locked: !rune.locked }); return; }
-    if (action === 'rune-salvage' && this.runeItem) { void this.command({ type: 'salvageRune', runeId: this.runeItem as RuneId }); this.runeItem = ''; return; }
-    if (action === 'rune-enhance-open') { this.runeEnhance = true; this.contentKey = ''; this.renderContent(); return; }
+    if (action === 'rune-equip' && this.runeItem) { this.runeSalvageReview = ''; void this.command({ type: 'equipRune', heroId: this.selectedHero, runeId: this.runeItem as RuneId }); return; }
+    if (action === 'rune-remove') { this.runeSalvageReview = ''; void this.command({ type: 'unequipRune', heroId: this.selectedHero, slot: this.runeSlot }); return; }
+    if (action === 'rune-lock' && this.runeItem) { this.runeSalvageReview = ''; const rune = state.runes.find(value => value.id === this.runeItem); if (rune) void this.command({ type: 'lockRune', runeId: rune.id, locked: !rune.locked }); return; }
+    if (action === 'rune-salvage' || action === 'rune-salvage-cancel') {
+      this.runeSalvageRevision = state.revision;
+      this.runeSalvageReview = action === 'rune-salvage' ? this.runeItem : '';
+      this.restoreFocusControl = this.runeSalvageReview ? 'rune-salvage-cancel' : 'rune-salvage';
+      this.contentKey = ''; this.renderContent(); return;
+    }
+    if (action === 'rune-salvage-confirm' && this.runeSalvageReview && this.runeSalvageReview === this.runeItem) {
+      const targetId = this.runeItem as RuneId;
+      const rune = state.runes.find(value => value.id === targetId);
+      const owner = rune && state.roster.find(value => runeSlots(value).includes(rune.id));
+      this.runeSalvageReview = '';
+      if (rune && !rune.locked && !owner) {
+        this.runeItem = '';
+        void this.command({ type: 'salvageRune', runeId: targetId }, this.runeSalvageRevision);
+      } else {
+        this.contentKey = ''; this.renderContent();
+      }
+      return;
+    }
+    if (action === 'rune-enhance-open') { this.runeSalvageReview = ''; this.runeEnhance = true; this.contentKey = ''; this.renderContent(); return; }
     if (action === 'rune-enhance-back') { this.runeEnhance = false; this.runePicker = false; this.runeResult = undefined; this.contentKey = ''; this.renderContent(); return; }
     if (action === 'rune-enhance-one' && this.runeItem) { void this.command({ type: 'enhanceRune', runeId: this.runeItem as RuneId }); return; }
     if (action === 'rune-picker') { const rune = state.runes.find(value => value.id === this.runeItem); this.runeTarget = ENHANCE_TARGETS.find(level => level > (rune?.level ?? 0)) ?? 15; this.runePicker = true; this.contentKey = ''; this.renderContent(); return; }
@@ -1002,7 +1052,7 @@ export class ManagementView {
     if (button.dataset.tab && TABS.includes(button.dataset.tab as Tab)) {
       this.bulkRevision = null;
       if (button.dataset.tab === 'quests' && guideSteps[state.quests.step] === 'journal') void this.command({ type: 'openQuests' });
-      this.skillReview = null; this.evolveReview = null; this.equipOpen = false; this.loadoutItemOpen = false; this.tab = button.dataset.tab as Tab; if (this.tab === 'heroes') this.enterHeroes(); this.lockedHeroId = ''; this.stopReveal(); this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
+      this.skillReview = null; this.evolveReview = null; this.equipOpen = false; this.runeOpen = false; this.runeEnhance = false; this.runeSalvageReview = ''; this.loadoutItemOpen = false; this.tab = button.dataset.tab as Tab; if (this.tab === 'heroes') this.enterHeroes(); this.lockedHeroId = ''; this.stopReveal(); this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
     if (button.dataset.lockedHero) { this.lockedHeroId = button.dataset.lockedHero; this.tab = 'heroes'; this.restoreFocusControl = 'howto-recruit'; this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
     if (button.dataset.pushBack) { this.lockedHeroId = ''; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.goRecruit) { this.ticket = button.dataset.goRecruit as TicketType; this.altarPage = null; this.lockedHeroId = ''; this.tab = 'recruit'; this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
@@ -1121,7 +1171,7 @@ export class ManagementView {
     const state = this.snapshotValue; if (!state || this.closed) return;
     if (this.evolveReview && !state.roster.some(hero => hero.id === this.evolveReview?.action.heroId)) this.evolveReview = null;
     const evolveToken = this.evolveReview ? `${this.evolveReview.action.heroId}:${this.evolveReview.action.rank}` : '';
-    const signature = `${this.root.dataset.preset}:${this.tab}:${this.gearPage}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${evolveToken}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.enhancePanel}:${this.enhancePicker}:${this.enhanceTarget}:${this.enhanceResult?.attempts}:${this.enhanceFeedback}:${this.runeOpen}:${this.runeSlot}:${this.runeItem}:${this.runeFilter}:${this.runeEnhance}:${this.runePicker}:${this.runeTarget}:${this.runeResult?.attempts}:${this.runeNote}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}`;
+    const signature = `${this.root.dataset.preset}:${this.tab}:${this.gearPage}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${evolveToken}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.enhancePanel}:${this.enhancePicker}:${this.enhanceTarget}:${this.enhanceResult?.attempts}:${this.enhanceFeedback}:${this.runeOpen}:${this.runeSlot}:${this.runeItem}:${this.runeFilter}:${this.runeFreeOnly}:${this.runeMainFilter}:${this.runeSalvageReview}:${this.runeEnhance}:${this.runePicker}:${this.runeTarget}:${this.runeResult?.attempts}:${this.runeNote}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}`;
     if (signature === this.contentKey || this.rosterPanning()) return;
     if (this.formationGesture) { this.deferredFormationRender = true; return; }
     this.tooltip.hide();
@@ -1571,7 +1621,7 @@ export class ManagementView {
     return `${names[stat] ?? stat} +${stat.endsWith('Pct') || stat.startsWith('crit') ? `${Math.round(value * 1000) / 10}%` : fmt(value)}`;
   }
   private runeBonusText(bonus: Record<string, number>): string {
-    const names: Record<string,string> = { spdPct: 'SPD', atkPct: 'ATK', hpPct: 'HP', defPct: 'DEF', critChance: 'Crit rate', critDamage: 'Crit dmg', startShield: 'Start shield', healingReceived: 'Healing received', turnHeal: 'Heal each turn', skillPotency: 'Skill potency', lifesteal: 'Lifesteal', damageReduction: 'Damage taken -' };
+    const names: Record<string,string> = { spdPct: 'SPD', atkPct: 'ATK', hpPct: 'HP', defPct: 'DEF', critChance: 'Crit rate', critDamage: 'Crit dmg', startShield: 'Start shield', healingReceived: 'Healing received', turnHeal: 'Heal each turn', skillPotency: 'Skill potency', lifesteal: 'Lifesteal', damageReduction: 'Damage taken' };
     return Object.entries(bonus).map(([key,value]) => `${names[key] ?? key} ${key === 'damageReduction' ? '-' : '+'}${Math.round(value * 1000) / 10}%`).join(', ');
   }
   private runeTab(state: ManagementSnapshot, hero: LoadoutHero): string {
@@ -1604,27 +1654,77 @@ export class ManagementView {
         <div class="gear-drawer-body"><div class="gear-drawer-grid"></div><section class="gear-drawer-detail"></section></div>
         <footer class="gear-drawer-filters rune-drawer-footer" aria-label="Rune filters"></footer></section>`;
     }
-    const entries = runeDrawerItems(state, hero, this.runeSlot, this.runeFilter as 'all' | Rune['set']);
+    const slotStats = runeSlotMainStats(this.runeSlot);
+    if (this.runeMainFilter !== 'all' && !slotStats.includes(this.runeMainFilter)) this.runeMainFilter = 'all';
+    const entries = runeDrawerItems(state, hero, this.runeSlot, this.runeFilter as 'all' | Rune['set'], {
+      freeOnly: this.runeFreeOnly,
+      mainStat: this.runeMainFilter,
+    });
     const current = state.runes.find(value => value.id === runeSlots(hero)[this.runeSlot - 1]);
-    const chosen = entries.find(value => value.id === this.runeItem) ?? current ?? entries[0];
-    if (this.runeItem !== (chosen?.id ?? '')) this.runeItem = chosen?.id ?? '';
+    const chosen = entries.find(value => value.id === this.runeItem) ?? entries.find(value => value.id === current?.id) ?? entries[0];
+    if (this.runeItem !== (chosen?.id ?? '')) {
+      this.runeItem = chosen?.id ?? '';
+      this.runeSalvageReview = '';
+    }
     const cards = entries.map(rune => {
       const owner = state.roster.find(value => runeSlots(value).includes(rune.id));
-      return `<button type="button" class="gear-drawer-card rune-drawer-card" data-rarity="${rune.rarity}" data-rune-item="${rune.id}" ${control(`rune-item-${rune.id}`)} aria-label="${title(rune.set)} slot ${rune.slot} +${rune.level}"><img src="${asset(runeIcon(rune))}" alt=""><b>+${rune.level}</b><span class="gear-pips">${'◆'.repeat(raritySchema.options.indexOf(rune.rarity) + 1)}</span><small>${title(rune.set)}</small>${rune.locked ? '<i class="px-lock" aria-label="Locked"></i>' : ''}${owner ? `<span class="gear-card-avatar" title="Worn by ${esc(shortName(owner.id))}">${this.heroAvatar(owner.id, 19)}</span>` : ''}</button>`;
+      const statBadge = runeMainShort(rune.main.stat);
+      return `<button type="button" class="gear-drawer-card rune-drawer-card" data-rarity="${rune.rarity}" data-rune-item="${rune.id}" ${control(`rune-item-${rune.id}`)} aria-label="${esc(`${title(rune.set)} slot ${rune.slot} ${statBadge} +${rune.level}${rune.locked ? ' locked' : ''}${owner ? ` worn by ${shortName(owner.id)}` : ''}`)}"><img src="${asset(runeIcon(rune))}" alt=""><span class="rune-card-stat">${statBadge}</span><b>+${rune.level}</b><span class="gear-pips">${'◆'.repeat(raritySchema.options.indexOf(rune.rarity) + 1)}</span><small>${title(rune.set)}</small>${rune.locked ? '<i class="px-lock" aria-label="Locked"></i>' : ''}${owner ? `<span class="gear-card-avatar" title="Worn by ${esc(shortName(owner.id))}">${this.heroAvatar(owner.id, 19)}</span>` : ''}</button>`;
     }).join('');
-    const owner = chosen && state.roster.find(value => runeSlots(value).includes(chosen.id));
-    const before = displayPower(state, hero);
-    const projected = chosen ? { ...hero, runes: [...runeSlots(hero)] as NonNullable<LoadoutHero['runes']> } : hero;
-    if (chosen && projected.runes) projected.runes[this.runeSlot - 1] = chosen.id;
-    const delta = chosen ? displayPower(state, projected) - before : 0;
-    const counts = activeRuneSets(state, projected);
-    const detail = chosen ? `<div class="rune-detail"><div class="rune-detail-head"><img src="${asset(runeIcon(chosen))}" alt=""><div><h3>${title(chosen.set)} · Slot ${chosen.slot}</h3><small>${title(chosen.rarity)} +${chosen.level} · ${'◆'.repeat(raritySchema.options.indexOf(chosen.rarity) + 1)}</small><p>${owner ? `Worn by ${esc(shortName(owner.id))}` : 'In bag'}${chosen.locked ? ' · Locked' : ''}</p></div></div><strong>${this.runeStat(chosen.main.stat, runeMainValue(chosen))}</strong><h4>Substats</h4><ul>${chosen.subs.map(sub => `<li>${this.runeStat(sub.stat, sub.value)} <small>${'◆'.repeat(sub.rolls)}</small></li>`).join('') || '<li>None yet</li>'}</ul><p>${title(chosen.set)} ${counts[chosen.set]}/4 · 2pc ${counts[chosen.set] >= 2 ? 'active' : 'inactive'} · 4pc ${counts[chosen.set] >= 4 ? 'active' : 'inactive'}</p><small>2pc ${this.runeBonusText(CONFIG.runes.sets[chosen.set].two)}<br>4pc ${this.runeBonusText(CONFIG.runes.sets[chosen.set].four)}</small><p>Power ${delta >= 0 ? '+' : ''}${delta} for this hero</p><div class="gear-actions">${button('rune-equip', 'Equip', 'data-action="rune-equip"', { disabled: current?.id === chosen.id })}${button('rune-remove', 'Remove', 'data-action="rune-remove"', { disabled: current?.id !== chosen.id })}${button('rune-lock', chosen.locked ? 'Unlock' : 'Lock', 'data-action="rune-lock"')}${button('rune-enhance-open', 'Enhance', 'data-action="rune-enhance-open"', { disabled: chosen.level >= 15 })}${button('rune-salvage', 'Salvage', 'data-action="rune-salvage"', { disabled: chosen.locked || !!owner })}</div></div>` : '<p>Choose a rune.</p>';
-    const filters = ['all', ...runeSetSchema.options].map(set => button(`rune-filter-${set}`, title(set), `data-rune-filter="${set}"`, { selected: this.runeFilter === set })).join('');
+    let detail = '<p class="gear-empty">Choose a rune.</p>';
+    if (chosen) {
+      const owner = state.roster.find(value => runeSlots(value).includes(chosen.id));
+      const isEquipped = current?.id === chosen.id;
+      const isTransfer = !!owner && owner.id !== hero.id;
+      const ownership = isEquipped ? 'Equipped' : isTransfer ? `Move from ${esc(shortName(owner.id))}` : 'In bag';
+      const comparison = compareRune(state, hero, chosen);
+      const setChips = comparison.setChanges.flatMap(change => {
+        const chips: string[] = [];
+        const cfg = CONFIG.runes.sets[change.set];
+        if (change.gained2pc) chips.push(`<span class="rune-set-chip px-green">+2pc ${title(change.set)} · ${this.runeBonusText(cfg.two)}</span>`);
+        if (change.gained4pc) chips.push(`<span class="rune-set-chip px-green">+4pc ${title(change.set)} · ${this.runeBonusText(cfg.four)}</span>`);
+        if (change.lost4pc) chips.push(`<span class="rune-set-chip px-red">-4pc ${title(change.set)} · ${this.runeBonusText(cfg.four)}</span>`);
+        if (change.lost2pc) chips.push(`<span class="rune-set-chip px-red">-2pc ${title(change.set)} · ${this.runeBonusText(cfg.two)}</span>`);
+        if (!chips.length) chips.push(`<span class="rune-set-chip px-muted">${title(change.set)} ${change.beforeCount}/4 → ${change.afterCount}/4</span>`);
+        return chips;
+      }).join('');
+      const touched = runeTouchedStats(chosen, current, comparison.setChanges);
+      const statRows: { label: string; before: number; after: number; delta: number; isPct?: boolean }[] = [
+        { label: 'Power', before: comparison.before.power, after: comparison.after.power, delta: comparison.delta.power },
+        { label: 'HP', before: comparison.before.stats.maxHp, after: comparison.after.stats.maxHp, delta: comparison.delta.maxHp },
+        { label: 'ATK', before: comparison.before.stats.atk, after: comparison.after.stats.atk, delta: comparison.delta.atk },
+        { label: 'DEF', before: comparison.before.stats.def, after: comparison.after.stats.def, delta: comparison.delta.def },
+        { label: 'SPD', before: comparison.before.stats.spd, after: comparison.after.stats.spd, delta: comparison.delta.spd },
+        { label: 'Crit rate', before: comparison.before.stats.critChance, after: comparison.after.stats.critChance, delta: comparison.delta.critChance, isPct: true },
+        { label: 'Crit dmg', before: comparison.before.stats.critDamage, after: comparison.after.stats.critDamage, delta: comparison.delta.critDamage, isPct: true },
+      ];
+      const deltaRows = statRows
+        .filter((row, index) => index === 0 || Math.abs(row.delta) >= 1e-6 || touched.has(row.label))
+        .map(row => {
+          const beforeText = row.isPct ? fmtRunePct(row.before) : fmt(row.before);
+          const afterText = row.isPct ? fmtRunePct(row.after) : fmt(row.after);
+          const cls = row.delta > 1e-6 ? 'px-green' : row.delta < -1e-6 ? 'px-red' : 'px-muted';
+          const deltaText = Math.abs(row.delta) < 1e-6 ? '—' : `${row.delta > 0 ? '+' : '-'}${row.isPct ? fmtRunePct(Math.abs(row.delta)) : fmt(Math.abs(row.delta))}`;
+          return `<tr><th scope="row">${row.label}</th><td>${beforeText}</td><td>${afterText}</td><td class="${cls}">${deltaText}</td></tr>`;
+        }).join('');
+      const payout = fmt(runeSalvageGold(chosen));
+      const review = this.runeSalvageReview === chosen.id && !owner && !chosen.locked;
+      const lockedCount = state.runes.filter(value => value.locked).length;
+      const actions = review
+        ? `<div class="gear-actions rune-salvage-confirm"><p class="rune-salvage-prompt">Salvage ${title(chosen.set)} Slot ${chosen.slot} +${chosen.level} for ${payout} gold?</p>${button('rune-salvage-cancel', 'Cancel', 'data-action="rune-salvage-cancel"')}${button('rune-salvage-confirm', 'Confirm salvage', 'data-action="rune-salvage-confirm"')}</div>`
+        : `<div class="gear-actions">${button('rune-equip', isTransfer ? 'Transfer & equip' : 'Equip', 'data-action="rune-equip"', { primary: !isEquipped, disabled: isEquipped })}${button('rune-remove', 'Remove', 'data-action="rune-remove"', { disabled: !isEquipped })}${button('rune-lock', chosen.locked ? 'Unlock' : 'Lock', 'data-action="rune-lock"', { disabled: !chosen.locked && lockedCount >= CONFIG.runes.lockMax })}${button('rune-enhance-open', 'Enhance', 'data-action="rune-enhance-open"', { disabled: chosen.level >= 15 })}${button('rune-salvage', `Salvage · ${payout} G`, 'data-action="rune-salvage"', { disabled: chosen.locked || !!owner })}</div>`;
+      detail = `<div class="rune-detail"><div class="gear-detail-scroll rune-detail-scroll" data-scroll="rune-detail-${hero.id}-${chosen.id}"><div class="rune-detail-head"><img src="${asset(runeIcon(chosen))}" alt=""><div><h3>${title(chosen.set)} · Slot ${chosen.slot}</h3><small>${title(chosen.rarity)} +${chosen.level} · ${'◆'.repeat(raritySchema.options.indexOf(chosen.rarity) + 1)}</small><p>${ownership}${chosen.locked ? ' · Locked' : ''}</p></div><strong class="rune-detail-main">${this.runeStat(chosen.main.stat, runeMainValue(chosen))}</strong></div><ul class="rune-detail-subs">${chosen.subs.map(sub => `<li>${this.runeStat(sub.stat, sub.value)} <small>${'◆'.repeat(sub.rolls)}</small></li>`).join('') || '<li class="px-muted">No substats yet</li>'}</ul>${setChips ? `<div class="rune-set-changes" role="region" aria-label="Set bonus changes">${setChips}</div>` : ''}<p class="gear-compare-caption">On ${esc(shortName(hero.id))} · ${current ? `${title(current.set)} +${current.level}` : 'Empty slot'}</p><table class="gear-deltas px-equip-deltas"><thead><tr><th>Stat</th><th>Now</th><th>With rune</th><th>Change</th></tr></thead><tbody>${deltaRows}</tbody></table><small class="rune-set-info">${title(chosen.set)} ${comparison.after.sets[chosen.set]}/4 · 2pc ${this.runeBonusText(CONFIG.runes.sets[chosen.set].two)} · 4pc ${this.runeBonusText(CONFIG.runes.sets[chosen.set].four)}</small></div>${actions}</div>`;
+    }
     const selector = [1, 2, 3, 4, 5, 6].map(slot => button(`rune-select-${slot}`, String(slot), `data-rune-select="${slot}"`, { selected: this.runeSlot === slot })).join('');
+    const freeToggle = button('rune-free', 'Free', 'data-action="rune-free"', { selected: this.runeFreeOnly });
+    const mainFilters = slotStats.length > 1
+      ? `<div class="rune-main-filters" role="group" aria-label="Main stat filters"><small>Stat</small>${button('rune-main-all', 'All', 'data-rune-main="all"', { selected: this.runeMainFilter === 'all' })}${slotStats.map(stat => button(`rune-main-${stat}`, runeMainShort(stat), `data-rune-main="${stat}"`, { selected: this.runeMainFilter === stat })).join('')}</div>`
+      : '';
+    const setFilters = ['all', ...runeSetSchema.options].map(set => button(`rune-filter-${set}`, title(set), `data-rune-filter="${set}"`, { selected: this.runeFilter === set })).join('');
     this.updateDrawerMarkup(this.main.querySelector<HTMLElement>('.hero-gear-underlay')!, this.heroLoadout(state, hero)[0]);
     this.updateDrawerMarkup(this.main.querySelector<HTMLElement>('#rune-drawer-title')!, `Slot ${this.runeSlot} runes <small>${entries.length} · Bag ${state.runes.length}/${CONFIG.runes.inventoryCap}</small>`);
     const grid = this.main.querySelector<HTMLElement>('.gear-drawer-grid')!;
-    const scrollKey = `runes-${hero.id}-${this.runeSlot}-${this.runeFilter}`;
+    const scrollKey = `runes-${hero.id}-${this.runeSlot}-${this.runeFilter}-${this.runeFreeOnly}-${this.runeMainFilter}`;
     if (grid.dataset.scroll !== scrollKey) {
       grid.dataset.scroll = scrollKey;
       grid.scrollTop = 0;
@@ -1635,7 +1735,7 @@ export class ManagementView {
       if (card.getAttribute('aria-pressed') !== pressed) card.setAttribute('aria-pressed', pressed);
     }
     this.updateDrawerMarkup(this.main.querySelector<HTMLElement>('.gear-drawer-detail')!, detail);
-    this.updateDrawerMarkup(this.main.querySelector<HTMLElement>('.gear-drawer-filters')!, `<div class="rune-slot-selector" role="group" aria-label="Rune slot"><small>Slot</small>${selector}</div><div class="rune-set-filters" role="group" aria-label="Rune set filters">${filters}</div>`);
+    this.updateDrawerMarkup(this.main.querySelector<HTMLElement>('.gear-drawer-filters')!, `<div class="rune-footer-top"><div class="rune-slot-selector" role="group" aria-label="Rune slot"><small>Slot</small>${selector}</div>${freeToggle}${mainFilters}</div><div class="rune-footer-sets"><div class="rune-set-filters" role="group" aria-label="Rune set filters"><small>Set</small>${setFilters}</div></div>`);
   }
   private runeEnhanceScreen(state: ManagementSnapshot): [string,string] {
     const rune = state.runes.find(value => value.id === this.runeItem)!;
