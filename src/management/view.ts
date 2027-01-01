@@ -29,6 +29,7 @@ import { rosterScroll, syncRosterRail } from './roster-scroll';
 import { heroFrameStyle } from './rarity-frame';
 import { heroGearStats, powerParts } from '../core/power';
 import { roleIconName } from './role-icons';
+import { altarOfferOwnedCount, hasAffordableAltarOffer, recruitPoolSummary, type RecruitPoolSummary } from './recruit-pool';
 
 export interface ManagementClient {
   snapshot(): Promise<ManagementSnapshot>;
@@ -164,6 +165,7 @@ export interface ManagementViewOptions {
  */
 export class ManagementView {
   private ticket: TicketType = 'normal';
+  private poolOpen = false;
   private bulkRevision: number | null = null;
   private questGroup: QuestGroup = 'Newbie';
   private rewardToastTimer = 0;
@@ -290,7 +292,7 @@ export class ManagementView {
       if (this.closed) return; const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-tab]') : null; if (!target?.dataset.tab) return;
       // Any tab click (including Recruit itself) leaves the reveal and shows that tab's body.
       this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal(); if (this.tab !== target.dataset.tab) this.client.cue?.('ui_click');
-      this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts'; this.skillReview = null; this.evolveReview = null; this.equipOpen = false; this.tab = target.dataset.tab as Tab; if (this.tab === 'heroes') this.enterHeroes(); this.lockedHeroId = ''; this.openDropdown = null; this.contentKey = ''; this.renderContent(); this.renderNav();
+      this.poolOpen = false; this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts'; this.skillReview = null; this.evolveReview = null; this.equipOpen = false; this.tab = target.dataset.tab as Tab; if (this.tab === 'heroes') this.enterHeroes(); this.lockedHeroId = ''; this.openDropdown = null; this.contentKey = ''; this.renderContent(); this.renderNav();
     }, { signal: this.abort.signal });
     this.header.querySelector('[data-close]')?.addEventListener('click', () => this.close(), { signal: this.abort.signal });
     this.root.addEventListener('click', event => this.onClick(event), { signal: this.abort.signal });
@@ -312,6 +314,7 @@ export class ManagementView {
     this.stopReveal(); this.openDropdown = null; this.tooltip.hide();
     this.skillReview = null; this.evolveReview = null;
     this.gearPage = 'loadouts'; this.equipOpen = false; this.enhancePanel = false; this.enhancePicker = false; this.enhanceResult = undefined; this.enhanceFeedback = ''; this.loadoutItemOpen = false; this.lockedHeroId = '';
+    this.poolOpen = false;
     this.altarPage = null; this.altarReview = null;
     this.bulkRevision = null;
     this.tab = resolveManagementTab(tab);
@@ -346,7 +349,7 @@ export class ManagementView {
     this.powerDelta = null;
     this.generation += 1; window.clearInterval(this.timer); this.timer = 0;
     if (this.closed) return;
-    this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal(); this.openDropdown = null;
+    this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal(); this.openDropdown = null; this.poolOpen = false;
     this.closed = true; this.stopAnimationClock(); this.client.cue?.('ui_close'); this.client.close(); this.onClose();
   }
   dispose(): void { this.close(); this.stopAnimationClock(); this.generation += 1; this.tooltip.dispose(); this.abort.abort(); this.root.replaceChildren(); }
@@ -512,7 +515,7 @@ export class ManagementView {
     const state = this.snapshotValue, goal = state?.goal; if (!state || !goal) return;
     this.client.cue?.('ui_click');
     this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal();
-    this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts'; this.skillReview = null; this.evolveReview = null;
+    this.poolOpen = false; this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts'; this.skillReview = null; this.evolveReview = null;
     this.equipOpen = false; this.loadoutItemOpen = false; this.lockedHeroId = ''; this.openDropdown = null; this.bulkRevision = null;
     const jump = goal.jump;
     if (jump.tab === 'quests' && guideSteps[state.quests.step] === 'journal') void this.command({ type: 'openQuests' });
@@ -527,6 +530,21 @@ export class ManagementView {
     }
     if (jump.questGroup) this.questGroup = jump.questGroup;
     this.contentKey = ''; this.renderContent(); this.renderNav();
+  }
+  private jumpToHero(heroId: string): void {
+    const state = this.snapshotValue;
+    if (!state || !state.roster.some(hero => hero.id === heroId)) return;
+    this.client.cue?.('ui_click');
+    this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal();
+    this.poolOpen = false; this.altarPage = null; this.altarReview = null; this.bulkRevision = null; this.lockedHeroId = '';
+    this.equipOpen = false; this.enhancePanel = false; this.runeOpen = false; this.runeEnhance = false; this.loadoutItemOpen = false; this.openDropdown = null;
+    this.gearPage = 'loadouts'; this.partyWorkspace = 'heroes'; this.tab = 'heroes';
+    this.enterHeroes();
+    this.selectedHero = heroId;
+    this.restoreFocusControl = 'open-' + this.heroDetailTab;
+    this.contentKey = '';
+    this.renderNav();
+    this.renderContent();
   }
   /** Reward toast: what was gained, with icons, and the next goal underneath. */
   private presentReward(heading: string, gains: Gain[], next?: Goal | null): void {
@@ -607,6 +625,7 @@ export class ManagementView {
     this.pulling = true;
     try {
       const lastSeq = before.recentPulls.at(-1)?.seq ?? -1;
+      this.poolOpen = false;
       this.stopReveal();
       const reply = await this.command({ type: 'pullMany', count, ticket: this.ticket }, revision);
       if (!reply?.accepted) return;
@@ -634,6 +653,7 @@ export class ManagementView {
     ui.onCue = key => this.client.cue?.(key);
     ui.onRedraw = () => this.drawReveal();
     ui.onRevealAgain = count => { if (count === 10) { this.stopReveal(); this.reviewBulk(); } else void this.recruitPull(count); };
+    ui.onRevealHero = heroId => this.jumpToHero(heroId);
     ui.onRevealClose = () => { this.stopReveal(); this.root.querySelector<HTMLButtonElement>('[data-action="pull-one"]')?.focus(); };
     void Promise.all([ui.ready, this.atlas.ready]).then(() => this.drawReveal());
     this.revealUi = ui; return ui;
@@ -712,6 +732,7 @@ export class ManagementView {
       if (this.tooltip.dismissEscape()) return;
       if (this.openDropdown) { const name = this.openDropdown; this.openDropdown = null; this.contentKey = ''; this.renderContent(); this.root.querySelector<HTMLElement>(`[data-dd-toggle="${CSS.escape(name)}"]`)?.focus(); return; }
       if (!this.revealHost.hidden) return; // PixelUI handles keys during a reveal; Esc after it is the sheet close below.
+      if (this.poolOpen) { this.poolOpen = false; this.restoreFocusControl = 'recruit-pool-open'; this.contentKey = ''; this.renderContent(); return; }
       if (this.altarPage) { this.handleAltarClick(this.altarReview ? 'cancel' : 'back'); return; }
       if (this.skillReview) {
         this.handleSkillClick('cancel');
@@ -923,6 +944,15 @@ export class ManagementView {
     if (button.dataset.ticket) {
       this.ticket = button.dataset.ticket as TicketType; this.bulkRevision = null; this.contentKey = ''; this.renderContent(); return;
     }
+    if (action === 'recruit-pool-open') {
+      this.poolOpen = true; this.bulkRevision = null; this.restoreFocusControl = 'recruit-pool-close';
+      this.contentKey = ''; this.renderContent(); return;
+    }
+    if (action === 'recruit-pool-close') {
+      this.poolOpen = false; this.restoreFocusControl = 'recruit-pool-open';
+      this.contentKey = ''; this.renderContent(); return;
+    }
+    if (button.dataset.poolHero) { this.jumpToHero(button.dataset.poolHero); return; }
     if (action === 'bulk-cancel' || action === 'bulk-confirm') {
       const revision = this.bulkRevision; this.bulkRevision = null;
       this.restoreFocusControl = 'pull-ten';
@@ -1000,12 +1030,12 @@ export class ManagementView {
     if (button.dataset.equipLock !== undefined && this.equipItem) { void this.command({ type:'lock', gearId:this.equipItem as GameState['inventory'][number]['id'], locked:button.dataset.equipLock !== 'true' }); return; }
     if (button.dataset.gearPage === 'loadouts' || button.dataset.gearPage === 'stash' || button.dataset.gearPage === 'upgrades') { this.gearPage = button.dataset.gearPage; this.tab = 'heroes'; this.contentKey = ''; this.renderContent(); return; }
     if (button.dataset.tab && TABS.includes(button.dataset.tab as Tab)) {
-      this.bulkRevision = null;
+      this.bulkRevision = null; this.poolOpen = false;
       if (button.dataset.tab === 'quests' && guideSteps[state.quests.step] === 'journal') void this.command({ type: 'openQuests' });
       this.skillReview = null; this.evolveReview = null; this.equipOpen = false; this.loadoutItemOpen = false; this.tab = button.dataset.tab as Tab; if (this.tab === 'heroes') this.enterHeroes(); this.lockedHeroId = ''; this.stopReveal(); this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
     if (button.dataset.lockedHero) { this.lockedHeroId = button.dataset.lockedHero; this.tab = 'heroes'; this.restoreFocusControl = 'howto-recruit'; this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
     if (button.dataset.pushBack) { this.lockedHeroId = ''; this.contentKey = ''; this.renderContent(); return; }
-    if (button.dataset.goRecruit) { this.ticket = button.dataset.goRecruit as TicketType; this.altarPage = null; this.lockedHeroId = ''; this.tab = 'recruit'; this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
+    if (button.dataset.goRecruit) { this.ticket = button.dataset.goRecruit as TicketType; this.poolOpen = false; this.altarPage = null; this.lockedHeroId = ''; this.tab = 'recruit'; this.contentKey = ''; this.renderContent(); this.renderNav(); return; }
     if (button.dataset.hallPage) {
       const page = button.dataset.hallPage;
       if (page === 'overview' || page === 'campaign') this.stagePage = page;
@@ -1121,7 +1151,7 @@ export class ManagementView {
     const state = this.snapshotValue; if (!state || this.closed) return;
     if (this.evolveReview && !state.roster.some(hero => hero.id === this.evolveReview?.action.heroId)) this.evolveReview = null;
     const evolveToken = this.evolveReview ? `${this.evolveReview.action.heroId}:${this.evolveReview.action.rank}` : '';
-    const signature = `${this.root.dataset.preset}:${this.tab}:${this.gearPage}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${evolveToken}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.enhancePanel}:${this.enhancePicker}:${this.enhanceTarget}:${this.enhanceResult?.attempts}:${this.enhanceFeedback}:${this.runeOpen}:${this.runeSlot}:${this.runeItem}:${this.runeFilter}:${this.runeEnhance}:${this.runePicker}:${this.runeTarget}:${this.runeResult?.attempts}:${this.runeNote}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}`;
+    const signature = `${this.root.dataset.preset}:${this.tab}:${this.gearPage}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${evolveToken}:${this.poolOpen}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.enhancePanel}:${this.enhancePicker}:${this.enhanceTarget}:${this.enhanceResult?.attempts}:${this.enhanceFeedback}:${this.runeOpen}:${this.runeSlot}:${this.runeItem}:${this.runeFilter}:${this.runeEnhance}:${this.runePicker}:${this.runeTarget}:${this.runeResult?.attempts}:${this.runeNote}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}`;
     if (signature === this.contentKey || this.rosterPanning()) return;
     if (this.formationGesture) { this.deferredFormationRender = true; return; }
     this.tooltip.hide();
@@ -1156,7 +1186,7 @@ export class ManagementView {
     this.renderStatus();
     const focusTarget = focusId ? this.root.querySelector<HTMLElement>(`[data-control="${CSS.escape(focusId)}"]`) : null;
     if (focusTarget) focusTarget.focus({ preventScroll: true }); else if (hadContentFocus && !active.isConnected) this.main.querySelector<HTMLElement>('button:not(:disabled),[tabindex="0"]')?.focus({ preventScroll: true });
-    if (this.evolveReview || this.skillReview) {
+    if (this.evolveReview || this.skillReview || this.poolOpen) {
       const dialog = this.main.querySelector<HTMLElement>('[role="dialog"]');
       if (dialog && !dialog.contains(document.activeElement)) dialog.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
     }
@@ -1738,6 +1768,7 @@ export class ManagementView {
     switch (control) {
       case 'release':
       case 'shop':
+        this.poolOpen = false;
         this.altarPage = control;
         this.restoreFocusControl = 'altar-' + control;
         break;
@@ -1781,9 +1812,10 @@ export class ManagementView {
 
   private altarScreen(state: ManagementSnapshot): [string, string] {
     const shop = this.altarPage === 'shop';
+    const shopPip = hasAffordableAltarOffer(state) ? 'gold' as const : undefined;
     const panel = `<header class="gear-toolbar altar-toolbar"><h2>Shard Altar</h2>
       ${button('altar-release', 'Release', 'data-altar-control="release"', { selected: !shop })}
-      ${button('altar-shop', 'Daily shop', 'data-altar-control="shop"', { selected: shop })}
+      ${button('altar-shop', 'Daily shop', 'data-altar-control="shop"', { selected: shop, pip: shopPip })}
       ${button('altar-back', 'Back to Recruit', 'data-altar-control="back"')}</header>
       ${shop ? this.altarShop(state) : this.altarRelease(state)}`;
     if (!this.altarReview) return [panel, ''];
@@ -1845,9 +1877,12 @@ export class ManagementView {
     const cards = state.altar.offers.map(offer => {
       const action: AltarAction = { type: 'buyAltar', day: state.altar.day, refresh: state.altar.refresh, offer: offer.id };
       const reason = altarReason(state, state.deployedPartyIds, state.altar, action);
-      const art = offer.id === 'tome' ? '<i class="altar-tome"></i>' : offer.id === 'ticket' ? '<i class="ticket-icon"></i>' : this.portrait('priest', 2);
+      const art = offer.id === 'rationBasic' ? '<i class="altar-ration-basic"></i>'
+        : offer.id === 'rationFine' ? '<i class="altar-ration-fine"></i>'
+        : offer.id === 'tome' ? '<i class="altar-tome"></i>'
+        : '<i class="ticket-icon"></i>';
       return `<article class="gear-panel altar-offer"><div class="altar-scene" aria-hidden="true">${art}</div>
-        <h3>${altarOfferNames[offer.id]}</h3><p>${offer.stock} in stock</p><div class="star-price">${altarPrice(offer.id)}</div>
+        <h3>${altarOfferNames[offer.id]}</h3><p>${offer.stock} in stock</p><small class="altar-owned">Owned: ${fmt(altarOfferOwnedCount(state, offer.id))}</small><div class="star-price">${altarPrice(offer.id)}</div>
         ${button('altar-buy-' + offer.id, offer.stock ? 'Buy' : 'Sold out', `data-altar-control="buy" data-value="${offer.id}"`, { primary: true, disabled: !!reason })}
         ${offer.stock && reason ? `<small class="star-reason">${esc(reason)}</small>` : ''}</article>`;
     }).join('');
@@ -1858,6 +1893,7 @@ export class ManagementView {
 
   private reviewBulk(): void {
     if (!this.snapshotValue) return;
+    this.poolOpen = false;
     this.bulkRevision = this.snapshotValue.revision; this.restoreFocusControl = 'bulk-cancel';
     this.contentKey = ''; this.renderContent();
   }
@@ -1891,7 +1927,7 @@ export class ManagementView {
     if (!box || !state) return;
     const step = guideSteps[state.quests.step];
     this.root.querySelector('.guide-target')?.classList.remove('guide-target');
-    if (!step || this.closed || this.bulkRevision !== null) { box.hidden = true; return; }
+    if (!step || this.closed || this.bulkRevision !== null || this.poolOpen) { box.hidden = true; return; }
     const hints = {
       battle: ['home', '.campaign-scene', 'Your party is fighting. Clear a campaign battle to begin.'],
       formation: ['formation', '[data-action="auto-party"]', 'In Formation, apply a preset or assign a hero.'],
@@ -1936,8 +1972,36 @@ export class ManagementView {
     box.style.top = y + 'px';
   }
 
+  private recruitPoolModal(pool: RecruitPoolSummary): string {
+    const label = `${title(pool.ticket)} recruit pool`;
+    const guarantee = pool.remainingUnowned > 0 ? `${pool.remainingUnowned} unowned remaining` : 'All heroes owned';
+    const tiers = pool.tiers.map(tier => {
+      const cards = tier.heroes.map(hero => {
+        const avatar = `<span class="recruit-pool-avatar" ${heroFrameStyle(hero.rarity)}>${this.heroAvatar(hero.id, 32)}</span>`;
+        if (hero.owned) {
+          const stones = `${fmt(hero.stones)} ${hero.stones === 1 ? 'Stone' : 'Stones'}`;
+          return `<button type="button" class="recruit-pool-card is-owned" data-rarity="${hero.rarity}" data-pool-hero="${esc(hero.id)}" ${control(`pool-hero-${hero.id}`)}>
+            ${avatar}<span class="recruit-pool-info"><span class="recruit-pool-name"><b>${esc(hero.name)}</b>${roleBadge(hero.role)}${hero.inParty ? '<span class="recruit-pool-party">Party</span>' : ''}</span>
+            <small>${esc(heroRankLabel(hero.level, hero.evolve))} · ${esc(stones)}</small></span></button>`;
+        }
+        return `<div class="recruit-pool-card is-unowned" data-rarity="${hero.rarity}">
+          ${avatar}<span class="recruit-pool-info"><span class="recruit-pool-name"><b>${esc(hero.name)}</b>${roleBadge(hero.role)}</span>
+          <small>Unowned</small></span></div>`;
+      }).join('');
+      return `<section class="recruit-pool-tier" data-rarity="${tier.rarity}">
+        <header><h4>${shape(tier.rarity)} ${rarityText(tier.rarity, title(tier.rarity))}</h4><span class="recruit-pool-rate">${pct(tier.rate)}</span><small>${tier.ownedCount}/${tier.totalCount} owned</small></header>
+        <div class="recruit-pool-grid">${cards}</div></section>`;
+    }).join('');
+    return `<div class="star-overlay"><section class="gear-panel recruit-pool-modal" role="dialog" aria-modal="true" aria-label="${esc(label)}">
+      <header class="recruit-pool-head"><div><h3>${esc(label)}</h3><p class="recruit-pool-meta"><span>${pool.ownedCount}/${pool.totalCount} owned</span><span>·</span><span>${esc(guarantee)}</span></p></div>
+      ${button('recruit-pool-close', 'Close', 'data-action="recruit-pool-close"')}</header>
+      <div class="gear-scroller recruit-pool-list" data-scroll="recruit-pool-${pool.ticket}">${tiers}</div></section></div>`;
+  }
+
   private recruit(state: ManagementSnapshot): [string, string] {
     const selected = this.ticket, balance = ticketBalance(state, selected), cost = state.recruit.cost;
+    const pool = recruitPoolSummary(state, selected);
+    const altarPip = hasAffordableAltarOffer(state) ? 'gold' as const : undefined;
     const meters = state.recruit[selected], epicWindow = CONFIG.gacha.pity.guaranteeEpicPlusEvery;
     const meter = (label: string, remaining: number, total: number, color: string) => `<div class="px-pity-meter"><span>${label}</span><b>Within ${remaining} pulls</b><i><em style="width:${100 * (total - remaining) / total}%;background:${color}"></em></i></div>`;
     const colors = CONFIG.ui.pityMeters.recruit.colors;
@@ -1958,13 +2022,14 @@ export class ManagementView {
     const details = `Epic+ guaranteed within ${epicWindow} pulls in each pool. Normal stops at Epic. Copies grant that hero's Stone. At E6, extra copies become that rarity's shards.`;
     const actions = this.bulkRevision !== null ? `<strong>Spend ${cost * 10} ${title(selected)} tickets?</strong>${button('bulk-cancel', 'Cancel', 'data-action="bulk-cancel"')}${button('bulk-confirm', 'Confirm x10', 'data-action="bulk-confirm"', { primary: true, disabled: balance < cost * 10 })}`
       : `${button('pull-one', `Recruit x1 · ${cost} ${title(selected)}`, 'data-action="pull-one"', { disabled: balance < cost, primary: true })}${button('pull-ten', `Recruit x10 · ${cost * 10} ${title(selected)}`, 'data-action="pull-ten"', { disabled: balance < cost * 10, primary: true })}`;
-    return [`<h2>Recruit</h2><div class="summon-desk"><section class="px-banner"><h3>Summoning Hall</h3><span class="px-pview" ${heroFrameStyle(heroConfig(featured).rarity)}>${this.portrait(featured, this.portraitScale(featured, 160, 112))}</span>
+    const body = `<h2>Recruit</h2><div class="summon-desk"><section class="px-banner"><h3>Summoning Hall</h3><span class="px-pview" ${heroFrameStyle(heroConfig(featured).rarity)}>${this.portrait(featured, this.portraitScale(featured, 160, 112))}</span>
       <p class="summon-cost"><b>${shortName(featured)}</b>${rarityText(heroConfig(featured).rarity, title(heroConfig(featured).rarity))}</p></section>
-      <section class="gear-panel pool-options"><header><h3>Choose a ticket</h3>${button('recruit-help', 'Odds & copies', `data-help-toggle data-help="${esc(details)}"`)}</header><div class="ticket-labels"><span>Base odds</span>${raritySchema.options.map(r => rarityText(r, title(r))).join('')}</div>${options}
+      <section class="gear-panel pool-options"><header><h3>Choose a ticket</h3><div class="pool-header-actions">${button('recruit-pool-open', `View pool (${pool.ownedCount}/${pool.totalCount})`, 'data-action="recruit-pool-open"')}${button('recruit-help', 'Odds & copies', `data-help-toggle data-help="${esc(details)}"`)}</div></header><div class="ticket-labels"><span>Base odds</span>${raritySchema.options.map(r => rarityText(r, title(r))).join('')}</div>${options}
       <p>${state.recruit.beginnerRemaining ? `First Legendary within ${state.recruit.beginnerRemaining} more Elite pulls.` : 'First Elite Legendary received.'}</p></section></div>
       <section class="px-recruit-pity" aria-label="Pity meters"><h3>${title(selected)} guarantees</h3>${pity}</section>
-      <section class="px-history"><div class="px-heading px-heading-left"><h3>History</h3><span>${state.stats.pulls} pull${state.stats.pulls === 1 ? '' : 's'}</span></div><ol class="px-list" data-scroll="history">${history}</ol></section>`,
-      `${button('altar-open', 'Shard Altar', 'data-altar-control="release"')}<div class="px-row">${actions}</div>`];
+      <section class="px-history"><div class="px-heading px-heading-left"><h3>History</h3><span>${state.stats.pulls} pull${state.stats.pulls === 1 ? '' : 's'}</span></div><ol class="px-list" data-scroll="history">${history}</ol></section>`;
+    if (this.poolOpen) return [`<div class="recruit-pool-backdrop" inert>${body}</div>${this.recruitPoolModal(pool)}`, ''];
+    return [body, `${button('altar-open', 'Shard Altar', 'data-altar-control="release"', { pip: altarPip })}<div class="px-row">${actions}</div>`];
   }
   /** Upgrades (§7.4): 48 px rows of equipped gear with the wearer portrait and cost, plus the gear inspector. */
   private upgrades(state: ManagementSnapshot): [string, string] {

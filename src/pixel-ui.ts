@@ -25,6 +25,11 @@ export { shortHeroName };
 export type PanelTab = 'heroes' | 'gear' | 'recruit';
 export interface Rect { x: number; y: number; width: number; height: number }
 export const REVEAL_STAGE = { width: 896, height: 452 } as const;
+export const REVEAL_HERO_RECT: Rect = { x: 422, y: 390, width: 132, height: 40 };
+export function revealCardControlId(index: number): string { return `reveal-card-${index}`; }
+export function revealCardRect(index: number): Rect {
+  return { x: 100 + (index % 5) * 174 - 84, y: 56 + Math.floor(index / 5) * 156, width: 168, height: 150 };
+}
 export interface SourceHitRegion extends Rect { kind: 'hud' | 'panel'; id: string }
 interface Control extends Rect { id: string; label: string; disabled: boolean; click(): void; tooltip: string; cardIndex?: number; layer?: number }
 /** One recruit result as the reveal shows it (gacha.md Â§9: badge kind from the post-pull star count, pity from the event). */
@@ -95,6 +100,7 @@ export class PixelUI {
   /** Standalone reveal (the DOM management menu hosts its own PixelUI that only draws the reveal for pulls it committed). */
   private standalone = false;
   onRevealAgain: (count: 1 | 10) => void = () => undefined;
+  onRevealHero: (heroId: string) => void = () => undefined;
   onRevealClose: () => void = () => undefined;
   welcome: WelcomeData | null = null;
   private welcomeAt = 0;
@@ -185,6 +191,12 @@ export class PixelUI {
     this.onRedraw();
   }
   private finishReveal(ok: boolean): void { if (ok) { this.onCue(CONFIG.ui.gacha.audio.click); } this.reveal = null; this.onRedraw(); if (this.standalone) this.onRevealClose(); }
+  private openRevealedHero(heroId: string): void {
+    this.onCue(CONFIG.ui.gacha.audio.click);
+    this.reveal = null;
+    this.onRedraw();
+    if (this.standalone) this.onRevealHero(heroId);
+  }
   /** Standalone: play the reveal for pulls the caller already committed (badges from the pre-pull star counts). */
   playReveal(count: 1 | 10, pulls: RevealPull[], firstPullIndex: number): void {
     this.standalone = true; if (!pulls.length) return;
@@ -489,11 +501,12 @@ export class PixelUI {
     for (let y = -1; y <= h; y += 1) for (let x = -1; x <= w; x += 1) if (!inked(x, y) && (inked(x - 1, y) || inked(x + 1, y) || inked(x, y - 1) || inked(x, y + 1))) ctx.fillRect(x0 + x, y0 + y, 1, 1);
     for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const cell = map[y]?.[x]; if (cell && cell !== '.') { ctx.fillStyle = colors[cell] ?? '#ffffff'; ctx.fillRect(x0 + x, y0 + y, 1, 1); } }
   }
-  private drawBadge(ctx: CanvasRenderingContext2D, kind: 'new' | 'duplicateStar' | 'duplicateTome' | 'duplicateShards' | 'duplicateGold' | 'pity', x: number, y: number, amount = 0, alignRight = false, labelOverride?: string): void {
+  private drawBadge(ctx: CanvasRenderingContext2D, kind: 'new' | 'duplicateStar' | 'duplicateTome' | 'duplicateShards' | 'duplicateGold' | 'pity', x: number, y: number, amount = 0, alignRight = false, labelOverride?: string): number {
     const spec = CONFIG.ui.badges[kind], prefix = kind === 'duplicateStar' ? '' : kind.startsWith('duplicate') ? 'DUPE ' : '';
-    const label = labelOverride ?? prefix + spec.label.replace('{gold}', String(amount)).replace('{shards}', String(amount)).replace('{tomes}', String(CONFIG.skillTomes.overflowTomes)), width = this.measureText(label, BODY, true) + 8, left = alignRight ? x - width : x;
+    const label = labelOverride ?? prefix + spec.label.replace('{gold}', String(amount)).replace('{shards}', String(amount)).replace('{tomes}', String(CONFIG.skillTomes.overflowTomes)), width = Math.ceil(this.measureText(label, BODY, true)) + 8, left = alignRight ? x - width : x;
     ctx.fillStyle = spec.fill; ctx.fillRect(left, y, width, CONFIG.ui.badges.heightPx);
     this.text(ctx, label, left + 4, y + 1, spec.ink, BODY, true, undefined, { exactY: true });
+    return width;
   }
   private readonly silhouettes = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
 
@@ -520,13 +533,12 @@ export class PixelUI {
     if (w > 0) ctx.drawImage(art, cx - Math.floor(w / 2), floor - h, w, h);
   }
 
-  private drawOutcome(ctx: CanvasRenderingContext2D, pull: RevealPull, right: number, y: number): void {
+  private drawOutcome(ctx: CanvasRenderingContext2D, pull: RevealPull, x: number, y: number, alignRight = true): number {
     if (pull.badge === 'shards') {
-      this.drawBadge(ctx, 'duplicateShards', right, y, CONFIG.shardAltar.releaseShards[pull.rarity], true);
-      return;
+      return this.drawBadge(ctx, 'duplicateShards', x, y, CONFIG.shardAltar.releaseShards[pull.rarity], alignRight);
     }
-    if (pull.badge === 'stone') { this.drawBadge(ctx, 'duplicateStar', right, y, 1, true, `+${heroStoneCount(pull.heroId, 1)}`); return; }
-    this.drawBadge(ctx, pull.badge === 'new' ? 'new' : 'duplicateGold', right, y, pull.gold, true);
+    if (pull.badge === 'stone') { return this.drawBadge(ctx, 'duplicateStar', x, y, 1, alignRight, `+${heroStoneCount(pull.heroId, 1)}`); }
+    return this.drawBadge(ctx, pull.badge === 'new' ? 'new' : 'duplicateGold', x, y, pull.gold, alignRight);
   }
 
   private drawReveal(ctx: CanvasRenderingContext2D, tickets: number, reveal: Reveal): void {
@@ -576,24 +588,41 @@ export class PixelUI {
       spark(ctx, cx, cy, group ? 14 : 28, '#fff0c4');
     }
     ctx.restore();
+    if (done && group) {
+      reveal.pulls.forEach((pull, i) => {
+        this.hotspot(
+          ctx,
+          revealCardControlId(i),
+          revealCardRect(i),
+          () => this.openRevealedHero(pull.heroId),
+          `View ${shortHeroName(pull.heroId)} in Heroes`,
+        );
+      });
+    }
     const status = done ? group ? 'Pull breakdown' : shortHeroName(cue.heroId)
       : phase === 'charge' ? 'Charging the gate…' : phase === 'leak' ? 'Light breaks through…'
       : phase === 'open' ? 'Opening the gate…' : group ? 'Revealing heroes…' : 'A hero approaches…';
-    this.text(ctx, status, 22, 382, palette.text, HEADING, true);
+    this.text(ctx, status, 22, 382, palette.text, HEADING, true, done && !group ? 392 : undefined);
     if (!group && done) {
       const role = getPartyHeroDefinition(cue.heroId).role;
+      const rarityLabel = cue.rarity.toUpperCase();
+      const roleLabel = role.toUpperCase();
       this.drawShape(ctx, cue.rarity, 30, 424);
-      this.text(ctx, cue.rarity.toUpperCase(), 44, 417, CONFIG.ui.rarity[cue.rarity].label, BODY, true);
-      this.drawManagementRole(ctx, role, 146, 414);
-      this.text(ctx, role.toUpperCase(), 170, 417, palette.text, BODY);
-      this.drawOutcome(ctx, cue, 330, 414);
-      if (cue.pity) this.drawBadge(ctx, 'pity', 342, 414);
+      this.text(ctx, rarityLabel, 44, 417, CONFIG.ui.rarity[cue.rarity].label, BODY, true);
+      const roleX = Math.ceil(44 + this.measureText(rarityLabel, BODY, true)) + 10;
+      this.drawManagementRole(ctx, role, roleX, 414);
+      this.text(ctx, roleLabel, roleX + 22, 417, palette.text, BODY);
+      const outcomeX = Math.ceil(roleX + 22 + this.measureText(roleLabel, BODY)) + 10;
+      const outcomeW = this.drawOutcome(ctx, cue, outcomeX, 414, false);
+      if (cue.pity) this.drawBadge(ctx, 'pity', outcomeX + outcomeW + 6, 414);
     } else if (group && done) {
       const tally = [...CONFIG.ui.rarity.order].reverse().map(tier => {
         const n = reveal.pulls.filter(pull => pull.rarity === tier).length;
         return n ? `${n} ${tier}` : '';
       }).filter(Boolean).join('  ·  ');
       this.text(ctx, tally, 22, 418, palette.muted);
+      const hint = 'Click a hero to inspect';
+      this.text(ctx, hint, 550 - Math.ceil(this.measureText(hint)), 396, palette.gold);
     } else if (inGrid) {
       const count = frame.cards.filter(card => card.face === 'front').length;
       this.text(ctx, `${count} of ${reveal.pulls.length}`, 22, 418, palette.muted);
@@ -603,6 +632,10 @@ export class PixelUI {
       this.hotspot(ctx, 'reveal-stage-skip', { x: 12, y: 56, width: 872, height: 306 }, () => this.skipReveal(), 'Skip reveal', 0);
       this.button(ctx, 'reveal-skip', 'Skip reveal', { x: 732, y: buttonY, width: 142, height: 40 }, () => this.skipReveal());
       return;
+    }
+    if (!group) {
+      this.button(ctx, 'reveal-hero', 'View Hero', REVEAL_HERO_RECT, () => this.openRevealedHero(cue.heroId),
+        { tooltip: `View ${shortHeroName(cue.heroId)} in Heroes` });
     }
     const cost = CONFIG.gacha.costTickets * reveal.count;
     if (tickets < cost) this.text(ctx, `Tickets ${tickets} · Again needs ${cost}`, 562, 430, palette.muted);
