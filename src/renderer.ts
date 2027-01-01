@@ -10,7 +10,7 @@ import { groupCombatLabels } from './core/damage-labels';
 import { CRIT_HOLD_MULTIPLIER, layoutCombatPopups } from './core/damage-popups';
 import type { GameEvent, GameState, Unit } from './core/model';
 import { bossHpBar, upgradePopups } from './core/selectors';
-import { ellipsize } from './text-fit';
+import { computeBarSegments, countdownUrgency, formatCountdown, HpTrailTracker, layoutBossPlate } from './combat-bars';
 import { PARTY_V2, enemyFormationX, presentationCombatTime } from './core/party-combat';
 import { activePartyEffects } from './core/party-effects';
 import { getPartyEnemyDefinition } from './core/party-enemies';
@@ -57,12 +57,15 @@ export class Renderer {
   readonly legendaryEffects = new LegendaryEffects();
   private readonly bursts = new DungeonEffects();
   private readonly combatVfx = new CombatVfxLayer();
+  private readonly hpTrails = new HpTrailTracker();
+  private lastTrailTimeMs: number | null = null;
+  private lastTrailEncounterKey = '';
   private marchOffset = 0;
   private previousTick = 0;
   private marching = false;
   private effectEventSeq = 0;
   private effectEventsInitialized = false;
-  baselineLegendaryEvents(seq: number): void { this.effectEventSeq = seq; this.effectEventsInitialized = true; this.legendaryEffects.clear(); this.bursts.clear(); this.combatVfx.clear(); this.previousTick = 0; this.marchOffset = 0; this.laneClock.reset(); this.lanePositions.reset(); }
+  baselineLegendaryEvents(seq: number): void { this.effectEventSeq = seq; this.effectEventsInitialized = true; this.legendaryEffects.clear(); this.bursts.clear(); this.combatVfx.clear(); this.hpTrails.reset(); this.lastTrailTimeMs = null; this.lastTrailEncounterKey = ''; this.previousTick = 0; this.marchOffset = 0; this.laneClock.reset(); this.lanePositions.reset(); }
   private holySheet: HTMLImageElement | null = null;
   private signatureSheet: HTMLImageElement | null = null;
   private treasureSheet: HTMLImageElement | null = null;
@@ -323,6 +326,27 @@ export class Renderer {
     const enemies = state.enemies;
     const hall = activeHall(state.progress);
     const units = [...state.party, ...enemies].sort((a, b) => this.position(a, state) - this.position(b, state));
+    const encounterKey = `${state.seed}:${state.encounter}`;
+    if (encounterKey !== this.lastTrailEncounterKey) {
+      this.hpTrails.reset();
+      this.lastTrailEncounterKey = encounterKey;
+      this.lastTrailTimeMs = null;
+    }
+    const nowTrailMs = performance.now();
+    const trailDtMs = this.lastTrailTimeMs === null ? 0 : nowTrailMs - this.lastTrailTimeMs;
+    this.lastTrailTimeMs = nowTrailMs;
+    const livingIds = new Set<string>();
+    for (const unit of units) if (unit.hp > 0) livingIds.add(unit.id);
+    this.hpTrails.prune(livingIds);
+    // While paused (shot stepping, inspect), labels and absorb pulses follow combat time so they don't vanish.
+    const labelClock = this.framePaused ? presentationCombatTime(state) : this.lanePresentationTime(state);
+    const shieldAbsorbMaxAge = ticksForSeconds(0.28);
+    const shieldAbsorbUnits = new Set<string>();
+    for (const event of state.events) {
+      if (event.data.type !== 'shieldAbsorb' || event.combatEncounter !== state.encounter) continue;
+      const age = labelClock - (event.combatTick ?? event.tick);
+      if (age >= 0 && age <= shieldAbsorbMaxAge) shieldAbsorbUnits.add(event.data.targetId);
+    }
     // Paint marked floor tiles behind the party so target warnings leave the sprites and icons intact.
     for (const enemy of enemies) {
       const mark = enemy.specialAction;
@@ -375,15 +399,37 @@ export class Renderer {
       const hpY = unitHpBaseY - depth;
       // Boss uses the floor-level HP plate; skip the tiny per-unit bar, but still draw status icons.
       if (!isLaneBoss) {
-        ctx.fillStyle = palette.ink; ctx.fillRect(x - hpWidth / 2, hpY, hpWidth, CONFIG.ui.unitHpBars.height);
-        ctx.fillStyle = '#29362e'; ctx.fillRect(x - hpWidth / 2 + 1, hpY + 1, hpWidth - 2, CONFIG.ui.unitHpBars.height - 2);
-        ctx.fillStyle = unit.side === 'hero' ? palette.green : palette.red; ctx.fillRect(x - hpWidth / 2 + 1, hpY + 1, Math.round((hpWidth - 2) * unit.hp / unit.maxHp), CONFIG.ui.unitHpBars.height - 2);
-        {
-          ctx.fillStyle = palette.ink; ctx.fillRect(x - hpWidth / 2, hpY - 3, hpWidth, 2);
-          ctx.fillStyle = '#29362e'; ctx.fillRect(x - hpWidth / 2 + 1, hpY - 3, hpWidth - 2, 2);
-          ctx.fillStyle = palette.gold; ctx.fillRect(x - hpWidth / 2 + 1, hpY - 3, Math.round((hpWidth - 2) * gaugeRatio(unit.gauge)), 2);
+        const innerW = hpWidth - 2;
+        const innerH = CONFIG.ui.unitHpBars.height - 2;
+        const barLeft = Math.round(x - hpWidth / 2);
+        const trailHp = this.hpTrails.sample(unit.id, unit.hp, unit.maxHp, trailDtMs, paused, still);
+        const seg = computeBarSegments(unit.hp, unit.maxHp, trailHp, unit.shield, innerW);
+        ctx.fillStyle = palette.ink; ctx.fillRect(barLeft, hpY, hpWidth, CONFIG.ui.unitHpBars.height);
+        ctx.fillStyle = '#29362e'; ctx.fillRect(barLeft + 1, hpY + 1, innerW, innerH);
+        if (seg.trailPx > 0) {
+          ctx.fillStyle = '#f5e1b8';
+          ctx.fillRect(barLeft + 1 + seg.hpPx, hpY + 1, seg.trailPx, innerH);
         }
-        if (unit.shield > 0) { ctx.strokeStyle = palette.blue; ctx.strokeRect(x - 17.5, unitBaseline - 49.5, 35, 50); }
+        if (seg.hpPx > 0) {
+          ctx.fillStyle = unit.side === 'hero' ? palette.green : palette.red;
+          ctx.fillRect(barLeft + 1, hpY + 1, seg.hpPx, innerH);
+        }
+        if (seg.shieldPx > 0) {
+          ctx.fillStyle = '#74d4ff';
+          ctx.fillRect(barLeft + 1 + seg.hpPx, hpY + 1, seg.shieldPx, innerH);
+        }
+        if (shieldAbsorbUnits.has(unit.id)) {
+          ctx.fillStyle = still ? '#74d4ff' : '#a6eeff';
+          ctx.fillRect(barLeft, hpY, hpWidth, 1);
+          ctx.fillRect(barLeft, hpY + CONFIG.ui.unitHpBars.height - 1, hpWidth, 1);
+          ctx.fillRect(barLeft, hpY, 1, CONFIG.ui.unitHpBars.height);
+          ctx.fillRect(barLeft + hpWidth - 1, hpY, 1, CONFIG.ui.unitHpBars.height);
+        }
+        {
+          ctx.fillStyle = palette.ink; ctx.fillRect(barLeft, hpY - 3, hpWidth, 2);
+          ctx.fillStyle = '#29362e'; ctx.fillRect(barLeft + 1, hpY - 3, innerW, 2);
+          ctx.fillStyle = palette.gold; ctx.fillRect(barLeft + 1, hpY - 3, Math.round(innerW * gaugeRatio(unit.gauge)), 2);
+        }
       }
       if (!isLaneBoss) this.drawStatusRow(ctx, state, unit, x, hpY);
     }
@@ -469,8 +515,6 @@ export class Renderer {
     this.bursts.draw(ctx, state.tick);
     const lifetime = ticksForSeconds(CONFIG.runtime.damageLabelSeconds), bucket = ticksForSeconds(CONFIG.runtime.damageCoalesceSeconds);
     const critPopup = CONFIG.combat.crit.popup, critLifetime = lifetime * CRIT_HOLD_MULTIPLIER;
-    // While paused (shot stepping, inspect), labels follow combat time so they don't vanish.
-    const labelClock = this.framePaused ? presentationCombatTime(state) : this.lanePresentationTime(state);
     const statusDisplay = statusEffectsConfig()?.display;
     const liveLabels = [];
     for (const event of state.events) {
@@ -558,32 +602,77 @@ export class Renderer {
     ctx.restore();
     this.ui.draw(ctx, state, this.width, coreY, paused, this.zoom / this.dpr);
     if (bossBar && !this.ui.welcome) {
-      const x = 4, y = height - 18, w = this.width - 8;
+      const y = height - 18;
       const accent = bossBar.enraged ? '#ff9761' : '#ce7473';
+      const hp = `${bossBar.hp}/${bossBar.maxHp}`;
+      const warning = bossBar.telegraph ?? (bossBar.enraged ? 'ENRAGED' : '');
+      const timerText = bossBar.secondsRemaining !== null ? formatCountdown(bossBar.secondsRemaining) : null;
+      const boss = enemies.find(unit => unit.id === bossBar.unitId);
+      const bossStatus = boss ? this.collectStatusRow(state, boss) : null;
+      const layout = layoutBossPlate({
+        width: this.width,
+        name: bossBar.name,
+        hpText: hp,
+        warningText: warning,
+        timerText,
+        statusWidth: bossStatus?.rowW ?? 0,
+        measureText: (value, bold = false) => this.ui.measureText(value, BODY, bold),
+      });
+      const x = layout.plateX, w = layout.plateWidth;
+      const barX = x + 2, barY = y + 14, barW = w - 4;
       ctx.fillStyle = '#151922'; ctx.fillRect(x, y, w, 18);
       ctx.fillStyle = '#604049'; ctx.fillRect(x, y, w, 1);
-      ctx.fillStyle = '#4c333b'; ctx.fillRect(x + 2, y + 14, w - 4, 3);
-      ctx.fillStyle = accent; ctx.fillRect(x + 2, y + 14, Math.round((w - 4) * bossBar.ratio), 3);
-      const hp = `${bossBar.hp}/${bossBar.maxHp}`;
-      const hpX = this.width - 10 - Math.ceil(this.ui.measureText(hp));
-      this.ui.text(ctx, hp, hpX, y, palette.text);
-      const warning = bossBar.telegraph ?? (bossBar.enraged ? 'ENRAGED' : '');
-      const warningX = hpX - 12 - Math.ceil(this.ui.measureText(warning, BODY, true));
-      this.ui.text(ctx, warning, warningX, y, '#ffd68a', BODY, true);
-      const boss = enemies.find(unit => unit.id === bossBar.unitId);
-      const nameEnd = boss ? this.drawStatusRow(ctx, state, boss, warningX - 8, y + 14, true) : warningX;
-      this.ui.text(ctx, ellipsize(bossBar.name, nameEnd - 14, v => this.ui.measureText(v, BODY, true)), 10, y, accent, BODY, true);
+      ctx.fillStyle = '#4c333b'; ctx.fillRect(barX, barY, barW, 3);
+      const bossTrail = this.hpTrails.sample(bossBar.unitId, bossBar.hp, bossBar.maxHp, trailDtMs, paused, still);
+      const bossSeg = computeBarSegments(bossBar.hp, bossBar.maxHp, bossTrail, bossBar.shield, barW);
+      if (bossSeg.trailPx > 0) {
+        ctx.fillStyle = '#f5d8a8';
+        ctx.fillRect(barX + bossSeg.hpPx, barY, bossSeg.trailPx, 3);
+      }
+      if (bossSeg.hpPx > 0) {
+        ctx.fillStyle = accent;
+        ctx.fillRect(barX, barY, bossSeg.hpPx, 3);
+      }
+      if (bossSeg.shieldPx > 0) {
+        ctx.fillStyle = '#74d4ff';
+        ctx.fillRect(barX + bossSeg.hpPx, barY, bossSeg.shieldPx, 3);
+      }
+      if (!bossBar.enraged && bossBar.enrageHpPct !== null) {
+        const notchX = barX + Math.round(barW * bossBar.enrageHpPct);
+        const nearEnrage = bossBar.ratio <= bossBar.enrageHpPct + 0.10;
+        ctx.fillStyle = palette.ink;
+        ctx.fillRect(notchX - 1, y + 13, 1, 5);
+        ctx.fillRect(notchX + 1, y + 13, 1, 5);
+        ctx.fillStyle = nearEnrage ? '#ff9761' : '#f4d37e';
+        ctx.fillRect(notchX, y + 13, 1, 5);
+      }
+      if (layout.timerX !== null && timerText !== null && bossBar.secondsRemaining !== null) {
+        const urgency = countdownUrgency(bossBar.secondsRemaining);
+        const timerColor = urgency === 'critical'
+          ? (!still && Math.floor(state.tick / 4) % 2 === 1 ? '#ffd1cc' : '#ff6b68')
+          : urgency === 'warning' ? '#f4c96b' : palette.text;
+        this.ui.text(ctx, timerText, layout.timerX, y, timerColor, BODY, true);
+      }
+      this.ui.text(ctx, hp, layout.hpX, y, palette.text);
+      if (layout.warningX !== null && warning.length > 0) {
+        this.ui.text(ctx, warning, layout.warningX, y, '#ffd68a', BODY, true);
+      }
+      if (bossStatus && bossStatus.rowW > 0) {
+        this.drawStatusRowCollected(ctx, bossStatus, layout.statusRightX, y + 14, true);
+      }
+      if (layout.nameText.length > 0) {
+        this.ui.text(ctx, layout.nameText, layout.nameX, y, accent, BODY, true);
+      }
     }
     this.lanePositions.endFrame();
     this.rendering = false; this.frameLaneTime = null;
   }
-  private drawStatusRow(ctx: CanvasRenderingContext2D, state: GameState, unit: Unit, x: number, hpY: number, alignRight = false): number {
+  private collectStatusRow(state: GameState, unit: Unit) {
     const config = statusEffectsConfig();
-    if (!config) return x;
+    if (!config) return null;
     const display = config.display;
     const iconPx = display.iconPx, gap = display.gapPx;
     const maxVisible = isStatusBoss(unit) ? display.maxVisibleBoss : display.maxVisible;
-    const expireGrey = '#536276';
     const expireHold = ticksForSeconds(0.16);
     type RowItem = {
       glyph: StatusGlyphId; id: string; turnsLeft: number; stacks: number; appliedAtTick: number;
@@ -644,6 +733,18 @@ export class Renderer {
     const visible = overflow > 0 ? items.slice(0, maxVisible - 1) : items.slice(0, maxVisible);
     const chipW = overflow > 0 ? 7 : 0;
     const rowW = visible.length * iconPx + Math.max(0, visible.length - 1) * gap + (overflow > 0 ? gap + chipW : 0);
+    return { display, visible, overflow, rowW };
+  }
+  private drawStatusRowCollected(
+    ctx: CanvasRenderingContext2D,
+    collected: NonNullable<ReturnType<Renderer['collectStatusRow']>>,
+    x: number,
+    hpY: number,
+    alignRight = false,
+  ): number {
+    const { display, visible, overflow, rowW } = collected;
+    const iconPx = display.iconPx, gap = display.gapPx;
+    const expireGrey = '#536276';
     const rowLeft = Math.max(1, Math.min(this.width - rowW - 1, Math.round(x - (alignRight ? rowW : rowW / 2))));
     const rowTop = Math.round(hpY - display.rowOffsetAboveHpPx);
     let cursor = rowLeft;
@@ -669,6 +770,11 @@ export class Renderer {
     }
     if (overflow > 0) drawOverflowChip(ctx, overflow, cursor, rowTop);
     return rowLeft;
+  }
+  private drawStatusRow(ctx: CanvasRenderingContext2D, state: GameState, unit: Unit, x: number, hpY: number, alignRight = false): number {
+    const collected = this.collectStatusRow(state, unit);
+    if (!collected) return x;
+    return this.drawStatusRowCollected(ctx, collected, x, hpY, alignRight);
   }
 
 

@@ -1,5 +1,5 @@
 import { activeHall, hallLabel } from './halls';
-import { CONFIG, isBossEnemyId, slotSchema, stageConfig, ticksForSeconds } from '../config';
+import { CONFIG, isBossEnemyId, slotSchema, stageConfig, stageTimeoutSec, ticksForSeconds } from '../config';
 import { cheapestEquippedUpgrade, gearScore, getOwned, heroStats, upgradeCost } from './economy';
 import { getPartyEnemyDefinition } from './party-enemies';
 import type { GameEvent, GameState, Gear, ItemId, Progress, Unit } from './model';
@@ -111,6 +111,14 @@ export function stageCue(state: GameState): StageCue | null {
   return null;
 }
 
+/** Live boss fight countdown in whole seconds, matching encounterSubstep's timeout check. */
+export function bossCountdownSeconds(state: GameState): number | null {
+  const timeoutSec = activeHall(state.progress) ? CONFIG.halls.timeoutSec : stageTimeoutSec(state.progress.stage);
+  if (timeoutSec === null || state.phase.kind === 'farmPad' || (state.phase.kind === 'rest' && state.phase.next === 'encounter')) return null;
+  const elapsed = state.farmClock?.elapsedTicks ?? state.tick - state.stageStartedTick;
+  return Math.max(0, Math.ceil(timeoutSec - elapsed / CONFIG.sim.ticksPerSecond));
+}
+
 /** Top-of-lane boss HP plate. Pure read of the living boss unit. */
 export interface BossHpBarState {
   unitId: string;
@@ -120,12 +128,19 @@ export interface BossHpBarState {
   ratio: number;
   enraged: boolean;
   telegraph: string | null;
+  secondsRemaining: number | null;
+  enrageHpPct: number | null;
+  shield: number;
 }
 export function bossHpBar(state: GameState): BossHpBarState | null {
   const boss = state.enemies.find(unit => unit.boss && unit.hp > 0 && isBossEnemyId(unit.sourceId));
   if (!boss) return null;
   const bar = bossHpBarFromUnit(boss), pin = activeHall(state.progress);
-  if (pin) bar.name = `${CONFIG.halls[pin.hall].echo} Echo · ${hallLabel(pin.hall, pin.activeFloor)}`;
+  bar.secondsRemaining = bossCountdownSeconds(state);
+  if (pin) {
+    bar.name = `${CONFIG.halls[pin.hall].echo} Echo · ${hallLabel(pin.hall, pin.activeFloor)}`;
+    bar.enrageHpPct = CONFIG.halls[pin.hall].enrageHpPct;
+  }
   return bar;
 }
 export function bossHpBarFromUnit(boss: Unit): BossHpBarState {
@@ -146,5 +161,8 @@ export function bossHpBarFromUnit(boss: Unit): BossHpBarState {
     ratio: boss.maxHp > 0 ? boss.hp / boss.maxHp : 0,
     enraged: (boss.procCounters?.enraged ?? 0) > 0,
     telegraph,
+    secondsRemaining: null,
+    enrageHpPct: definition.enrage?.hpPct ?? null,
+    shield: Math.max(0, boss.shield),
   };
 }
