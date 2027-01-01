@@ -22,7 +22,7 @@ import type { HeroGearComparison, ManagementCommand, ManagementReply, Management
 import type { CompactPrefs } from '../platform/desktop/compact-geometry';
 import { formationDrop } from './formation';
 import { ManagementTooltip } from './tooltip';
-import { drawerItems, type EquipSlot } from './equip-model';
+import { bulkSalvageCandidates, drawerItems, sortStashItems, sortUpgradeItems, type BulkSalvagePreset, type EquipSlot, type StashSort, type UpgradesSort } from './equip-model';
 import { shouldRunManagementAnimation } from './animation';
 import { heroRankLabel, heroStoneIcon, pullRewardText, renderEvolveConfirm, renderEvolve, renderLevelUp } from './progression-view';
 import { rosterScroll, syncRosterRail } from './roster-scroll';
@@ -173,6 +173,16 @@ export class ManagementView {
   private altarFilter = 'all';
   private altarReview: { action: AltarAction; revision: number; opener: string } | null = null;
   private gearPage: 'loadouts' | 'stash' | 'upgrades' = 'loadouts';
+  private stashSort: StashSort = 'score';
+  private stashSalvageReview = '';
+  private stashSalvageRevision = 0;
+  private bulkSalvageOpen = false;
+  private bulkSalvagePreset: BulkSalvagePreset = 'common';
+  private bulkSalvageLevelZeroOnly = true;
+  private bulkSalvageRevision = 0;
+  private bulkSalvageIds: GearItem['id'][] = [];
+  private upgradesSort: UpgradesSort = 'partyCost';
+  private upgradesEnhanceFeedback: { gearId: string; success: boolean; from: number; to: number; cost: number } | null = null;
   private equipFilter = 'all';
   private salvageReview = '';
   private salvageRevision = 0;
@@ -290,7 +300,7 @@ export class ManagementView {
       if (this.closed) return; const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-tab]') : null; if (!target?.dataset.tab) return;
       // Any tab click (including Recruit itself) leaves the reveal and shows that tab's body.
       this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal(); if (this.tab !== target.dataset.tab) this.client.cue?.('ui_click');
-      this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts'; this.skillReview = null; this.evolveReview = null; this.equipOpen = false; this.tab = target.dataset.tab as Tab; if (this.tab === 'heroes') this.enterHeroes(); this.lockedHeroId = ''; this.openDropdown = null; this.contentKey = ''; this.renderContent(); this.renderNav();
+      this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts'; this.resetGearSubstate(); this.skillReview = null; this.evolveReview = null; this.equipOpen = false; this.tab = target.dataset.tab as Tab; if (this.tab === 'heroes') this.enterHeroes(); this.lockedHeroId = ''; this.openDropdown = null; this.contentKey = ''; this.renderContent(); this.renderNav();
     }, { signal: this.abort.signal });
     this.header.querySelector('[data-close]')?.addEventListener('click', () => this.close(), { signal: this.abort.signal });
     this.root.addEventListener('click', event => this.onClick(event), { signal: this.abort.signal });
@@ -311,7 +321,7 @@ export class ManagementView {
     this.cancelFormationGesture();
     this.stopReveal(); this.openDropdown = null; this.tooltip.hide();
     this.skillReview = null; this.evolveReview = null;
-    this.gearPage = 'loadouts'; this.equipOpen = false; this.enhancePanel = false; this.enhancePicker = false; this.enhanceResult = undefined; this.enhanceFeedback = ''; this.loadoutItemOpen = false; this.lockedHeroId = '';
+    this.gearPage = 'loadouts'; this.resetGearSubstate(); this.equipOpen = false; this.enhancePanel = false; this.enhancePicker = false; this.enhanceResult = undefined; this.enhanceFeedback = ''; this.loadoutItemOpen = false; this.lockedHeroId = '';
     this.altarPage = null; this.altarReview = null;
     this.bulkRevision = null;
     this.tab = resolveManagementTab(tab);
@@ -512,7 +522,7 @@ export class ManagementView {
     const state = this.snapshotValue, goal = state?.goal; if (!state || !goal) return;
     this.client.cue?.('ui_click');
     this.cancelFormationGesture(); this.tooltip.hide(); this.stopReveal();
-    this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts'; this.skillReview = null; this.evolveReview = null;
+    this.altarPage = null; this.altarReview = null; this.gearPage = 'loadouts'; this.resetGearSubstate(); this.skillReview = null; this.evolveReview = null;
     this.equipOpen = false; this.loadoutItemOpen = false; this.lockedHeroId = ''; this.openDropdown = null; this.bulkRevision = null;
     const jump = goal.jump;
     if (jump.tab === 'quests' && guideSteps[state.quests.step] === 'journal') void this.command({ type: 'openQuests' });
@@ -557,7 +567,12 @@ export class ManagementView {
     this.nav.innerHTML = html; this.nav.dataset.html = html; this.renderGuide();
     if (focused) this.nav.querySelector<HTMLButtonElement>(`[data-tab="${focused}"]`)?.focus({ preventScroll: true });
   }
-  private renderStatus(): void { this.status.textContent = this.message; this.status.dataset.quiet = String(this.message === 'Updated.' || (this.gearNote !== '' && this.message === this.gearNote)); }
+  private renderStatus(): void {
+    this.status.textContent = this.message;
+    const inlineUpgrade = this.tab === 'heroes' && this.gearPage === 'upgrades' && !this.equipOpen && this.upgradesEnhanceFeedback !== null
+      && (this.message === 'Enhancement success!' || this.message === 'Enhancement failed. Gold spent; level unchanged.');
+    this.status.dataset.quiet = String(this.message === 'Updated.' || inlineUpgrade || (this.gearNote !== '' && this.message === this.gearNote));
+  }
   private async settingRequest(operation: Promise<unknown>): Promise<void> {
     const generation = this.generation;
     try { await operation; }
@@ -572,7 +587,7 @@ export class ManagementView {
       else await this.refresh(generation);
       if (!this.isLive(generation)) return null;
       if (reply.accepted) this.rewardFeedback(action, current, reply.snapshot);
-      this.message = reply.accepted ? action.type === 'quickEquip' ? `${plural(reply.snapshot.lastQuickEquip?.changed ?? 0, 'item')} changed, Power ${reply.snapshot.lastQuickEquip?.powerDelta && reply.snapshot.lastQuickEquip.powerDelta > 0 ? '+' : ''}${reply.snapshot.lastQuickEquip?.powerDelta ?? 0}` : action.type === 'unequipAll' ? 'All equipped items moved to the bag.' : action.type === 'upgrade' ? (reply.snapshot.lastEnhance?.success ? 'Enhancement success!' : 'Enhancement failed. Gold spent; level unchanged.') : 'Updated.' : reply.reason ?? 'Action rejected. State refreshed.';
+      this.message = reply.accepted ? action.type === 'quickEquip' ? `${plural(reply.snapshot.lastQuickEquip?.changed ?? 0, 'item')} changed, Power ${reply.snapshot.lastQuickEquip?.powerDelta && reply.snapshot.lastQuickEquip.powerDelta > 0 ? '+' : ''}${reply.snapshot.lastQuickEquip?.powerDelta ?? 0}` : action.type === 'unequipAll' ? 'All equipped items moved to the bag.' : action.type === 'upgrade' ? (reply.snapshot.lastEnhance?.success ? 'Enhancement success!' : 'Enhancement failed. Gold spent; level unchanged.') : action.type === 'salvageMany' ? `Salvaged ${plural(Math.max(0, current.inventory.length - reply.snapshot.inventory.length), 'item')} for +${fmt(Math.max(0, reply.snapshot.gold - current.gold))} G.` : action.type === 'salvage' ? `Salvaged item for +${fmt(Math.max(0, reply.snapshot.gold - current.gold))} G.` : 'Updated.' : reply.reason ?? 'Action rejected. State refreshed.';
       if (reply.accepted && action.type === 'useBestRunes') { const result = reply.snapshot.lastUseBestRunes; this.message = `${result?.changed ?? 0} runes changed, Power ${(result?.powerDelta ?? 0) >= 0 ? '+' : ''}${result?.powerDelta ?? 0}`; this.runeNote = this.message; }
       if (reply.accepted && action.type === 'unequipAllRunes') { this.message = 'All runes unequipped.'; this.runeNote = this.message; }
       if (reply.accepted && action.type === 'autoEnhanceRune') { this.runeResult = reply.snapshot.lastRuneAutoEnhance; this.runePicker = false; }
@@ -582,6 +597,10 @@ export class ManagementView {
         this.enhanceFeedback = this.message;
         window.clearTimeout(this.enhanceFeedbackTimer);
         this.enhanceFeedbackTimer = window.setTimeout(() => { this.enhanceFeedback = ''; this.contentKey = ''; this.renderContent(); }, 2200);
+        if (this.tab === 'heroes' && this.gearPage === 'upgrades' && !this.equipOpen && reply.snapshot.lastEnhance) {
+          const last = reply.snapshot.lastEnhance;
+          this.upgradesEnhanceFeedback = { gearId: action.gearId, success: last.success, from: last.from, to: last.to, cost: last.cost };
+        }
       }
       if (reply.accepted && action.type === 'autoEnhance') { this.enhanceResult = reply.snapshot.lastAutoEnhance; this.enhancePicker = false; }
       this.renderHeader(); this.renderNav(); this.contentKey = ''; this.renderContent(); this.renderStatus();
@@ -734,6 +753,16 @@ export class ManagementView {
         } else if (this.salvageReview) { this.salvageReview = ''; this.restoreFocusControl = 'equip-salvage'; this.contentKey = ''; this.renderContent(); }
         else this.leaveEquip();
         return;
+      }
+      if (this.bulkSalvageOpen) {
+        this.bulkSalvageOpen = false; this.bulkSalvageIds = [];
+        this.restoreFocusControl = 'stash-bulk-salvage';
+        this.contentKey = ''; this.renderContent(); return;
+      }
+      if (this.stashSalvageReview) {
+        this.stashSalvageReview = '';
+        this.restoreFocusControl = 'stash-salvage';
+        this.contentKey = ''; this.renderContent(); return;
       }
       this.close(); return;
     }
@@ -998,7 +1027,72 @@ export class ManagementView {
       void this.command({ type: 'salvage', gearId: this.equipItem as GameState['inventory'][number]['id'] }, this.salvageRevision); return;
     }
     if (button.dataset.equipLock !== undefined && this.equipItem) { void this.command({ type:'lock', gearId:this.equipItem as GameState['inventory'][number]['id'], locked:button.dataset.equipLock !== 'true' }); return; }
-    if (button.dataset.gearPage === 'loadouts' || button.dataset.gearPage === 'stash' || button.dataset.gearPage === 'upgrades') { this.gearPage = button.dataset.gearPage; this.tab = 'heroes'; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.gearPage === 'loadouts' || button.dataset.gearPage === 'stash' || button.dataset.gearPage === 'upgrades') { this.gearPage = button.dataset.gearPage; this.resetGearSubstate(); this.tab = 'heroes'; this.contentKey = ''; this.renderContent(); return; }
+    if (action === 'open-bulk-salvage') {
+      this.stashSalvageReview = '';
+      this.bulkSalvagePreset = 'common';
+      this.bulkSalvageLevelZeroOnly = true;
+      this.bulkSalvageOpen = true;
+      this.refreshBulkSalvagePin(state);
+      this.restoreFocusControl = 'bulk-salvage-cancel';
+      this.contentKey = ''; this.renderContent(); return;
+    }
+    if (button.dataset.bulkPreset === 'common' || button.dataset.bulkPreset === 'rare' || button.dataset.bulkPreset === 'epic') {
+      this.bulkSalvagePreset = button.dataset.bulkPreset;
+      this.refreshBulkSalvagePin(state);
+      this.contentKey = ''; this.renderContent(); return;
+    }
+    if (action === 'bulk-salvage-lv0') {
+      this.bulkSalvageLevelZeroOnly = !this.bulkSalvageLevelZeroOnly;
+      this.refreshBulkSalvagePin(state);
+      this.contentKey = ''; this.renderContent(); return;
+    }
+    if (action === 'bulk-salvage-cancel') {
+      this.bulkSalvageOpen = false; this.bulkSalvageIds = [];
+      this.restoreFocusControl = 'stash-bulk-salvage';
+      this.contentKey = ''; this.renderContent(); return;
+    }
+    if (action === 'bulk-salvage-confirm') {
+      const preview = this.bulkSalvagePreview(state);
+      const gearIds = preview.items.map(item => item.id);
+      if (!gearIds.length) return;
+      const revision = this.bulkSalvageRevision;
+      const levelZeroOnly = this.bulkSalvageLevelZeroOnly;
+      const nextId = this.nextStashSelection(state, new Set(gearIds));
+      this.bulkSalvageOpen = false; this.bulkSalvageIds = [];
+      this.restoreFocusControl = nextId ? `gear-${nextId}` : 'back-gear';
+      this.contentKey = ''; this.renderContent();
+      void this.command({ type: 'salvageMany', gearIds, levelZeroOnly }, revision).then(reply => {
+        if (reply?.accepted && !this.closed) {
+          this.selectedGear = nextId;
+          this.restoreFocusControl = nextId ? `gear-${nextId}` : 'back-gear';
+          this.contentKey = ''; this.renderContent();
+        }
+      });
+      return;
+    }
+    if (action === 'stash-salvage' || action === 'stash-salvage-cancel') {
+      this.stashSalvageRevision = state.revision;
+      this.stashSalvageReview = action === 'stash-salvage' ? this.selectedGear : '';
+      this.restoreFocusControl = this.stashSalvageReview ? 'stash-salvage-cancel' : 'stash-salvage';
+      this.contentKey = ''; this.renderContent(); return;
+    }
+    if (action === 'stash-salvage-confirm' && this.stashSalvageReview && this.stashSalvageReview === this.selectedGear) {
+      const gearId = this.selectedGear as GearItem['id'];
+      const revision = this.stashSalvageRevision;
+      const nextId = this.nextStashSelection(state, new Set([gearId]));
+      this.stashSalvageReview = '';
+      this.restoreFocusControl = nextId ? `gear-${nextId}` : 'back-gear';
+      this.contentKey = ''; this.renderContent();
+      void this.command({ type: 'salvage', gearId }, revision).then(reply => {
+        if (reply?.accepted && !this.closed) {
+          this.selectedGear = nextId;
+          this.restoreFocusControl = nextId ? `gear-${nextId}` : 'back-gear';
+          this.contentKey = ''; this.renderContent();
+        }
+      });
+      return;
+    }
     if (button.dataset.tab && TABS.includes(button.dataset.tab as Tab)) {
       this.bulkRevision = null;
       if (button.dataset.tab === 'quests' && guideSteps[state.quests.step] === 'journal') void this.command({ type: 'openQuests' });
@@ -1064,7 +1158,13 @@ export class ManagementView {
     if (button.dataset.gearLock !== undefined && this.selectedGear) {
       void this.command({ type: 'lock', gearId: this.selectedGear as GearItem['id'], locked: button.dataset.gearLock !== 'true' }); return;
     }
-    if (button.dataset.gear) { this.selectedGear = button.dataset.gear; this.contentKey = ''; this.renderContent(); return; }
+    if (button.dataset.gear) {
+      if (this.selectedGear !== button.dataset.gear) {
+        this.stashSalvageReview = '';
+        if (this.upgradesEnhanceFeedback?.gearId !== button.dataset.gear) this.upgradesEnhanceFeedback = null;
+      }
+      this.selectedGear = button.dataset.gear; this.contentKey = ''; this.renderContent(); return;
+    }
     if (button.dataset.zoom && this.compactPrefs) { this.compactPrefs = { ...this.compactPrefs, zoom: button.dataset.zoom === '2' ? 2 : 1 }; void this.settingRequest(this.client.setCompactPrefs(this.compactPrefs)); this.contentKey = ''; this.renderContent(); return; }
     if (action === 'pull-one') void this.recruitPull(1);
     else if (action === 'pull-ten') this.reviewBulk();
@@ -1073,9 +1173,16 @@ export class ManagementView {
     else if (action === 'choose-0' || action === 'choose-1') void this.command({ type: 'chooseChest', keep: action === 'choose-0' ? 0 : 1 });
     else if (action === 'speed') { const next = state.speed === 3 ? 1 : state.speed === 2 ? 3 : 2; this.client.cue?.('ui_click'); void this.command({ type: 'setSpeed', speed: next }); }
     else if (action === 'retry' && !this.campaignPending) { this.campaignPending = true; this.renderHeader(); void this.command({ type: 'retry' }); }
-    else if (action === 'upgrade' && this.selectedGear) {
+    else if (action === 'upgrade-inline' && this.selectedGear) {
+      void this.command({ type: 'upgrade', gearId: this.selectedGear as GearItem['id'] });
+    }
+    else if ((action === 'upgrade' || action === 'upgrade-details') && this.selectedGear) {
       const item = state.inventory.find(value => value.id === this.selectedGear);
-      if (item) { this.openEquip(this.ownerOf(state, item.id)?.id ?? this.selectedHero, item.slot, 'gear', item.id); this.enhancePanel = true; this.contentKey = ''; this.renderContent(); }
+      if (item) {
+        this.equipReturnFocusControl = button.dataset.control ?? '';
+        this.openEquip(this.ownerOf(state, item.id)?.id ?? this.selectedHero, item.slot, 'gear', item.id);
+        this.enhancePanel = true; this.contentKey = ''; this.renderContent();
+      }
     }
     else if (action === 'equip-selected' && this.equipItem && this.selectedHero) void this.command({ type:'equip', heroId:this.selectedHero, gearId:this.equipItem as GameState['inventory'][number]['id'] });
     else if (action === 'equip-upgrade' && this.equipItem) { this.enhancePanel = true; this.enhanceFeedback = ''; this.contentKey = ''; this.renderContent(); }
@@ -1098,6 +1205,8 @@ export class ManagementView {
     if (name === 'slot') this.slotFilter = value;
     else if (name === 'rarity') this.rarityFilter = value;
     else if (name === 'owner') this.ownerFilter = value;
+    else if (name === 'stash-sort') this.stashSort = value as StashSort;
+    else if (name === 'upgrades-sort') this.upgradesSort = value as UpgradesSort;
     else if (name === 'altar-rarity') this.altarFilter = value;
     else if (name === 'hero-role') this.heroRoleFilter = value;
     else if (name === 'hero-rarity') this.heroRarityFilter = value;
@@ -1121,7 +1230,8 @@ export class ManagementView {
     const state = this.snapshotValue; if (!state || this.closed) return;
     if (this.evolveReview && !state.roster.some(hero => hero.id === this.evolveReview?.action.heroId)) this.evolveReview = null;
     const evolveToken = this.evolveReview ? `${this.evolveReview.action.heroId}:${this.evolveReview.action.rank}` : '';
-    const signature = `${this.root.dataset.preset}:${this.tab}:${this.gearPage}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${evolveToken}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.enhancePanel}:${this.enhancePicker}:${this.enhanceTarget}:${this.enhanceResult?.attempts}:${this.enhanceFeedback}:${this.runeOpen}:${this.runeSlot}:${this.runeItem}:${this.runeFilter}:${this.runeEnhance}:${this.runePicker}:${this.runeTarget}:${this.runeResult?.attempts}:${this.runeNote}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}`;
+    const upgradesFeedbackToken = this.upgradesEnhanceFeedback ? `${this.upgradesEnhanceFeedback.gearId}:${this.upgradesEnhanceFeedback.success}:${this.upgradesEnhanceFeedback.from}:${this.upgradesEnhanceFeedback.to}:${this.upgradesEnhanceFeedback.cost}` : '';
+    const signature = `${this.root.dataset.preset}:${this.tab}:${this.gearPage}:${this.contentSignature(state)}:${this.selectedHero}:${this.selectedGear}:${this.selectedPartySlot}:${this.partyWorkspace}:${this.heroDetailTab}:${evolveToken}:${this.equipOpen}:${this.equipSlot}:${this.equipItem}:${this.enhancePanel}:${this.enhancePicker}:${this.enhanceTarget}:${this.enhanceResult?.attempts}:${this.enhanceFeedback}:${this.runeOpen}:${this.runeSlot}:${this.runeItem}:${this.runeFilter}:${this.runeEnhance}:${this.runePicker}:${this.runeTarget}:${this.runeResult?.attempts}:${this.runeNote}:${this.loadoutItemOpen}:${this.slotFilter}:${this.rarityFilter}:${this.ownerFilter}:${this.stashSort}:${this.stashSalvageReview}:${this.bulkSalvageOpen}:${this.bulkSalvagePreset}:${this.bulkSalvageLevelZeroOnly}:${this.bulkSalvageIds.join(',')}:${this.upgradesSort}:${upgradesFeedbackToken}:${this.heroRoleFilter}:${this.heroRarityFilter}:${this.openDropdown}:${JSON.stringify(this.audioValue)}:${JSON.stringify(this.compactPrefs)}:${!!this.comparison}:${this.portraits.size}`;
     if (signature === this.contentKey || this.rosterPanning()) return;
     if (this.formationGesture) { this.deferredFormationRender = true; return; }
     this.tooltip.hide();
@@ -1156,7 +1266,7 @@ export class ManagementView {
     this.renderStatus();
     const focusTarget = focusId ? this.root.querySelector<HTMLElement>(`[data-control="${CSS.escape(focusId)}"]`) : null;
     if (focusTarget) focusTarget.focus({ preventScroll: true }); else if (hadContentFocus && !active.isConnected) this.main.querySelector<HTMLElement>('button:not(:disabled),[tabindex="0"]')?.focus({ preventScroll: true });
-    if (this.evolveReview || this.skillReview) {
+    if (this.evolveReview || this.skillReview || this.bulkSalvageOpen) {
       const dialog = this.main.querySelector<HTMLElement>('[role="dialog"]');
       if (dialog && !dialog.contains(document.activeElement)) dialog.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
     }
@@ -1697,26 +1807,110 @@ export class ManagementView {
     return [book, ''];
   }
 
+  private resetGearSubstate(): void {
+    this.stashSalvageReview = '';
+    this.bulkSalvageOpen = false;
+    this.bulkSalvageIds = [];
+    this.upgradesEnhanceFeedback = null;
+  }
+  private visibleStashItems(state: ManagementSnapshot): GearItem[] {
+    const filtered = state.inventory.filter(gear =>
+      (this.slotFilter === 'all' || gear.slot === this.slotFilter)
+      && (this.rarityFilter === 'all' || gear.rarity === this.rarityFilter)
+      && (this.ownerFilter === 'all' || state.roster.find(hero => hero.id === this.ownerFilter)?.equipment[gear.slot] === gear.id));
+    return sortStashItems(filtered, this.stashSort);
+  }
+  private nextStashSelection(state: ManagementSnapshot, removedIds: ReadonlySet<string>): string {
+    const visible = this.visibleStashItems(state);
+    const index = visible.findIndex(item => item.id === this.selectedGear);
+    const after = index >= 0 ? visible.slice(index + 1).find(item => !removedIds.has(item.id)) : undefined;
+    if (after) return after.id;
+    const before = index > 0 ? [...visible.slice(0, index)].reverse().find(item => !removedIds.has(item.id)) : undefined;
+    if (before) return before.id;
+    return visible.find(item => !removedIds.has(item.id))?.id ?? '';
+  }
+  private refreshBulkSalvagePin(state: ManagementSnapshot): void {
+    const preview = bulkSalvageCandidates(state.inventory, state.roster, this.bulkSalvagePreset, this.bulkSalvageLevelZeroOnly);
+    this.bulkSalvageIds = preview.items.map(item => item.id);
+    this.bulkSalvageRevision = state.revision;
+  }
+  private bulkSalvagePreview(state: ManagementSnapshot) {
+    const pinned = new Set(this.bulkSalvageIds);
+    const pool = state.inventory.filter(item => pinned.has(item.id));
+    return bulkSalvageCandidates(pool, state.roster, this.bulkSalvagePreset, this.bulkSalvageLevelZeroOnly);
+  }
+  private bulkSalvageModal(state: ManagementSnapshot): string {
+    const preview = this.bulkSalvagePreview(state);
+    const presets: readonly { value: BulkSalvagePreset; label: string }[] = [
+      { value: 'common', label: 'Common' },
+      { value: 'rare', label: 'Rare & below' },
+      { value: 'epic', label: 'Epic & below' },
+    ];
+    const presetButtons = presets.map(option =>
+      button(`bulk-preset-${option.value}`, option.label, `data-bulk-preset="${option.value}"`, { selected: this.bulkSalvagePreset === option.value })).join('');
+    const includedTiers: BulkSalvagePreset[] = this.bulkSalvagePreset === 'common' ? ['common'] : this.bulkSalvagePreset === 'rare' ? ['common', 'rare'] : ['common', 'rare', 'epic'];
+    const breakdown = includedTiers.map(tier =>
+      `<span class="bulk-salvage-tier">${rarityText(tier, title(tier))} <b>${preview.byRarity[tier]}</b></span>`).join('');
+    const confirmLabel = preview.items.length ? `Salvage ${preview.items.length} · +${fmt(preview.totalGold)} G` : 'Salvage 0 items';
+    return `<div class="gear-modal-shade"><section class="gear-panel bulk-salvage-modal" role="dialog" aria-modal="true" aria-labelledby="bulk-salvage-title" tabindex="-1">
+      <h3 id="bulk-salvage-title">Bulk Salvage Unused Gear</h3>
+      <p class="bulk-salvage-protect">Equipped and locked items are always protected.</p>
+      <div class="bulk-salvage-presets" role="group" aria-label="Salvage rarity preset">${presetButtons}</div>
+      <div class="bulk-salvage-guard">${toggle('bulk-salvage-lv0', 'bulk-salvage-lv0', this.bulkSalvageLevelZeroOnly, '+0 only (protect enhanced +1+)', 'Only salvage +0 unenhanced gear')}</div>
+      <div class="bulk-salvage-summary">
+        <div class="bulk-salvage-row"><span>Eligible items</span><b>${plural(preview.items.length, 'item')}</b></div>
+        <div class="bulk-salvage-breakdown">${breakdown}</div>
+        <div class="bulk-salvage-row bulk-salvage-payout"><span>Total gold payout</span><b>${icon('gold')} +${fmt(preview.totalGold)} G</b></div>
+      </div>
+      <footer class="bulk-salvage-actions">
+        ${button('bulk-salvage-cancel', 'Cancel', 'data-action="bulk-salvage-cancel"')}
+        ${button('bulk-salvage-confirm', confirmLabel, 'data-action="bulk-salvage-confirm"', { primary: true, disabled: preview.items.length === 0 })}
+      </footer>
+    </section></div>`;
+  }
+
   private gearInspector(state: ManagementSnapshot, item: ManagementSnapshot['inventory'][number] | undefined, withCompare: boolean): string {
     if (!item) return `<section class="gear-panel gear-stash-inspector"><p class="px-muted">Select gear to inspect it.</p></section>`;
     const owner = this.ownerOf(state, item.id), cost = upgradeCost(item);
     const maxed = item.level >= CONFIG.gear.upgrade.maxLevel;
     const lockCount = state.inventory.filter(value => value.locked).length;
+    if (withCompare) {
+      const payout = salvageGold(item);
+      const canSalvage = !owner && !item.locked;
+      const review = this.stashSalvageReview === item.id && canSalvage;
+      const footer = review
+        ? `<div class="stash-salvage-confirm"><p>Salvage ${esc(itemTitle(item))} +${item.level} for <b>${fmt(payout)} G</b>?</p><div class="px-insp-foot stash-confirm-foot">${button('stash-salvage-cancel', 'Cancel', 'data-action="stash-salvage-cancel"')}${button('stash-salvage-confirm', 'Confirm salvage', 'data-action="stash-salvage-confirm"', { primary: true })}</div></div>`
+        : `<div class="px-insp-foot stash-insp-foot">${button('manage-item', 'Compare / manage', 'data-action="manage-item"', { primary: true })}${button('stash-salvage', `Salvage · ${fmt(payout)} G`, 'data-action="stash-salvage"', { disabled: !canSalvage })}</div>`;
+      return `<section class="gear-panel gear-stash-inspector" aria-label="Gear details"><div class="px-insp-scroll" data-scroll="gear-inspector">
+        <h3>${rarityText(item.rarity, itemTitle(item))}</h3><p>${icon(SLOT_ICON[item.slot]!)} Lv ${item.level} · ${owner ? esc(shortName(owner.id)) : 'In stash'}${item.acquiredAt.source === 'starter' ? ' · Starter kit' : ''}</p>
+        <p>${this.itemStatLine(item)}</p><p class="px-muted">${maxed ? 'Max level' : `Next level · ×${(1 + CONFIG.gear.upgrade.mainPerLevel * (item.level + 1)).toFixed(2)} stats`}</p>
+        <p class="stash-lock-row">${button('gear-lock', item.locked ? 'Unlock gear' : 'Lock gear', `data-gear-lock="${!!item.locked}"`, { disabled: !item.locked && lockCount >= state.lockMax })} <span>${lockCount}/${state.lockMax} locked</span></p></div>${footer}</section>`;
+    }
+    const partySlot = owner ? state.partyIds.indexOf(owner.id) : -1;
+    const partyBadge = partySlot >= 0 ? `<span class="px-urow-party" data-party="true">F${partySlot + 1}</span>` : owner ? '<span class="px-urow-party" data-party="false">Bench</span>' : '';
+    const next = Math.min(CONFIG.gear.upgrade.maxLevel, item.level + 1);
+    const rate = maxed ? 0 : enhanceRate(next);
+    const rateTone = rate >= 0.75 ? 'high' : rate >= 0.6 ? 'mid' : 'low';
+    const fb = this.upgradesEnhanceFeedback && this.upgradesEnhanceFeedback.gearId === item.id ? this.upgradesEnhanceFeedback : null;
+    const statPreview = maxed
+      ? `<div class="upgrades-stat-box"><small class="px-muted">Current stats</small><p class="upgrades-stat-current">${this.itemStatLine(item)}</p></div><p class="gear-enhance-rate" data-rate="high">Maximum level</p>`
+      : `<div class="upgrades-stat-box"><small class="px-muted">Next level (+${item.level} → +${next})</small><p class="upgrades-stat-current">${this.itemStatLine(item)}</p><p class="upgrades-stat-next">→ ${this.itemStatLine({ ...item, level: next })}</p></div><p class="gear-enhance-rate" data-rate="${rateTone}">Success Rate: ${Math.round(rate * 100)}%</p>`;
+    const feedbackHtml = fb
+      ? `<p class="upgrades-feedback" data-outcome="${fb.success ? 'success' : 'fail'}" role="status">${fb.success ? `Enhanced! +${fb.from} → +${fb.to} (−${fmt(fb.cost)} G)` : `Failed · stayed +${fb.from} (−${fmt(fb.cost)} G)`}</p>`
+      : '';
     return `<section class="gear-panel gear-stash-inspector" aria-label="Gear details"><div class="px-insp-scroll" data-scroll="gear-inspector">
-      <h3>${rarityText(item.rarity, itemTitle(item))}</h3><p>${icon(SLOT_ICON[item.slot]!)} Lv ${item.level} · ${owner ? esc(shortName(owner.id)) : 'In stash'}${item.acquiredAt.source === 'starter' ? ' · Starter kit' : ''}</p>
-      <p>${this.itemStatLine(item)}</p><p class="px-muted">${maxed ? 'Max level' : `Next level · ×${(1 + CONFIG.gear.upgrade.mainPerLevel * (item.level + 1)).toFixed(2)} stats`}</p>
-      ${withCompare ? `<p>${button('gear-lock', item.locked ? 'Unlock gear' : 'Lock gear', `data-gear-lock="${!!item.locked}"`, { disabled: !item.locked && lockCount >= state.lockMax })} ${lockCount}/${state.lockMax} locked</p>` : ''}</div><div class="px-insp-foot">${withCompare
-        ? button('manage-item', 'Compare / manage', 'data-action="manage-item"', { primary: true })
-        : button('upgrade', `Upgrade · ${fmt(cost)} G`, 'data-action="upgrade"', { disabled: state.gold < cost || maxed, primary: true })}</div></section>`;
+      <h3>${rarityText(item.rarity, itemTitle(item))}</h3><p class="upgrades-insp-meta">${icon(SLOT_ICON[item.slot]!)} +${item.level}/${CONFIG.gear.upgrade.maxLevel} · ${owner ? esc(shortName(owner.id)) : 'In stash'} ${partyBadge}</p>
+      ${statPreview}${feedbackHtml}</div><div class="px-insp-foot upgrades-insp-foot">${button('upgrade-inline', maxed ? 'MAX' : `Enhance · ${fmt(cost)} G`, 'data-action="upgrade-inline"', { disabled: state.gold < cost || maxed, primary: true })}${button('upgrade-details', 'Auto / details', 'data-action="upgrade-details"')}</div></section>`;
   }
   /** Stash (§7.2): three dropdown filters, 40×40 slot grid, chest-choice cards, gear inspector. */
   private stash(state: ManagementSnapshot): [string, string] {
     const choices = state.pendingChoice ?? [];
     const owners: Choice[] = [{ value: 'all', label: 'All stash' }, ...state.roster.map(hero => ({ value: hero.id, label: shortName(hero.id) }))];
-    const visible = state.inventory.filter(gear => (this.slotFilter === 'all' || gear.slot === this.slotFilter) && (this.rarityFilter === 'all' || gear.rarity === this.rarityFilter)
-      && (this.ownerFilter === 'all' || state.roster.find(hero => hero.id === this.ownerFilter)?.equipment[gear.slot] === gear.id));
+    const visible = this.visibleStashItems(state);
     const item = visible.find(value => value.id === this.selectedGear) ?? visible[0];
     this.selectedGear = item?.id ?? '';
+    if (this.stashSalvageReview && this.stashSalvageReview !== this.selectedGear) this.stashSalvageReview = '';
+    const unusedUnlocked = state.inventory.filter(gear => !this.ownerOf(state, gear.id) && !gear.locked).length;
     const slots = visible.map(gear => { const by = this.ownerOf(state, gear.id);
       return `<button type="button" class="px-slot${this.selectedGear === gear.id ? ' px-sel' : ''}" data-rarity="${gear.rarity}" ${control(`gear-${gear.id}`)} data-gear="${gear.id}" aria-pressed="${this.selectedGear === gear.id}" aria-label="${esc(`${gear.rarity} ${gear.slot}, level ${gear.level}${by ? `, on ${heroName(by.id)}` : ''}`)}">${shape(gear.rarity)}${icon(SLOT_ICON[gear.slot] ?? 'chest')}${gear.level ? `<span class="px-count">+${gear.level}</span>` : ''}${gear.locked ? '<i class="px-lock" aria-label="Locked"></i>' : ''}${by ? '<i class="px-worn"></i>' : ''}</button>`; }).join('');
     const score = (gear: { stats: { hp: number; atk: number; def: number; hpPct: number; atkPct: number; speedPct: number; critChance?: number; critDamage?: number } }) => gear.stats.hp / 8 + gear.stats.atk + gear.stats.def + 100 * (gear.stats.hpPct + gear.stats.atkPct + gear.stats.speedPct + (gear.stats.critChance ?? 0) + (gear.stats.critDamage ?? 0) * 0.25);
@@ -1726,9 +1920,17 @@ export class ManagementView {
       return `<div class="px-chest-card" data-rarity="${gear.rarity}">${shape(gear.rarity)}${icon(SLOT_ICON[gear.slot] ?? 'chest')}${rarityText(gear.rarity, `${gear.rarity.toUpperCase()} ${gear.slot}`)}${button(`choose-${index}`, `Keep ${index + 1}`, `data-action="choose-${index}"`, { primary: better })}</div>`; }).join('')}</div></section>` : '';
     const fortuneLimit = CONFIG.v14.fortune.legendaryEvery > 0 ? 100 : 0;
     const fortune = fortuneLimit > 0 ? `<section class="px-v2-fortune"><b>Fortune</b><span>in ${Math.max(0, fortuneLimit - (state.gearFortune ?? 0))}</span><div><i style="width:${Math.min(100, Math.round((state.gearFortune ?? 0) * 100 / fortuneLimit))}%"></i></div><small>${state.gearFortune ?? 0}/${fortuneLimit}</small></section>` : '';
-    return [`<h2>Stash</h2>${fortune}<section class="gear-collection"><div class="gear-collection-list"><div class="px-filters">${this.dropdown('slot', 'Slot', ['all', 'weapon', 'armor', 'charm'].map(value => ({ value, label: value === 'all' ? 'All slots' : value })), this.slotFilter, 96, 'data-filter="slot"')}`
-      + `${this.dropdown('rarity', 'Rarity', [{ value: 'all', label: 'All rarity' }, ...CONFIG.rarity.order.map(value => ({ value, label: value, rarity: value }))], this.rarityFilter, 96, 'data-filter="rarity"')}${this.dropdown('owner', 'Owner', owners, this.ownerFilter, 136, 'data-filter="owner"')}</div>`
-      + `<div class="gear-scroller" data-scroll="stash">${pending}<div class="px-grid">${slots}</div>${slots ? '' : `<p class="px-muted px-empty-grid">${state.inventory.length ? 'No matching gear.' : 'No gear yet. Defeat a wave.'}</p>`}</div></div>${this.gearInspector(state, item, true)}</section>`,
+    const sortOptions: readonly Choice[] = [
+      { value: 'score', label: 'Sort: Score' },
+      { value: 'rarity', label: 'Sort: Rarity' },
+      { value: 'level', label: 'Sort: Level' },
+      { value: 'newest', label: 'Sort: Newest' },
+    ];
+    const body = `<header class="stash-header"><h2>Stash</h2><span class="stash-bag-count">Bag <b>${state.inventory.length}/${CONFIG.gear.inventoryCap}</b> · ${unusedUnlocked} unused</span>${button('stash-bulk-salvage', 'Salvage unused…', 'data-action="open-bulk-salvage"', { disabled: unusedUnlocked === 0 })}</header>${fortune}<section class="gear-collection"><div class="gear-collection-list"><div class="px-filters">${this.dropdown('slot', 'Slot', ['all', 'weapon', 'armor', 'charm'].map(value => ({ value, label: value === 'all' ? 'All slots' : value })), this.slotFilter, 96, 'data-filter="slot"')}`
+      + `${this.dropdown('rarity', 'Rarity', [{ value: 'all', label: 'All rarity' }, ...CONFIG.rarity.order.map(value => ({ value, label: value, rarity: value }))], this.rarityFilter, 96, 'data-filter="rarity"')}${this.dropdown('owner', 'Owner', owners, this.ownerFilter, 128, 'data-filter="owner"')}${this.dropdown('stash-sort', 'Sort', sortOptions, this.stashSort, 132, 'data-filter="sort"')}</div>`
+      + `<div class="gear-scroller" data-scroll="stash">${pending}<div class="px-grid">${slots}</div>${slots ? '' : `<p class="px-muted px-empty-grid">${state.inventory.length ? 'No matching gear.' : 'No gear yet. Defeat a wave.'}</p>`}</div></div>${this.gearInspector(state, item, true)}</section>`;
+    const wrapped = this.bulkSalvageOpen ? `<div class="stash-shell" inert>${body}</div>${this.bulkSalvageModal(state)}` : body;
+    return [wrapped,
       `${button('stash-auto-equip', 'Auto-equip party', 'data-action="auto-equip"')}${button('back-gear', 'Back to Heroes', 'data-gear-page="loadouts"')}<p class="px-muted">${state.inventory.length}/${CONFIG.gear.inventoryCap} items</p>`];
   }
   private handleAltarClick(control: string, value?: string): void {
@@ -1891,7 +2093,7 @@ export class ManagementView {
     if (!box || !state) return;
     const step = guideSteps[state.quests.step];
     this.root.querySelector('.guide-target')?.classList.remove('guide-target');
-    if (!step || this.closed || this.bulkRevision !== null) { box.hidden = true; return; }
+    if (!step || this.closed || this.bulkRevision !== null || this.bulkSalvageOpen) { box.hidden = true; return; }
     const hints = {
       battle: ['home', '.campaign-scene', 'Your party is fighting. Clear a campaign battle to begin.'],
       formation: ['formation', '[data-action="auto-party"]', 'In Formation, apply a preset or assign a hero.'],
@@ -1966,15 +2168,32 @@ export class ManagementView {
       <section class="px-history"><div class="px-heading px-heading-left"><h3>History</h3><span>${state.stats.pulls} pull${state.stats.pulls === 1 ? '' : 's'}</span></div><ol class="px-list" data-scroll="history">${history}</ol></section>`,
       `${button('altar-open', 'Shard Altar', 'data-altar-control="release"')}<div class="px-row">${actions}</div>`];
   }
-  /** Upgrades (§7.4): 48 px rows of equipped gear with the wearer portrait and cost, plus the gear inspector. */
+  /** Upgrades (§7.4): 48 px rows of equipped gear with party badges, success rate, formatted cost, and inline enhance. */
   private upgrades(state: ManagementSnapshot): [string, string] {
-    const equipped = state.inventory.filter(item => this.ownerOf(state, item.id));
-    if (!equipped.some(item => item.id === this.selectedGear) && equipped[0]) this.selectedGear = equipped[0].id;
-    const selected = equipped.find(item => item.id === this.selectedGear);
-    const rows = equipped.map(item => { const by = this.ownerOf(state, item.id), cost = upgradeCost(item), affordable = state.gold >= cost;
-      return `<button type="button" class="px-urow${this.selectedGear === item.id ? ' px-sel' : ''}" data-rarity="${item.rarity}" ${control(`gear-${item.id}`)} data-gear="${item.id}" aria-pressed="${this.selectedGear === item.id}">`
-        + `${by ? roleBadge(getPartyHeroDefinition(by.id).role) : ''}${icon(SLOT_ICON[item.slot] ?? 'chest')}${shape(item.rarity)}<span class="px-urow-text">${rarityText(item.rarity, `${item.rarity.toUpperCase()} ${item.slot}`)}<span>Lv ${item.level} · ${by ? esc(shortName(by.id)) : ''} · <span class="${affordable ? 'px-gold' : 'px-red'}">${cost} G</span></span></span></button>`; }).join('');
-    return [`<h2>Upgrades</h2><section class="gear-collection"><div class="gear-scroller px-urows" data-scroll="upgrades">${rows || '<p class="px-muted">No equipped items.</p>'}</div>${this.gearInspector(state, selected, false)}</section>`,
+    const entries = sortUpgradeItems(state.inventory, state.roster, state.partyIds, state.gold, this.upgradesSort);
+    if (!entries.some(entry => entry.gear.id === this.selectedGear) && entries[0]) this.selectedGear = entries[0].gear.id;
+    const selected = entries.find(entry => entry.gear.id === this.selectedGear)?.gear;
+    const sortOptions: readonly Choice[] = [
+      { value: 'partyCost', label: 'Party → Cost' },
+      { value: 'lowestLevel', label: 'Lowest Lv' },
+      { value: 'highestRarity', label: 'Highest Rarity' },
+    ];
+    const rows = entries.map(({ gear, owner, partySlot, cost, maxed, affordable }) => {
+      const rate = maxed ? 0 : enhanceRate(gear.level + 1);
+      const rateTone = rate >= 0.75 ? 'high' : rate >= 0.6 ? 'mid' : 'low';
+      const partyBadge = partySlot !== null
+        ? `<span class="px-urow-party" data-party="true">F${partySlot + 1}</span>`
+        : '<span class="px-urow-party" data-party="false">Bench</span>';
+      const rateBadge = maxed
+        ? '<span class="px-urow-rate" data-rate="max">MAX</span>'
+        : `<span class="px-urow-rate" data-rate="${rateTone}">${Math.round(rate * 100)}%</span>`;
+      const costHtml = maxed
+        ? '<span class="px-muted">MAX</span>'
+        : `<span class="${affordable ? 'px-gold' : 'px-red'}">${fmt(cost)} G</span>`;
+      return `<button type="button" class="px-urow${this.selectedGear === gear.id ? ' px-sel' : ''}" data-rarity="${gear.rarity}" ${control(`gear-${gear.id}`)} data-gear="${gear.id}" aria-pressed="${this.selectedGear === gear.id}">`
+        + `${roleBadge(getPartyHeroDefinition(owner.id).role)}${icon(SLOT_ICON[gear.slot] ?? 'chest')}${shape(gear.rarity)}<span class="px-urow-text"><span class="px-urow-top">${rarityText(gear.rarity, `${gear.rarity.toUpperCase()} ${gear.slot}`)}<span class="px-urow-badges">${partyBadge}${rateBadge}</span></span><span class="px-urow-sub">Lv ${gear.level} · ${esc(shortName(owner.id))} · ${costHtml}</span></span></button>`;
+    }).join('');
+    return [`<header class="upgrades-header"><h2>Upgrades</h2><span class="upgrades-sort-group"><small class="px-muted">Sort</small>${this.dropdown('upgrades-sort', 'Sort upgrades', sortOptions, this.upgradesSort, 152, 'data-filter="upgrades-sort"')}</span></header><section class="gear-collection"><div class="gear-scroller px-urows" data-scroll="upgrades">${rows || '<p class="px-muted">No equipped items.</p>'}</div>${this.gearInspector(state, selected, false)}</section>`,
       `${button('back-gear', 'Back to Heroes', 'data-gear-page="loadouts"')}`];
   }
   /** Settings (§7.5): pause and mute toggles, four volume sliders (master + buses), zoom pair, placement dropdown, notes. */

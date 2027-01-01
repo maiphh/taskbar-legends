@@ -1,7 +1,7 @@
 ﻿// design.md Â§19.6: item lock and protected salvage.
 import { afterEach, describe, expect, it } from 'vitest';
 import { CONFIG, SALVAGE_DEFAULTS, SALVAGE_DESIGN, setSalvageRules, setV14Rules } from '../src/config';
-import { addGear, autoEquip, blankEquipment, chooseChest, gearScore, lockedCount, setLocked } from '../src/core/economy';
+import { addGear, autoEquip, blankEquipment, chooseChest, gearScore, lockedCount, salvageGold, salvageManyGear, setLocked } from '../src/core/economy';
 import { createState, load, snapshot, step } from '../src/core/game';
 import { gearTemplateId, itemId } from '../src/core/model';
 import type { GameState, Gear } from '../src/core/model';
@@ -179,5 +179,49 @@ describe('Â§19 sim: protection on never removes equipped gear', () => {
     setSalvageRules('design');
     const run = runReference(1, 3);
     expect(run.state.metrics.salvageEquippedRemoved ?? 0).toBe(0);
+  });
+});
+
+describe('salvageManyGear helper', () => {
+  it('accounts exact gold, increments economyRevision once, protects equipped/locked/+1, deduplicates IDs, and emits zero salvage overflow events', () => {
+    const state = emptyState(21);
+    const common = testItem(state, 10, { rarity: 'common' });
+    const rare = testItem(state, 20, { rarity: 'rare', slot: 'armor' });
+    const plusOne = testItem(state, 15, { rarity: 'common', level: 1, spent: 80 });
+    const locked = testItem(state, 12, { rarity: 'rare', locked: true });
+    const equipped = testItem(state, 30, { rarity: 'epic' });
+    const untouched = testItem(state, 5, { rarity: 'common' });
+    state.inventory.push(common, rare, plusOne, locked, equipped, untouched);
+    state.roster[0]!.equipment.weapon = equipped.id;
+
+    const goldBefore = state.gold;
+    const earnedBefore = state.stats.goldEarned;
+    const econRevBefore = state.economyRevision;
+    const salvageEventsBefore = state.events.filter(event => event.data.type === 'salvage').length;
+
+    const result = salvageManyGear(
+      state,
+      [common.id, common.id, rare.id, plusOne.id, locked.id, equipped.id, itemId(state.seed, 9999)],
+      { levelZeroOnly: true },
+    );
+
+    const expectedGold = salvageGold(common) + salvageGold(rare);
+    expect(result).toEqual({ count: 2, gold: expectedGold, removedIds: [common.id, rare.id] });
+    expect(state.gold).toBe(goldBefore + expectedGold);
+    expect(state.stats.goldEarned).toBe(earnedBefore + expectedGold);
+    expect(state.economyRevision).toBe(econRevBefore + 1);
+    expect(state.inventory.map(item => item.id)).toEqual([plusOne.id, locked.id, equipped.id, untouched.id]);
+    expect(state.events.filter(event => event.data.type === 'salvage')).toHaveLength(salvageEventsBefore);
+    expect(state.events.at(-1)?.data).toMatchObject({ type: 'gold', amount: expectedGold, reason: 'salvage' });
+
+    // Without levelZeroOnly, the +1 item is eligible while locked and equipped stay protected.
+    const second = salvageManyGear(state, [plusOne.id, locked.id, equipped.id], { levelZeroOnly: false });
+    expect(second).toEqual({ count: 1, gold: salvageGold(plusOne), removedIds: [plusOne.id] });
+    expect(state.inventory.map(item => item.id)).toEqual([locked.id, equipped.id, untouched.id]);
+
+    // When nothing is eligible, nothing mutates.
+    const revAfterSecond = state.economyRevision;
+    expect(salvageManyGear(state, [locked.id, equipped.id])).toEqual({ count: 0, gold: 0, removedIds: [] });
+    expect(state.economyRevision).toBe(revAfterSecond);
   });
 });

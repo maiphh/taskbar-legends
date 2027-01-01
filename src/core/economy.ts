@@ -257,6 +257,34 @@ export function lockedCount(state: GameState): number {
 export function salvageGold(item: Gear): number {
   return Math.round(item.spent * CONFIG.runtime.salvageSpentPct + CONFIG.runtime.salvageBase * CONFIG.gear.rarityMult[item.rarity]);
 }
+export function salvageManyGear(
+  state: GameState,
+  gearIds: readonly ItemId[],
+  options?: { levelZeroOnly?: boolean },
+): { count: number; gold: number; removedIds: ItemId[] } {
+  const requested = new Set(gearIds);
+  if (!requested.size) return { count: 0, gold: 0, removedIds: [] };
+  const removedIds: ItemId[] = [];
+  const kept: Gear[] = [];
+  let totalGold = 0;
+  for (const item of state.inventory) {
+    const eligible = requested.has(item.id)
+      && !isEquipped(state, item.id)
+      && item.locked !== true
+      && !(options?.levelZeroOnly && item.level > 0);
+    if (eligible) {
+      removedIds.push(item.id);
+      totalGold += salvageGold(item);
+    } else {
+      kept.push(item);
+    }
+  }
+  if (!removedIds.length) return { count: 0, gold: 0, removedIds: [] };
+  state.inventory = kept;
+  if (totalGold) goldChange(state, totalGold, 'salvage');
+  else state.economyRevision += 1;
+  return { count: removedIds.length, gold: totalGold, removedIds };
+}
 /** Adds an item to the inventory; over the cap the lowest-score candidate is salvaged. */
 export function addGear(state: GameState, item: Gear): void {
   state.inventory.push(item); state.economyRevision += 1;
